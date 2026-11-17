@@ -16,17 +16,19 @@ export const Route = createFileRoute("/")({
     ],
   }),
   // ?preview=<screen> renders the prototype's built-in sample states (home, topics, game, ...) for visual checks.
-  validateSearch: (s: Record<string, unknown>): { preview?: string } =>
-    typeof s["preview"] === "string" ? { preview: s["preview"] } : {},
+  validateSearch: (s: Record<string, unknown>): { preview?: string; theme?: string } => ({
+    ...(typeof s["preview"] === "string" ? { preview: s["preview"] } : {}),
+    ...(s["theme"] === "light" || s["theme"] === "dark" ? { theme: s["theme"] } : {}),
+  }),
   component: Index,
 });
 
 function Index() {
-  const { preview } = Route.useSearch();
+  const { preview, theme } = Route.useSearch();
   return (
     <ClientOnly fallback={null}>
       <Suspense fallback={null}>
-        <Game key={preview ?? "live"} preview={preview} />
+        <Game key={(preview ?? "live") + (theme ?? "")} preview={preview} theme={theme} />
       </Suspense>
     </ClientOnly>
   );

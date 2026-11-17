@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## BRAINBOLT game
+- Game logic in `src/game/*.ts(x)` is a 1:1 port of the prototype JS (`// @ts-nocheck`); keep rules/numbers identical, no refactors, because the prototype is the acceptance reference.
+- Views in `src/game/view/` are generated from `scripts/prototype-markup.html` by `scripts/tpl2jsx.mjs`; change the markup and regenerate rather than hand-editing, so DOM/class names stay identical.
+- `src/game/main.css` is the prototype stylesheet verbatim; Tailwind preflight is disabled in `src/styles.css` so it renders unchanged.
+- The game renders client-only (ClientOnly + lazy) because it reads localStorage/DOM at start-up.

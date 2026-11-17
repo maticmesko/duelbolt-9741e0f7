@@ -1,0 +1,8 @@
+/* eslint-disable */
+// AUTO-GENERATED from the prototype markup by scripts/tpl2jsx.mjs. Same DOM, class names and SVGs.
+import { Fragment } from "react";
+import { css, s } from "./runtime";
+
+export function CpuView({ V }: { V: any }) {
+  return (<><div className="scrim" onClick={V.cpuBg}><div className="sheet" role="dialog" aria-modal="true" aria-labelledby="tw-cpu-t"><div className="sh-head"><h2 className="sh-t" id="tw-cpu-t">{"Play vs Computer"}</h2><button className="ibtn" onClick={V.closeCpu} aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>{" "}<div className="lbl">{"Players"}</div>{" "}<div className="seg" role="group" aria-label="Players">{(V.cpu?.sizes || []).map((cs: any, i56: number) => <Fragment key={i56}><button className={cs?.cls} onClick={cs?.pick} aria-pressed={cs?.on}>{s(cs?.label)}</button></Fragment>)}</div>{" "}<div className="lbl">{"Difficulty"}</div>{" "}<div className="seg" role="group" aria-label="Difficulty">{(V.cpu?.levels || []).map((cl: any, i57: number) => <Fragment key={i57}><button className={cl?.cls} onClick={cl?.pick} aria-pressed={cl?.on}>{s(cl?.label)}</button></Fragment>)}</div>{" "}<p className="hint">{s(V.cpu?.hint)}</p>{" "}<div className="lbl">{"Mode"}</div>{" "}<div className="seg" role="group" aria-label="Mode"><button className={V.rm?.clsClassic} onClick={V.pickClassic} aria-pressed={V.isClassic}>{"Duel"}</button>{" "}<button className={V.rm?.clsExtreme} onClick={V.pickExtreme} aria-pressed={V.isExtreme}>{"Floor duel"}</button></div>{" "}<button className="btn btn-p btn-big sheet-cta" onClick={V.playCpu}>{"Deal the cards"}</button></div></div></>);
+}

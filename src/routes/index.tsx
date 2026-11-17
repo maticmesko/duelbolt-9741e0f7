@@ -1,23 +1,33 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+// The game reads localStorage and the DOM on start-up, so it renders in the browser only.
+const Game = lazy(() => import("../game/Game"));
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "BRAINBOLT · quiz duels" },
+      { name: "description", content: "Play fast trivia duels on BRAINBOLT: pick a topic, beat a rival, level up." },
+      { property: "og:title", content: "BRAINBOLT · quiz duels" },
+      { property: "og:description", content: "Play fast trivia duels on BRAINBOLT: pick a topic, beat a rival, level up." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  // ?preview=<screen> renders the prototype's built-in sample states (home, topics, game, ...) for visual checks.
+  validateSearch: (s: Record<string, unknown>): { preview?: string } =>
+    typeof s["preview"] === "string" ? { preview: s["preview"] } : {},
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const { preview } = Route.useSearch();
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <ClientOnly fallback={null}>
+      <Suspense fallback={null}>
+        <Game key={preview ?? "live"} preview={preview} />
+      </Suspense>
+    </ClientOnly>
   );
 }

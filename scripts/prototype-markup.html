@@ -1,0 +1,959 @@
+<div class="{{rootCls}}">
+  <div class="tbl" aria-hidden="true">
+    <div class="glow g-coral"></div>
+    <div class="glow g-teal"></div>
+    <div class="glow g-amber"></div>
+    <div class="glow g-violet"></div>
+    <div class="vign"></div>
+    <sc-if value="{{snow}}" hint-placeholder-val="{{false}}">
+      <div class="{{partCls}}"><sc-for list="{{snowFlakes}}" as="sf" hint-placeholder-count="18"><span class="flake" style="left: {{sf.x}}%; --y: {{sf.y}}%; animation-delay: {{sf.d}}ms; animation-duration: {{sf.t}}ms; width: {{sf.s}}px; height: {{sf.s}}px"></span></sc-for></div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{isHub}}" hint-placeholder-val="{{true}}">
+    <div class="hub">
+      <header class="hub-top">
+        <div class="logo logo-sm bb-logo" role="img" aria-label="BRAINBOLT"><span class="lt l1" aria-hidden="true">B</span><span class="lt l2" aria-hidden="true">R</span><span class="lt l3" aria-hidden="true">A</span><span class="li" aria-hidden="true"><span class="li-card"></span><svg class="li-arc" viewBox="0 0 40 40"><path d="M21 3 9 21h9l-2 15 14-20h-9z"></path></svg></span><span class="lt l4" aria-hidden="true">N</span><span class="lt l5" aria-hidden="true">B</span><span class="lt l6" aria-hidden="true">O</span><span class="lt l7" aria-hidden="true">L</span><span class="lt l8" aria-hidden="true">T</span></div>
+        <div class="hub-stats">
+          <button class="pchip" onClick="{{goProfile}}" aria-label="{{me.aria}}">
+            <span class="av av-sm {{me.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{me.face.hairB}}" style="fill: {{me.face.hc}}"></path><path d="{{me.face.head}}" style="fill: {{me.face.skin}}"></path><path class="fz-ink" d="{{me.face.ink}}"></path><path class="fz-line" d="{{me.face.line}}"></path><path d="{{me.face.hairF}}" style="fill: {{me.face.hc}}"></path><path d="{{me.face.accF}}" style="fill: {{me.face.ac}}"></path><path class="fz-acc" d="{{me.face.accS}}"></path></svg></span>
+            <span class="pchip-t"><span class="pchip-n">{{me.name}}</span><span class="pchip-l">Level {{me.level}}</span></span>
+            <span class="xpmini" aria-hidden="true"><span class="xpmini-f" style="width: {{me.xpPct}}%"></span></span>
+          </button>
+          <button class="stat-chip streak-chip" onClick="{{goQuests}}" aria-label="{{me.streakAria}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.4-5.3 3.6-8.3.6 1.9 1.6 3 3 3.6.2-2.4 1.2-4.5 3-6.6.4 3.7 3.4 6.1 3.4 10.9 0 3.9-2.6 6.6-6.5 6.6z"></path></svg><b>{{me.streak}}</b></button>
+          <button class="stat-chip coin-chip" onClick="{{goShop}}" aria-label="{{me.coinsAria}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v10M9.5 9.5h3.8a1.8 1.8 0 0 1 0 3.5h-2.6a1.8 1.8 0 0 0 0 3.5H14.5"></path></svg><b>{{me.coins}}</b></button>
+        </div>
+      </header>
+
+      <nav class="hub-nav" aria-label="Main">
+        <sc-for list="{{tabsL}}" as="tb" hint-placeholder-count="2"><button class="{{tb.cls}}" onClick="{{tb.go}}" aria-current="{{tb.current}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{tb.d}}"></path></svg><span class="nav-l">{{tb.label}}</span><sc-if value="{{tb.dot}}" hint-placeholder-val="{{false}}"><span class="nav-dot" aria-hidden="true"></span></sc-if></button></sc-for>
+        <button class="nav-play" onClick="{{openPicker}}" aria-label="Play — pick a topic"><span class="np-b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span><span class="nav-l">Play</span></button>
+        <sc-for list="{{tabsR}}" as="tb" hint-placeholder-count="2"><button class="{{tb.cls}}" onClick="{{tb.go}}" aria-current="{{tb.current}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{tb.d}}"></path></svg><span class="nav-l">{{tb.label}}</span><sc-if value="{{tb.dot}}" hint-placeholder-val="{{false}}"><span class="nav-dot" aria-hidden="true"></span></sc-if></button></sc-for>
+      </nav>
+
+      <main class="hub-main">
+        <sc-if value="{{tabPlay}}" hint-placeholder-val="{{true}}">
+          <section class="play-tab home">
+            <div class="play-in">
+              <sc-if value="{{hasAnnounce}}" hint-placeholder-val="{{false}}"><div class="{{announceCls}}" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4zM17 8.5a5 5 0 0 1 0 7"></path></svg><span class="an-t">{{announce}}</span></div></sc-if>
+              <div class="{{hero.cls}}">
+                <button class="hero-art" onClick="{{heroOpen}}" aria-label="Open {{hero.name}}"><svg class="illu" viewBox="0 0 100 100" aria-hidden="true"><sc-for list="{{hero.illu}}" as="ip" hint-placeholder-count="6"><path d="{{ip.d}}" fill="{{ip.f}}" stroke="{{ip.s}}" stroke-width="{{ip.w}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg></button>
+                <div class="hero-t">
+                  <span class="hero-k">{{hero.kicker}}</span>
+                  <button class="hero-n" onClick="{{heroOpen}}">{{hero.name}}</button>
+                  <span class="hero-s">{{hero.sub}}</span>
+                  <button class="btn hero-play" onClick="{{heroPlay}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>Play</button>
+                </div>
+              </div>
+              <div class="topics-h"><h2 class="pane-t2">Your topics</h2><button class="btn btn-g btn-xs" onClick="{{goTopics}}">All {{topicTotal}} topics</button></div>
+              <div class="tgrid">
+                <sc-for list="{{homeTopics}}" as="tb2" hint-placeholder-count="5">
+                  <button class="{{tb2.cls}}" onClick="{{tb2.open}}"><svg class="illu" viewBox="0 0 100 100" aria-hidden="true"><sc-for list="{{tb2.illu}}" as="ip" hint-placeholder-count="6"><path d="{{ip.d}}" fill="{{ip.f}}" stroke="{{ip.s}}" stroke-width="{{ip.w}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg><span class="tb-n">{{tb2.name}}</span><span class="tb-c">{{tb2.count}}</span>
+                    <sc-if value="{{tb2.tod}}" hint-placeholder-val="{{false}}"><span class="tc-tag hot">×2 today</span></sc-if>
+                    <sc-if value="{{tb2.audio}}" hint-placeholder-val="{{false}}"><span class="tc-tag">Audio</span></sc-if>
+                  </button>
+                </sc-for>
+                <button class="tbig tadd" onClick="{{goTopics}}"><span class="tadd-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></span><span class="tb-n">Add topics</span><span class="tb-c">{{topicTotal}} to explore</span></button>
+              </div>
+              <div class="events">
+                <sc-for list="{{events}}" as="ev" hint-placeholder-count="3">
+                  <button class="{{ev.cls}}" onClick="{{ev.go}}">
+                    <span class="ev-k">
+                      <sc-if value="{{ev.live}}" hint-placeholder-val="{{false}}"><span class="live-tag">Live</span></sc-if>
+                      {{ev.kicker}}
+                    </span>
+                    <span class="ev-t">{{ev.title}}</span>
+                    <span class="ev-s">{{ev.sub}}</span>
+                    <span class="ev-cta">{{ev.cta}}</span>
+                  </button>
+                </sc-for>
+              </div>
+              <sc-if value="{{hasAdBanner}}" hint-placeholder-val="{{false}}">
+                <button class="bnr" onClick="{{bannerClick}}" aria-label="{{bn.label}}">
+                  <span class="ad-tag">{{bn.tag}}</span>
+                  <sc-if value="{{bn.isImg}}" hint-placeholder-val="{{false}}"><span class="bnr-img" style="background-image: url('{{bn.img}}')"></span></sc-if>
+                  <sc-if value="{{bn.isG}}" hint-placeholder-val="{{false}}"><span class="bnr-t bnr-g">{{bn.label}}</span></sc-if>
+                  <sc-if value="{{bn.isHouse}}" hint-placeholder-val="{{false}}"><span class="bnr-t">{{bn.label}}</span></sc-if>
+                </button>
+              </sc-if>
+              <div class="home-set">
+                <button class="tog on" onClick="{{openRules}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.3a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.8-.9 1.4v.4M12 16.6v.1"></path></svg>How to play</button>
+                <button class="{{soundTogCls}}" onClick="{{toggleSound}}" aria-pressed="{{soundOn}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{soundD}}"></path></svg>{{soundShort}}</button>
+              </div>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{tabTopics}}" hint-placeholder-val="{{false}}">
+          <section class="pane">
+            <div class="pane-h"><h1 class="pane-t">Topics</h1><span class="pane-s">{{topicTotal}}</span></div>
+            <div class="fr-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5"></path></svg><input class="fr-in" type="search" value="{{tq}}" onChange="{{onTopicQuery}}" placeholder="Search topics" aria-label="Search topics" autocomplete="off"><sc-if value="{{hasTq}}" hint-placeholder-val="{{false}}"><button class="btn btn-g btn-xs" onClick="{{clearTopicQuery}}">Clear</button></sc-if></div>
+            <div class="seg" role="group" aria-label="Topics or tournaments"><sc-for list="{{topicsTabs}}" as="tt" hint-placeholder-count="2"><button class="{{tt.cls}}" onClick="{{tt.go}}" aria-pressed="{{tt.on}}">{{tt.label}}</button></sc-for></div>
+            <sc-if value="{{isTopicsList}}" hint-placeholder-val="{{true}}">
+              <sc-if value="{{noTopicHits}}" hint-placeholder-val="{{false}}"><p class="hint">No topic matches.</p></sc-if>
+              <sc-for list="{{tcats}}" as="cg" hint-placeholder-count="3">
+                <div class="cat-h"><div><h2 class="pane-t2">{{cg.name}}</h2><span class="pane-s">{{cg.sub}}</span></div><button class="btn btn-play-all btn-xs" onClick="{{cg.play}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>Play all</button><span class="cat-n">{{cg.count}}</span></div>
+                <div class="tgrid">
+                  <sc-for list="{{cg.items}}" as="tb2" hint-placeholder-count="6">
+                    <button class="{{tb2.cls}}" onClick="{{tb2.open}}"><svg class="illu" viewBox="0 0 100 100" aria-hidden="true"><sc-for list="{{tb2.illu}}" as="ip" hint-placeholder-count="6"><path d="{{ip.d}}" fill="{{ip.f}}" stroke="{{ip.s}}" stroke-width="{{ip.w}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg><span class="tb-n">{{tb2.name}}</span><span class="tb-c">{{tb2.count}}</span>
+                      <sc-if value="{{tb2.tod}}" hint-placeholder-val="{{false}}"><span class="tc-tag hot">×2 today</span></sc-if>
+                      <sc-if value="{{tb2.audio}}" hint-placeholder-val="{{false}}"><span class="tc-tag">Audio</span></sc-if>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </sc-if>
+            <sc-if value="{{isTours}}" hint-placeholder-val="{{false}}">
+              <p class="hint">Weekly tournaments: your best score counts. Top 10 win the prize when the week ends.</p>
+              <div class="tours">
+                <sc-for list="{{tours}}" as="to" hint-placeholder-count="4">
+                  <div class="{{to.cls}}"><span class="tour-art"><svg class="illu" viewBox="0 0 100 100" aria-hidden="true"><sc-for list="{{to.illu}}" as="ip" hint-placeholder-count="6"><path d="{{ip.d}}" fill="{{ip.f}}" stroke="{{ip.s}}" stroke-width="{{ip.w}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg></span>
+                    <div class="tour-t"><b>{{to.name}}</b><span class="pane-s">{{to.ends}} · {{to.players}}</span><span class="tour-p">{{to.prize}}</span><span class="pane-s">{{to.best}}</span></div>
+                    <button class="btn btn-p btn-sm" onClick="{{to.play}}">Play</button></div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{hasTopic}}" hint-placeholder-val="{{false}}">
+          <section class="pane tpage">
+            <div class="page-bar"><button class="btn btn-s btn-sm" onClick="{{closeTopic}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Topics</button><button class="{{ts.favCls}}" onClick="{{toggleFav}}" aria-pressed="{{ts.fav}}">{{ts.favLabel}}</button></div>
+            <h1 class="tp-t">{{ts.name}}</h1>
+            <p class="hint tp-d">{{ts.desc}} · {{ts.followers}} followers</p>
+            <sc-if value="{{ts.sponsored}}" hint-placeholder-val="{{false}}"><span class="tc-sp">{{ts.sponsor}}</span></sc-if>
+            <div class="tp-top">
+              <div class="{{ts.bigCls}}"><svg class="illu" viewBox="0 0 100 100" aria-hidden="true"><sc-for list="{{ts.illu}}" as="ip" hint-placeholder-count="6"><path d="{{ip.d}}" fill="{{ip.f}}" stroke="{{ip.s}}" stroke-width="{{ip.w}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg><sc-if value="{{ts.tod}}" hint-placeholder-val="{{false}}"><span class="tc-tag hot">{{ts.todNote}}</span></sc-if></div>
+              <div class="tp-acts">
+                <button class="btn tp-play" onClick="{{topicOnline}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg><span class="tpp-t"><b>Play</b><small>{{ts.playSub}}</small></span></button>
+                <div class="tp-sec">
+                  <sc-if value="{{ts.canFloor}}" hint-placeholder-val="{{true}}"><button class="tp-b" onClick="{{topicFloor}}"><span class="tp-i i-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"></path></svg></span><span class="tpb-t">Floor duel<small>30 s chess clock</small></span></button></sc-if>
+                  <button class="tp-b" onClick="{{openChallenge}}"><span class="tp-i i-teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4H20v5.5L9 20.5 3.5 15zM4 20l3-3M3.5 9.5 9 4M14 14l6 6"></path></svg></span><span class="tpb-t">Challenge<small>a friend</small></span></button>
+                  <button class="tp-b" onClick="{{topicCpu}}"><span class="tp-i i-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"></path></svg></span><span class="tpb-t">Practice<small>vs computer</small></span></button>
+                </div>
+              </div>
+            </div>
+            <div class="tp-done"><span class="lg-k">Questions completed</span><div class="pbar pbar-lg" aria-hidden="true"><span class="bar-f" style="width: {{ts.donePct}}%"></span></div><span class="pane-s">{{ts.doneLabel}}</span></div>
+            <div class="tp-stats"><div><span class="lg-k">Your level</span><b>{{ts.lvlN}}</b></div><div><span class="lg-k">Followers</span><b>{{ts.followers}}</b></div><div><span class="lg-k">Questions</span><b>{{ts.qcount}}</b></div></div>
+            <div id="bb-trank" class="pane-h"><h2 class="pane-t2">Rankings</h2></div>
+            <div class="seg" role="group" aria-label="Ranking scope"><sc-for list="{{tr.tabs}}" as="trt" hint-placeholder-count="3"><button class="{{trt.cls}}" onClick="{{trt.go}}" aria-pressed="{{trt.on}}">{{trt.label}}</button></sc-for></div>
+            <div class="tr-per">
+              <sc-if value="{{tr.hasPrev}}" hint-placeholder-val="{{true}}"><button class="btn btn-g btn-xs" onClick="{{tPrev}}">‹ {{tr.prevLabel}}</button></sc-if>
+              <div class="tr-mid"><b>{{tr.title}}</b><span class="pane-s">{{tr.left}}</span></div>
+              <sc-if value="{{tr.hasNext}}" hint-placeholder-val="{{true}}"><button class="btn btn-g btn-xs" onClick="{{tNext}}">{{tr.nextLabel}} ›</button></sc-if>
+            </div>
+            <div class="board">
+              <sc-for list="{{trows}}" as="tw2" hint-placeholder-count="10">
+                <div class="{{tw2.cls}}"><span class="br-r">{{tw2.rank}}</span><span class="av av-xs {{tw2.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{tw2.face.hairB}}" style="fill: {{tw2.face.hc}}"></path><path d="{{tw2.face.head}}" style="fill: {{tw2.face.skin}}"></path><path class="fz-ink" d="{{tw2.face.ink}}"></path><path class="fz-line" d="{{tw2.face.line}}"></path><path d="{{tw2.face.hairF}}" style="fill: {{tw2.face.hc}}"></path><path d="{{tw2.face.accF}}" style="fill: {{tw2.face.ac}}"></path><path class="fz-acc" d="{{tw2.face.accS}}"></path></svg></span><span class="br-n"><span class="flag" style="background: {{tw2.flag}}"></span>{{tw2.name}}</span><span class="br-s">{{tw2.xp}} XP</span></div>
+              </sc-for>
+              <sc-if value="{{trMine}}" hint-placeholder-val="{{false}}"><div class="brow me"><span class="br-r">{{trMy.rank}}</span><span class="br-n">You</span><span class="br-s">{{trMy.xp}} XP</span></div></sc-if>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{tabQuests}}" hint-placeholder-val="{{false}}">
+          <section class="pane">
+            <div class="pane-h"><h1 class="pane-t">Daily quests</h1><span class="pane-s">New quests in {{qs.resetIn}}</span></div>
+            <div class="quests">
+              <sc-for list="{{qs.list}}" as="q" hint-placeholder-count="3">
+                <div class="{{q.cls}}">
+                  <div class="q-top"><span class="q-t">{{q.title}}</span><span class="q-r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v10M9.5 9.5h3.8a1.8 1.8 0 0 1 0 3.5h-2.6a1.8 1.8 0 0 0 0 3.5H14.5"></path></svg>{{q.reward}}</span></div>
+                  <div class="pbar" aria-hidden="true"><span class="bar-f" style="width: {{q.pct}}%"></span></div>
+                  <div class="q-bot"><span class="q-p">{{q.progressLabel}}</span>
+                    <sc-if value="{{q.canClaim}}" hint-placeholder-val="{{false}}"><button class="btn btn-a btn-xs" onClick="{{q.claim}}">Claim</button></sc-if>
+                    <sc-if value="{{q.claimed}}" hint-placeholder-val="{{false}}"><span class="done-tag">Claimed</span></sc-if>
+                    <sc-if value="{{q.canStory}}" hint-placeholder-val="{{false}}"><button class="btn btn-s btn-xs" onClick="{{q.story}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Story</button></sc-if>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+
+            <div class="pane-h"><h2 class="pane-t2">Daily streak</h2><span class="pane-s">{{st.note}}</span></div>
+            <div class="streak-card">
+              <div class="streak-big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.4-5.3 3.6-8.3.6 1.9 1.6 3 3 3.6.2-2.4 1.2-4.5 3-6.6.4 3.7 3.4 6.1 3.4 10.9 0 3.9-2.6 6.6-6.5 6.6z"></path></svg><b>{{st.count}}</b><span class="sb-u">{{st.daysWord}}</span></div>
+              <div class="streak-days" aria-hidden="true">
+                <sc-for list="{{st.week}}" as="dw" hint-placeholder-count="7"><span class="{{dw.cls}}"><span class="dw-l">{{dw.label}}</span></span></sc-for>
+              </div>
+              <div class="milestones">
+                <sc-for list="{{st.miles}}" as="ms" hint-placeholder-count="3">
+                  <div class="{{ms.cls}}">
+                    <span class="ms-d">Day {{ms.day}}</span>
+                    <span class="ms-r">{{ms.reward}}</span>
+                    <sc-if value="{{ms.canClaim}}" hint-placeholder-val="{{false}}"><button class="btn btn-a btn-xs" onClick="{{ms.claim}}">Claim</button></sc-if>
+                    <sc-if value="{{ms.claimed}}" hint-placeholder-val="{{false}}"><span class="done-tag">Claimed</span></sc-if>
+                  </div>
+                </sc-for>
+              </div>
+              <p class="hint">{{st.freeze}}</p>
+              <sc-if value="{{st.canStory}}" hint-placeholder-val="{{false}}"><button class="btn btn-s btn-xs st-share" onClick="{{storyStreak}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Share streak</button></sc-if>
+            </div>
+
+            <div class="pane-h"><h2 class="pane-t2">Season {{ss.n}} pass</h2><span class="pane-s">{{ss.daysLeft}}</span></div>
+            <div class="pass-xp"><div class="pbar pbar-lg" aria-hidden="true"><span class="bar-f" style="width: {{ss.tierPct}}%"></span></div><span class="pane-s">Tier {{ss.tier}} · {{ss.tierXpLabel}}</span></div>
+            <div class="pass" role="list">
+              <sc-for list="{{ss.tiers}}" as="ti" hint-placeholder-count="10">
+                <div class="{{ti.cls}}" role="listitem">
+                  <span class="ti-n">{{ti.n}}</span>
+                  <div class="ti-free">
+                    <span class="ti-lbl">Free</span>
+                    <span class="ti-r">{{ti.free}}</span>
+                    <sc-if value="{{ti.canClaim}}" hint-placeholder-val="{{false}}"><button class="btn btn-a btn-xs" onClick="{{ti.claim}}">Claim</button></sc-if>
+                    <sc-if value="{{ti.claimed}}" hint-placeholder-val="{{false}}"><span class="done-tag">Claimed</span></sc-if>
+                  </div>
+                  <div class="ti-prem">
+                    <span class="ti-lbl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10.5h12v10H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg>Premium</span>
+                    <span class="ti-r">{{ti.prem}}</span>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            <p class="hint">Premium track is a preview — no payments in this prototype.</p>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{tabRanks}}" hint-placeholder-val="{{false}}">
+          <section class="pane">
+            <div class="league-card {{lg.cls}}">
+              <div class="lg-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"></path></svg></div>
+              <div class="lg-t">
+                <span class="lg-k">Season {{ss.n}} league · {{ss.daysLeft}}</span>
+                <span class="lg-n">{{lg.name}}</span>
+                <div class="pbar" aria-hidden="true"><span class="bar-f" style="width: {{lg.pct}}%"></span></div>
+                <span class="lg-s">{{lg.sub}}</span>
+                <button class="btn btn-s btn-xs lg-share" onClick="{{storyLeague}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Share to Story</button>
+              </div>
+            </div>
+            <div class="lg-ladder" aria-label="Leagues">
+              <sc-for list="{{lg.ladder}}" as="ld" hint-placeholder-count="5"><span class="{{ld.cls}}">{{ld.name}}<small>{{ld.min}}</small></span></sc-for>
+            </div>
+            <div class="pane-h"><h2 class="pane-t2">Weekly leaderboard</h2><span class="pane-s">Resets in {{lb2.resetIn}}</span></div>
+            <div class="seg" role="group" aria-label="Leaderboard">
+              <sc-for list="{{lb2.tabs}}" as="bt" hint-placeholder-count="3"><button class="{{bt.cls}}" onClick="{{bt.go}}" aria-pressed="{{bt.on}}">{{bt.label}}</button></sc-for>
+            </div>
+            <div class="board">
+              <sc-for list="{{lb2.rows}}" as="br" hint-placeholder-count="10">
+                <div class="{{br.cls}}">
+                  <span class="br-r">{{br.rank}}</span>
+                  <span class="av av-xs {{br.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{br.face.hairB}}" style="fill: {{br.face.hc}}"></path><path d="{{br.face.head}}" style="fill: {{br.face.skin}}"></path><path class="fz-ink" d="{{br.face.ink}}"></path><path class="fz-line" d="{{br.face.line}}"></path><path d="{{br.face.hairF}}" style="fill: {{br.face.hc}}"></path><path d="{{br.face.accF}}" style="fill: {{br.face.ac}}"></path><path class="fz-acc" d="{{br.face.accS}}"></path></svg></span>
+                  <span class="br-n"><sc-if value="{{br.hasFlag}}" hint-placeholder-val="{{false}}"><span class="flag" style="background: {{br.flag}}"></span></sc-if>{{br.name}}</span>
+                  <span class="br-s">{{br.score}}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div class="pane-h"><h2 class="pane-t2">Hall of Fame · Saturday Quiz Cup</h2></div>
+            <div class="board hof">
+              <sc-for list="{{hof}}" as="hf" hint-placeholder-count="5">
+                <div class="{{hf.cls}}">
+                  <span class="br-r">{{hf.when}}</span>
+                  <span class="av av-xs {{hf.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{hf.face.hairB}}" style="fill: {{hf.face.hc}}"></path><path d="{{hf.face.head}}" style="fill: {{hf.face.skin}}"></path><path class="fz-ink" d="{{hf.face.ink}}"></path><path class="fz-line" d="{{hf.face.line}}"></path><path d="{{hf.face.hairF}}" style="fill: {{hf.face.hc}}"></path><path d="{{hf.face.accF}}" style="fill: {{hf.face.ac}}"></path><path class="fz-acc" d="{{hf.face.accS}}"></path></svg></span>
+                  <span class="br-n"><sc-if value="{{hf.hasFlag}}" hint-placeholder-val="{{false}}"><span class="flag" style="background: {{hf.flag}}"></span></sc-if>{{hf.name}}</span>
+                  <span class="br-s">Champion</span>
+                </div>
+              </sc-for>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{tabShop}}" hint-placeholder-val="{{false}}">
+          <section class="pane">
+            <div class="pane-h"><h1 class="pane-t">Shop</h1><span class="pane-s coins-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v10M9.5 9.5h3.8a1.8 1.8 0 0 1 0 3.5h-2.6a1.8 1.8 0 0 0 0 3.5H14.5"></path></svg>{{me.coins}} coins</span></div>
+            <p class="hint">Cosmetics only — nothing here gives an advantage at the table.</p>
+            <div class="shop-top">
+              <div class="sp-card sp-reward">
+                <span class="sp-k"><span class="ad-tag">Ad</span>Free coins</span>
+                <b class="sp-t">Watch a short video · +50 coins</b>
+                <span class="sp-s">{{shopAds.rewardSub}}</span>
+                <button class="btn btn-a btn-xs" onClick="{{watchRewardAd}}" disabled="{{shopAds.noReward}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v10M9.5 9.5h3.8a1.8 1.8 0 0 1 0 3.5h-2.6a1.8 1.8 0 0 0 0 3.5H14.5"></path></svg>Watch ad</button>
+              </div>
+              <div class="sp-card sp-noads">
+                <span class="sp-k">Preview · no payments</span>
+                <b class="sp-t">{{shopAds.noAdsTitle}}</b>
+                <span class="sp-s">{{shopAds.noAdsSub}}</span>
+                <button class="btn btn-s btn-xs" onClick="{{toggleNoAds}}">{{shopAds.noAdsBtn}}</button>
+              </div>
+            </div>
+            <div class="seg" role="group" aria-label="Shop category">
+              <sc-for list="{{shop.tabs}}" as="sht" hint-placeholder-count="3"><button class="{{sht.cls}}" onClick="{{sht.go}}" aria-pressed="{{sht.on}}">{{sht.label}}</button></sc-for>
+            </div>
+            <div class="shop-grid">
+              <sc-for list="{{shop.items}}" as="it" hint-placeholder-count="8">
+                <div class="{{it.cls}}">
+                  <sc-if value="{{it.isBack}}" hint-placeholder-val="{{true}}"><div class="sw sw-back {{it.vcls}}" aria-hidden="true"><span class="back"><span class="bm" aria-hidden="true"><svg viewBox="0 0 40 40"><rect class="bm-card" x="15" y="9" width="10" height="22" rx="2.6" transform="rotate(13 20 20)"></rect><path class="bm-arc" d="M7 18a13 13 0 0 1 22-7"></path><path class="bm-arc" d="M30.5 4.5v6.5H24"></path></svg></span></span></div></sc-if>
+                  <sc-if value="{{it.isTable}}" hint-placeholder-val="{{false}}"><div class="sw sw-table {{it.vcls}}" aria-hidden="true"><span class="swt"></span></div></sc-if>
+                  <sc-if value="{{it.isFx}}" hint-placeholder-val="{{false}}"><div class="sw sw-fx {{it.vcls}}" aria-hidden="true"><span class="fxd d1"></span><span class="fxd d2"></span><span class="fxd d3"></span><span class="fxd d4"></span><span class="fxd d5"></span><span class="fxd d6"></span></div></sc-if>
+                  <sc-if value="{{it.isEmote}}" hint-placeholder-val="{{false}}"><div class="sw sw-emote" aria-hidden="true"><span class="bubble">{{it.name}}</span></div></sc-if>
+                  <span class="it-n">{{it.name}}</span>
+                  <span class="it-s">{{it.status}}</span>
+                  <sc-if value="{{it.canAct}}" hint-placeholder-val="{{true}}"><button class="{{it.btnCls}}" onClick="{{it.act}}" disabled="{{it.disabled}}">{{it.btn}}</button></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{tabProfile}}" hint-placeholder-val="{{false}}">
+          <section class="pane">
+            <div class="prof-card">
+              <span class="av av-xl {{me.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{me.face.hairB}}" style="fill: {{me.face.hc}}"></path><path d="{{me.face.head}}" style="fill: {{me.face.skin}}"></path><path class="fz-ink" d="{{me.face.ink}}"></path><path class="fz-line" d="{{me.face.line}}"></path><path d="{{me.face.hairF}}" style="fill: {{me.face.hc}}"></path><path d="{{me.face.accF}}" style="fill: {{me.face.ac}}"></path><path class="fz-acc" d="{{me.face.accS}}"></path></svg></span>
+              <div class="prof-t">
+                <span class="prof-n">{{me.name}}</span>
+                <span class="prof-s"><span class="flag" style="background: {{me.flag}}"></span>{{me.country}} · Level {{me.level}} · {{me.leagueName}}</span>
+                <div class="pbar" aria-hidden="true"><span class="bar-f" style="width: {{me.xpPct}}%"></span></div>
+                <span class="prof-x">{{me.xpLabel}}</span>
+              </div>
+              <button class="btn btn-s btn-sm" onClick="{{editProfile}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"></path></svg>Edit</button>
+            </div>
+            <div class="stats">
+              <sc-for list="{{stats}}" as="sx" hint-placeholder-count="8"><div class="stat"><b>{{sx.v}}</b><span class="stat-k">{{sx.k}}</span></div></sc-for>
+            </div>
+            <sc-if value="{{hasTopicLevels}}" hint-placeholder-val="{{true}}">
+              <div class="pane-h"><h2 class="pane-t2">Topic levels</h2></div>
+              <div class="tlvs"><sc-for list="{{topicLevels}}" as="tl" hint-placeholder-count="4"><button class="{{tl.cls}}" onClick="{{tl.open}}"><span class="tc-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{tl.d}}"></path></svg></span><span class="tc-n">{{tl.name}}</span><b>{{tl.lvl}}</b></button></sc-for></div>
+            </sc-if>
+            <div class="pane-h"><h2 class="pane-t2">Friends</h2></div>
+            <div class="fr-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5"></path></svg><input class="fr-in" type="search" value="{{fq}}" onChange="{{onFriendQuery}}" placeholder="Find friends by username" aria-label="Find friends by username" autocomplete="off" spellcheck="false"></div>
+            <sc-if value="{{hasQuery}}" hint-placeholder-val="{{false}}">
+              <div class="board">
+                <sc-for list="{{found}}" as="fd" hint-placeholder-count="3">
+                  <div class="brow fr-row"><span class="av av-xs {{fd.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{fd.face.hairB}}" style="fill: {{fd.face.hc}}"></path><path d="{{fd.face.head}}" style="fill: {{fd.face.skin}}"></path><path class="fz-ink" d="{{fd.face.ink}}"></path><path class="fz-line" d="{{fd.face.line}}"></path><path d="{{fd.face.hairF}}" style="fill: {{fd.face.hc}}"></path><path d="{{fd.face.accF}}" style="fill: {{fd.face.ac}}"></path><path class="fz-acc" d="{{fd.face.accS}}"></path></svg></span><span class="br-n"><span class="flag" style="background: {{fd.flag}}"></span>{{fd.name}}</span><span class="fr-st">{{fd.when}}</span><sc-if value="{{fd.canAdd}}" hint-placeholder-val="{{true}}"><button class="btn btn-a btn-xs" onClick="{{fd.add}}">Add</button></sc-if><sc-if value="{{fd.added}}" hint-placeholder-val="{{false}}"><span class="done-tag">Friends</span></sc-if></div>
+                </sc-for>
+                <sc-if value="{{noFound}}" hint-placeholder-val="{{false}}"><p class="hint">No player with that username.</p></sc-if>
+              </div>
+            </sc-if>
+            <sc-if value="{{hasFriends}}" hint-placeholder-val="{{true}}">
+              <div class="board">
+                <sc-for list="{{friends}}" as="fr" hint-placeholder-count="3">
+                  <div class="brow fr-row"><span class="av av-xs {{fr.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{fr.face.hairB}}" style="fill: {{fr.face.hc}}"></path><path d="{{fr.face.head}}" style="fill: {{fr.face.skin}}"></path><path class="fz-ink" d="{{fr.face.ink}}"></path><path class="fz-line" d="{{fr.face.line}}"></path><path d="{{fr.face.hairF}}" style="fill: {{fr.face.hc}}"></path><path d="{{fr.face.accF}}" style="fill: {{fr.face.ac}}"></path><path class="fz-acc" d="{{fr.face.accS}}"></path></svg></span><span class="br-n"><span class="flag" style="background: {{fr.flag}}"></span>{{fr.name}}</span><span class="{{fr.stCls}}">{{fr.status}}</span><button class="btn btn-a btn-xs" onClick="{{fr.invite}}">Invite</button></div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{hasSuggest}}" hint-placeholder-val="{{false}}">
+              <div class="lbl">People you may know</div>
+              <div class="board">
+                <sc-for list="{{suggest}}" as="sg" hint-placeholder-count="3">
+                  <div class="brow fr-row"><span class="av av-xs {{sg.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{sg.face.hairB}}" style="fill: {{sg.face.hc}}"></path><path d="{{sg.face.head}}" style="fill: {{sg.face.skin}}"></path><path class="fz-ink" d="{{sg.face.ink}}"></path><path class="fz-line" d="{{sg.face.line}}"></path><path d="{{sg.face.hairF}}" style="fill: {{sg.face.hc}}"></path><path d="{{sg.face.accF}}" style="fill: {{sg.face.ac}}"></path><path class="fz-acc" d="{{sg.face.accS}}"></path></svg></span><span class="br-n"><span class="flag" style="background: {{sg.flag}}"></span>{{sg.name}}</span><span class="fr-st">{{sg.when}}</span><button class="btn btn-s btn-xs" onClick="{{sg.add}}">Add</button></div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{hasRecent}}" hint-placeholder-val="{{true}}">
+              <div class="lbl">Everyone you played with · {{recentCount}}</div>
+              <div class="board">
+                <sc-for list="{{recent}}" as="rc" hint-placeholder-count="3">
+                  <div class="brow fr-row"><span class="av av-xs {{rc.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{rc.face.hairB}}" style="fill: {{rc.face.hc}}"></path><path d="{{rc.face.head}}" style="fill: {{rc.face.skin}}"></path><path class="fz-ink" d="{{rc.face.ink}}"></path><path class="fz-line" d="{{rc.face.line}}"></path><path d="{{rc.face.hairF}}" style="fill: {{rc.face.hc}}"></path><path d="{{rc.face.accF}}" style="fill: {{rc.face.ac}}"></path><path class="fz-acc" d="{{rc.face.accS}}"></path></svg></span><span class="br-n"><span class="flag" style="background: {{rc.flag}}"></span>{{rc.name}}</span><span class="fr-st">{{rc.when}}</span><button class="btn btn-s btn-xs" onClick="{{rc.add}}">Add</button></div>
+                </sc-for>
+              </div>
+              <sc-if value="{{recentMore}}" hint-placeholder-val="{{false}}"><button class="btn btn-g btn-xs" onClick="{{toggleAllRecent}}">{{recentMoreLabel}}</button></sc-if>
+            </sc-if>
+            <div class="pane-h"><h2 class="pane-t2">Invite friends</h2></div>
+            <div class="invite-card">
+              <div class="sw sw-back bk-friend" aria-hidden="true"><span class="back"><span class="bm" aria-hidden="true"><svg viewBox="0 0 40 40"><rect class="bm-card" x="15" y="9" width="10" height="22" rx="2.6" transform="rotate(13 20 20)"></rect><path class="bm-arc" d="M7 18a13 13 0 0 1 22-7"></path><path class="bm-arc" d="M30.5 4.5v6.5H24"></path></svg></span></span></div>
+              <div class="inv-t">
+                <b>You both get the Friendship card back</b>
+                <span class="inv-d">Send your invite. When your friend plays their first game, the reward unlocks for both of you.</span>
+                <span class="inv-st">{{inv.status}}</span>
+                <div class="inv-act">
+                  <button class="btn btn-a btn-sm" onClick="{{copyInvite}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{inv.copyD}}"></path></svg>{{inv.copyLabel}}</button>
+                  <sc-if value="{{inv.canSim}}" hint-placeholder-val="{{true}}"><button class="btn btn-g btn-sm" onClick="{{simInvite}}">Simulate a friend joining</button></sc-if>
+                </div>
+              </div>
+            </div>
+            <div class="pane-h"><h2 class="pane-t2">Settings</h2></div>
+            <div class="set-theme"><span class="set-l">Theme</span><div class="seg" role="group" aria-label="Theme"><sc-for list="{{themes}}" as="th" hint-placeholder-count="3"><button class="{{th.cls}}" onClick="{{th.go}}" aria-pressed="{{th.on}}">{{th.label}}</button></sc-for></div></div>
+            <div class="settings">
+              <button class="{{set.sound}}" onClick="{{toggleSound}}" aria-pressed="{{soundOn}}"><span>Sound effects</span><span class="sw-tog" aria-hidden="true"></span></button>
+              <button class="{{set.music}}" onClick="{{toggleMusic}}" aria-pressed="{{musicOn}}"><span>Music <small class="set-n">plays once the soundtrack is in</small></span><span class="sw-tog" aria-hidden="true"></span></button>
+              <button class="{{set.motion}}" onClick="{{toggleMotion}}" aria-pressed="{{motionOnFlag}}"><span>Animations</span><span class="sw-tog" aria-hidden="true"></span></button>
+              <button class="{{set.haptics}}" onClick="{{toggleHaptics}}" aria-pressed="{{hapticsOn}}"><span>Vibration</span><span class="sw-tog" aria-hidden="true"></span></button>
+              <button class="{{set.cb}}" onClick="{{toggleCb}}" aria-pressed="{{cbOn}}"><span>Colorblind patterns <small class="set-n">patterns and border styles for each card color</small></span><span class="sw-tog" aria-hidden="true"></span></button>
+            </div>
+            <p class="hint">Progress is saved in this browser. Accounts and cloud save arrive with the real server.</p>
+          </section>
+        </sc-if>
+      </main>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isLobby}}" hint-placeholder-val="{{false}}">
+    <main class="lobby">
+      <div class="lobby-in">
+        <div class="page-bar">
+          <button class="btn btn-s btn-sm" onClick="{{cancelLobby}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Cancel</button>
+          <div class="pb-r">
+            <span class="{{modeBadgeCls}}">{{modeBadge}}</span>
+          </div>
+        </div>
+        <h1 class="lobby-t">{{lb.title}}</h1>
+        <p class="lobby-s">{{lb.sub}}</p>
+        <div class="lobby-main">
+          <div class="globe-wrap" aria-hidden="true">
+            <div class="orbit o2"><span class="sat"></span></div>
+            <div class="orbit o1"><span class="sat"></span></div>
+            <div class="globe">
+              <svg class="gl-svg" viewBox="0 0 200 200">
+                <g class="gl-par">
+                  <ellipse cx="100" cy="40" rx="66" ry="10"></ellipse>
+                  <ellipse cx="100" cy="70" rx="88" ry="13"></ellipse>
+                  <ellipse cx="100" cy="100" rx="100" ry="15"></ellipse>
+                  <ellipse cx="100" cy="130" rx="88" ry="13"></ellipse>
+                  <ellipse cx="100" cy="160" rx="66" ry="10"></ellipse>
+                </g>
+                <g class="gl-mer">
+                  <ellipse class="m1" cx="100" cy="100" rx="99" ry="99"></ellipse>
+                  <ellipse class="m2" cx="100" cy="100" rx="99" ry="99"></ellipse>
+                  <ellipse class="m3" cx="100" cy="100" rx="99" ry="99"></ellipse>
+                  <ellipse class="m4" cx="100" cy="100" rx="99" ry="99"></ellipse>
+                  <ellipse class="m5" cx="100" cy="100" rx="99" ry="99"></ellipse>
+                  <ellipse class="m6" cx="100" cy="100" rx="99" ry="99"></ellipse>
+                </g>
+                <circle class="gl-edge" cx="100" cy="100" r="99"></circle>
+              </svg>
+              <sc-for list="{{lb.dots}}" as="d" hint-placeholder-count="20">
+                <span class="{{d.cls}}" style="left: {{d.x}}%; top: {{d.y}}%; animation-delay: {{d.dl}}ms"></span>
+              </sc-for>
+              <div class="radar"></div>
+            </div>
+            <sc-for list="{{lb.pins}}" as="pn" hint-placeholder-count="1">
+              <span class="gpin" style="left: {{pn.x}}%; top: {{pn.y}}%">{{pn.label}}</span>
+            </sc-for>
+          </div>
+          <div class="lobby-side">
+            <sc-if value="{{lb.searching}}" hint-placeholder-val="{{true}}">
+              <div class="scan" aria-live="off"><span class="scan-i" aria-hidden="true"></span>Searching:<b>{{lb.scan}}</b></div>
+            </sc-if>
+            <div class="countdown">
+              <div class="cd-ring" aria-hidden="true">
+                <svg viewBox="0 0 60 60"><circle class="cd-bg" cx="30" cy="30" r="26"></circle><circle class="cd-fg" cx="30" cy="30" r="26" style="stroke-dashoffset: {{lb.dash}}"></circle></svg>
+                <span class="cd-n">{{lb.secs}}</span>
+              </div>
+              <p class="cd-t" aria-live="polite"><b>{{lb.filledLabel}}</b><br>{{lb.cdText}}</p>
+            </div>
+            <div class="lseats">
+              <sc-for list="{{lb.seats}}" as="ls" hint-placeholder-count="4">
+                <div class="{{ls.cls}}">
+                  <span class="av {{ls.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{ls.face.hairB}}" style="fill: {{ls.face.hc}}"></path><path d="{{ls.face.head}}" style="fill: {{ls.face.skin}}"></path><path class="fz-ink" d="{{ls.face.ink}}"></path><path class="fz-line" d="{{ls.face.line}}"></path><path d="{{ls.face.hairF}}" style="fill: {{ls.face.hc}}"></path><path d="{{ls.face.accF}}" style="fill: {{ls.face.ac}}"></path><path class="fz-acc" d="{{ls.face.accS}}"></path></svg></span>
+                  <span class="ls-n">
+                    <span class="ls-name">{{ls.name}}</span>
+                    <span class="ls-sub">
+                      <sc-if value="{{ls.hasFlag}}" hint-placeholder-val="{{false}}"><span class="flag" style="background: {{ls.flag}}"></span></sc-if>
+                      <sc-if value="{{ls.isBot}}" hint-placeholder-val="{{false}}"><span class="tag-bot">Bot</span></sc-if>
+                      {{ls.sub}}
+                    </span>
+                  </span>
+                </div>
+              </sc-for>
+            </div>
+            <div class="lobby-act">
+              <sc-if value="{{lb.searching}}" hint-placeholder-val="{{true}}">
+                <button class="btn btn-s" onClick="{{startNowBots}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"></path></svg>Start now with bots</button>
+              </sc-if>
+            </div>
+          </div>
+        </div>
+      </div>
+      <sc-if value="{{lb.full}}" hint-placeholder-val="{{false}}">
+        <div class="full-ban" role="status">
+          <div class="fb-t">Table full!</div>
+          <div class="fb-s">{{lb.fullSub}}</div>
+        </div>
+      </sc-if>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{isCup}}" hint-placeholder-val="{{false}}">
+    <main class="page">
+      <div class="page-in">
+        <div class="page-bar">
+          <button class="btn btn-s btn-sm" onClick="{{cupBack}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Back</button>
+          <div class="pb-r"><span class="{{cup.liveCls}}">{{cup.liveLabel}}</span></div>
+        </div>
+        <section class="room-hero">
+          <span class="rh-k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"></path></svg>16 players · 4 quiz tables → final · best of 3</span>
+          <h1 class="rh-t">Saturday Quiz Cup</h1>
+          <p class="hint">{{cup.status}}</p>
+        </section>
+        <div class="bracket">
+          <div class="br-round">
+            <sc-for list="{{cup.tables}}" as="ct" hint-placeholder-count="4">
+              <div class="{{ct.cls}}">
+                <div class="ct-h"><span>Table {{ct.id}}</span><span class="ct-st">{{ct.state}}</span></div>
+                <sc-for list="{{ct.players}}" as="cp" hint-placeholder-count="4">
+                  <div class="{{cp.cls}}"><span class="av av-xs {{cp.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{cp.face.hairB}}" style="fill: {{cp.face.hc}}"></path><path d="{{cp.face.head}}" style="fill: {{cp.face.skin}}"></path><path class="fz-ink" d="{{cp.face.ink}}"></path><path class="fz-line" d="{{cp.face.line}}"></path><path d="{{cp.face.hairF}}" style="fill: {{cp.face.hc}}"></path><path d="{{cp.face.accF}}" style="fill: {{cp.face.ac}}"></path><path class="fz-acc" d="{{cp.face.accS}}"></path></svg></span><span class="cp-n"><sc-if value="{{cp.hasFlag}}" hint-placeholder-val="{{false}}"><span class="flag" style="background: {{cp.flag}}"></span></sc-if>{{cp.name}}</span><span class="cp-w">{{cp.wins}}</span></div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+          <div class="br-final">
+            <div class="{{cup.finalCls}}">
+              <div class="ct-h"><span>Final</span><span class="ct-st">{{cup.finalState}}</span></div>
+              <sc-for list="{{cup.finalPlayers}}" as="fp" hint-placeholder-count="4">
+                <div class="{{fp.cls}}"><span class="av av-xs {{fp.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{fp.face.hairB}}" style="fill: {{fp.face.hc}}"></path><path d="{{fp.face.head}}" style="fill: {{fp.face.skin}}"></path><path class="fz-ink" d="{{fp.face.ink}}"></path><path class="fz-line" d="{{fp.face.line}}"></path><path d="{{fp.face.hairF}}" style="fill: {{fp.face.hc}}"></path><path d="{{fp.face.accF}}" style="fill: {{fp.face.ac}}"></path><path class="fz-acc" d="{{fp.face.accS}}"></path></svg></span><span class="cp-n"><sc-if value="{{fp.hasFlag}}" hint-placeholder-val="{{false}}"><span class="flag" style="background: {{fp.flag}}"></span></sc-if>{{fp.name}}</span><span class="cp-w">{{fp.wins}}</span></div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <div class="room-act cup-act">
+          <sc-if value="{{cup.canPlay}}" hint-placeholder-val="{{true}}"><button class="btn btn-p btn-big" onClick="{{cupPlay}}">{{cup.playLabel}}</button></sc-if>
+          <sc-if value="{{cup.canWatch}}" hint-placeholder-val="{{false}}"><button class="btn btn-s" onClick="{{cupWatch}}">See the final result</button></sc-if>
+          <sc-if value="{{cup.canStory}}" hint-placeholder-val="{{false}}"><button class="btn btn-a" onClick="{{storyCup}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Share your win</button></sc-if>
+          <sc-if value="{{cup.isDone}}" hint-placeholder-val="{{false}}"><button class="btn btn-s" onClick="{{cupBack}}">Back to the lobby</button></sc-if>
+        </div>
+      </div>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{isGame}}" hint-placeholder-val="{{false}}">
+    <div class="game">
+      <header class="bar">
+        <div class="bar-l">
+          <div class="logo logo-sm bb-logo" role="img" aria-label="BRAINBOLT"><span class="lt l1" aria-hidden="true">B</span><span class="lt l2" aria-hidden="true">R</span><span class="lt l3" aria-hidden="true">A</span><span class="li" aria-hidden="true"><span class="li-card"></span><svg class="li-arc" viewBox="0 0 40 40"><path d="M21 3 9 21h9l-2 15 14-20h-9z"></path></svg></span><span class="lt l4" aria-hidden="true">N</span><span class="lt l5" aria-hidden="true">B</span><span class="lt l6" aria-hidden="true">O</span><span class="lt l7" aria-hidden="true">L</span><span class="lt l8" aria-hidden="true">T</span></div>
+          <span class="{{modeBadgeCls}}">{{modeBadge}}</span>
+          <sc-if value="{{gCupTag}}" hint-placeholder-val="{{false}}"><span class="cup-tag">{{cupTagLabel}}</span></sc-if>
+          <sc-if value="{{gSim}}" hint-placeholder-val="{{false}}"></sc-if>
+        </div>
+        <div class="bar-r">
+          <button class="ibtn" onClick="{{toggleEmotes}}" aria-label="Quick reactions" aria-expanded="{{emoteOpen}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"></path></svg></button>
+          <button class="ibtn hide-sm" onClick="{{openRules}}" aria-label="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.3a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.8-.9 1.4v.4M12 16.6v.1"></path></svg></button>
+          <button class="{{soundBtnCls}}" onClick="{{toggleSound}}" aria-label="{{soundText}}" aria-pressed="{{soundOn}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{soundD}}"></path></svg></button>
+          <button class="ibtn" onClick="{{askExit}}" aria-label="Leave game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9.5 16.5 5 12l4.5-4.5M5 12h10.5"></path></svg></button>
+        </div>
+      </header>
+
+      <sc-if value="{{emoteOpen}}" hint-placeholder-val="{{false}}">
+        <div class="emote-pop" role="menu" aria-label="Quick reactions">
+          <sc-for list="{{emoteList}}" as="em" hint-placeholder-count="6"><button class="emote-b" role="menuitem" onClick="{{em.send}}">{{em.text}}</button></sc-for>
+        </div>
+      </sc-if>
+
+      <div class="qgame">
+        <div class="{{qPlayersCls}}">
+          <sc-for list="{{qPlayers}}" as="qp" hint-placeholder-count="2">
+            <div class="{{qp.cls}}">
+              <div class="av-wrap"><div class="av {{qp.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{qp.face.hairB}}" style="fill: {{qp.face.hc}}"></path><path d="{{qp.face.head}}" style="fill: {{qp.face.skin}}"></path><path class="fz-ink" d="{{qp.face.ink}}"></path><path class="fz-line" d="{{qp.face.line}}"></path><path d="{{qp.face.hairF}}" style="fill: {{qp.face.hc}}"></path><path d="{{qp.face.accF}}" style="fill: {{qp.face.ac}}"></path><path class="fz-acc" d="{{qp.face.accS}}"></path></svg></div>
+                <sc-if value="{{qp.answered}}" hint-placeholder-val="{{false}}"><span class="qp-ok" aria-label="answered"></span></sc-if>
+                <sc-if value="{{qp.hasEmote}}" hint-placeholder-val="{{false}}"><span class="bubble seat-bubble" role="status">{{qp.emote}}</span></sc-if>
+              </div>
+              <div class="qp-t"><span class="qp-n"><sc-if value="{{qp.hasFlag}}" hint-placeholder-val="{{false}}"><span class="flag" style="background: {{qp.flag}}"></span></sc-if>{{qp.name}}<sc-if value="{{qp.isBot}}" hint-placeholder-val="{{false}}"> <span class="tag-bot">Bot</span></sc-if></span>
+                <b class="qp-s">{{qp.score}}</b>
+                <sc-if value="{{isFloor}}" hint-placeholder-val="{{false}}"><span class="qp-clock">{{qp.clock}} s</span><span class="pbar qp-bar" aria-hidden="true"><span class="bar-f" style="width: {{qp.clockPct}}%"></span></span></sc-if>
+              </div>
+              <sc-if value="{{qp.hasGain}}" hint-placeholder-val="{{false}}"><span class="qp-gain">{{qp.gain}}</span></sc-if>
+            </div>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{isQuiz}}" hint-placeholder-val="{{true}}">
+          <div class="qdots" aria-hidden="true"><sc-for list="{{q.dots}}" as="qd" hint-placeholder-count="7"><i class="{{qd.cls}}"></i></sc-for></div>
+          <sc-if value="{{q.intro}}" hint-placeholder-val="{{false}}">
+            <div class="qintro"><div class="qi-card"><span class="{{q.introCard.cls}}"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="{{q.introCard.shapeD}}"></path></svg><span class="cnr cnr-tl" aria-hidden="true"><sc-if value="{{q.introCard.hasBig}}" hint-placeholder-val="{{true}}"><span>{{q.introCard.big}}</span></sc-if><sc-if value="{{q.introCard.isIcon}}" hint-placeholder-val="{{false}}"><svg class="cnr-i" viewBox="0 0 24 24"><path d="{{q.introCard.iconD}}"></path></svg></sc-if><sc-if value="{{q.introCard.isWild}}" hint-placeholder-val="{{false}}"><svg class="quad" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(3 3) scale(.44)"><path class="q-co" d="M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z"></path></g><g transform="translate(53 3) scale(.44)"><path class="q-te" d="M50 7 L95 88 L5 88 Z"></path></g><g transform="translate(3 53) scale(.44)"><path class="q-am" d="M24 11h52a13 13 0 0 1 13 13v52a13 13 0 0 1-13 13H24a13 13 0 0 1-13-13V24a13 13 0 0 1 13-13z"></path></g><g transform="translate(53 53) scale(.44)"><path class="q-vi" d="M50.0 7.0 L61.5 37.2 L93.7 38.8 L68.5 59.0 L77.0 90.2 L50.0 72.5 L23.0 90.2 L31.5 59.0 L6.3 38.8 L38.5 37.2Z"></path></g></svg></sc-if><svg class="cnr-s" viewBox="0 0 100 100"><path d="{{q.introCard.shapeD}}"></path></svg></span><span class="mid" aria-hidden="true"><sc-if value="{{q.introCard.hasBig}}" hint-placeholder-val="{{true}}"><span class="big">{{q.introCard.big}}</span></sc-if><sc-if value="{{q.introCard.isIcon}}" hint-placeholder-val="{{false}}"><svg class="big-i" viewBox="0 0 24 24"><path d="{{q.introCard.iconD}}"></path></svg></sc-if><sc-if value="{{q.introCard.isWildish}}" hint-placeholder-val="{{false}}"><svg class="quad" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(3 3) scale(.44)"><path class="q-co" d="M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z"></path></g><g transform="translate(53 3) scale(.44)"><path class="q-te" d="M50 7 L95 88 L5 88 Z"></path></g><g transform="translate(3 53) scale(.44)"><path class="q-am" d="M24 11h52a13 13 0 0 1 13 13v52a13 13 0 0 1-13 13H24a13 13 0 0 1-13-13V24a13 13 0 0 1 13-13z"></path></g><g transform="translate(53 53) scale(.44)"><path class="q-vi" d="M50.0 7.0 L61.5 37.2 L93.7 38.8 L68.5 59.0 L77.0 90.2 L50.0 72.5 L23.0 90.2 L31.5 59.0 L6.3 38.8 L38.5 37.2Z"></path></g></svg></sc-if></span><span class="cnr cnr-br" aria-hidden="true"><sc-if value="{{q.introCard.hasBig}}" hint-placeholder-val="{{true}}"><span>{{q.introCard.big}}</span></sc-if><sc-if value="{{q.introCard.isIcon}}" hint-placeholder-val="{{false}}"><svg class="cnr-i" viewBox="0 0 24 24"><path d="{{q.introCard.iconD}}"></path></svg></sc-if><sc-if value="{{q.introCard.isWild}}" hint-placeholder-val="{{false}}"><svg class="quad" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(3 3) scale(.44)"><path class="q-co" d="M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z"></path></g><g transform="translate(53 3) scale(.44)"><path class="q-te" d="M50 7 L95 88 L5 88 Z"></path></g><g transform="translate(3 53) scale(.44)"><path class="q-am" d="M24 11h52a13 13 0 0 1 13 13v52a13 13 0 0 1-13 13H24a13 13 0 0 1-13-13V24a13 13 0 0 1 13-13z"></path></g><g transform="translate(53 53) scale(.44)"><path class="q-vi" d="M50.0 7.0 L61.5 37.2 L93.7 38.8 L68.5 59.0 L77.0 90.2 L50.0 72.5 L23.0 90.2 L31.5 59.0 L6.3 38.8 L38.5 37.2Z"></path></g></svg></sc-if><svg class="cnr-s" viewBox="0 0 100 100"><path d="{{q.introCard.shapeD}}"></path></svg></span></span></div><b class="qi-t">{{q.introBig}}</b><span class="qi-s">{{q.introSub}}</span></div>
+          </sc-if>
+          <sc-if value="{{q.showQ}}" hint-placeholder-val="{{true}}">
+            <div class="{{q.cardCls}}">
+              <div class="q-ring" aria-hidden="true"><svg viewBox="0 0 60 60"><circle class="ring-bg" cx="30" cy="30" r="26"></circle><circle class="{{q.ringCls}}" cx="30" cy="30" r="26" style="stroke-dashoffset: {{q.ring}}"></circle></svg><b class="t-s">{{q.secs}}</b></div>
+              <span class="q-k">{{q.round}} · {{q.topic}}<sc-if value="{{q.last}}" hint-placeholder-val="{{false}}"> · <b class="dbl">Double points</b></sc-if></span>
+              <sc-if value="{{q.audio}}" hint-placeholder-val="{{false}}"><div class="eqz" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="btn btn-s btn-xs" onClick="{{replayTune}}">Play again</button></sc-if>
+              <h2 class="q-text">{{q.text}}</h2>
+              <sc-if value="{{q.combo}}" hint-placeholder-val="{{false}}"><span class="combo">{{q.comboLabel}}</span></sc-if>
+            </div>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{isFloor}}" hint-placeholder-val="{{false}}">
+          <p class="turn" role="status">{{fl.turnLabel}}</p>
+          <div class="qcard floorq"><span class="q-k">{{fl.topic}} · Floor duel</span><h2 class="q-text">{{fl.text}}</h2></div>
+        </sc-if>
+
+        <sc-if value="{{q.showQ}}" hint-placeholder-val="{{true}}">
+          <div class="opts">
+            <sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
+              <button class="{{o.cls}}" style="--i: {{o.i}}" onClick="{{o.go}}" disabled="{{o.dis}}" aria-label="{{o.aria}}">
+                <svg class="o-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="{{o.shapeD}}"></path></svg>
+                <span class="o-shape" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="{{o.shapeD}}"></path></svg><i>{{o.key}}</i></span>
+                <span class="o-l">{{o.label}}</span>
+                <sc-if value="{{o.hasWho}}" hint-placeholder-val="{{false}}"><span class="whos"><sc-for list="{{o.who}}" as="wh" hint-placeholder-count="1"><span class="av av-xs {{wh.avCls}}" title="{{wh.name}}"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{wh.face.hairB}}" style="fill: {{wh.face.hc}}"></path><path d="{{wh.face.head}}" style="fill: {{wh.face.skin}}"></path><path class="fz-ink" d="{{wh.face.ink}}"></path><path class="fz-line" d="{{wh.face.line}}"></path><path d="{{wh.face.hairF}}" style="fill: {{wh.face.hc}}"></path><path d="{{wh.face.accF}}" style="fill: {{wh.face.ac}}"></path><path class="fz-acc" d="{{wh.face.accS}}"></path></svg></span></sc-for></span></sc-if>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{isFloor}}" hint-placeholder-val="{{false}}">
+          <div class="opts">
+            <sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
+              <button class="{{o.cls}}" style="--i: {{o.i}}" onClick="{{o.go}}" disabled="{{o.dis}}" aria-label="{{o.aria}}"><svg class="o-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="{{o.shapeD}}"></path></svg><span class="o-shape" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="{{o.shapeD}}"></path></svg><i>{{o.key}}</i></span><span class="o-l">{{o.label}}</span></button>
+            </sc-for>
+          </div>
+          <sc-if value="{{fl.hasFlash}}" hint-placeholder-val="{{false}}"><div class="{{fl.flashCls}}" role="status">{{fl.flashT}}</div></sc-if>
+          <div class="f-foot"><sc-if value="{{fl.canPass}}" hint-placeholder-val="{{true}}"><button class="btn btn-s btn-sm" onClick="{{floorPass}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7zM17 5v14"></path></svg>{{fl.passLabel}}</button></sc-if><p class="hint">{{fl.rule}}</p></div>
+        </sc-if>
+        <sc-if value="{{isQuiz}}" hint-placeholder-val="{{true}}"><p class="q-status" role="status">{{q.status}}</p></sc-if>
+        <sc-if value="{{meHasEmote}}" hint-placeholder-val="{{false}}"><span class="bubble me-bubble" role="status">{{meEmote}}</span></sc-if>
+        <sc-if value="{{showTip}}" hint-placeholder-val="{{false}}"><div class="qtip" role="note"><b>Faster = more points.</b> Up to 20 per question, the last one counts double. <span class="kbd-only">Keys 1–4 work too.</span><button class="btn btn-g btn-xs" onClick="{{dismissTip}}">Got it</button></div></sc-if>
+      </div>
+
+      <sc-if value="{{hasResult}}" hint-placeholder-val="{{false}}">
+        <div class="scrim">
+          <sc-if value="{{hasConfetti}}" hint-placeholder-val="{{false}}">
+            <div class="confetti" aria-hidden="true">
+              <sc-for list="{{confetti}}" as="f" hint-placeholder-count="24">
+                <svg class="cf {{f.cls}}" style="left: {{f.x}}%; animation-delay: {{f.d}}ms; animation-duration: {{f.t}}ms" viewBox="0 0 100 100"><path d="{{f.p}}"></path></svg>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{hasFireworks}}" hint-placeholder-val="{{false}}">
+            <div class="confetti" aria-hidden="true"><sc-for list="{{fireworks}}" as="fw" hint-placeholder-count="7"><span class="fw" style="left: {{fw.x}}%; top: {{fw.y}}%; animation-delay: {{fw.d}}ms; box-shadow: {{fw.sh}}"></span></sc-for></div>
+          </sc-if>
+          <sc-if value="{{hasCoinsFx}}" hint-placeholder-val="{{false}}">
+            <div class="confetti" aria-hidden="true"><sc-for list="{{coinsFx}}" as="cn" hint-placeholder-count="20"><span class="coinf" style="left: {{cn.x}}%; animation-delay: {{cn.d}}ms; animation-duration: {{cn.t}}ms"></span></sc-for></div>
+          </sc-if>
+          <div class="sheet sheet-res" role="dialog" aria-modal="true" aria-labelledby="tw-res-t">
+            <span class="lg-k qu-topic">{{res.qu.topic}}</span>
+            <h2 class="{{res.qu.titleCls}}" id="tw-res-t">{{res.qu.title}}</h2>
+            <sc-if value="{{res.qu.two}}" hint-placeholder-val="{{true}}">
+              <div class="qu-vs">
+                <div class="{{res.qu.meCls}}"><b class="qu-sc">{{res.qu.meSc}}</b><span class="av qu-av {{res.qu.meAv}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{res.qu.me.face.hairB}}" style="fill: {{res.qu.me.face.hc}}"></path><path d="{{res.qu.me.face.head}}" style="fill: {{res.qu.me.face.skin}}"></path><path class="fz-ink" d="{{res.qu.me.face.ink}}"></path><path class="fz-line" d="{{res.qu.me.face.line}}"></path><path d="{{res.qu.me.face.hairF}}" style="fill: {{res.qu.me.face.hc}}"></path><path d="{{res.qu.me.face.accF}}" style="fill: {{res.qu.me.face.ac}}"></path><path class="fz-acc" d="{{res.qu.me.face.accS}}"></path></svg></span><span class="qu-n">{{res.qu.meName}}</span><span class="pane-s">{{res.qu.meLv}}</span></div>
+                <span class="qu-bolt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg></span>
+                <div class="{{res.qu.opCls}}"><b class="qu-sc">{{res.qu.opSc}}</b><span class="av qu-av {{res.qu.opAv}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{res.qu.op.face.hairB}}" style="fill: {{res.qu.op.face.hc}}"></path><path d="{{res.qu.op.face.head}}" style="fill: {{res.qu.op.face.skin}}"></path><path class="fz-ink" d="{{res.qu.op.face.ink}}"></path><path class="fz-line" d="{{res.qu.op.face.line}}"></path><path d="{{res.qu.op.face.hairF}}" style="fill: {{res.qu.op.face.hc}}"></path><path d="{{res.qu.op.face.accF}}" style="fill: {{res.qu.op.face.ac}}"></path><path class="fz-acc" d="{{res.qu.op.face.accS}}"></path></svg></span><span class="qu-n">{{res.qu.opName}}</span><span class="pane-s">{{res.qu.opLv}}</span></div>
+              </div>
+            </sc-if>
+            <p class="sh-p">{{res.sub}}</p>
+            <div class="qu-boxes"><sc-for list="{{res.qu.boxes}}" as="qb" hint-placeholder-count="5"><div class="qu-box {{qb.c}}"><span>{{qb.k}}</span><b>{{qb.v}}</b></div></sc-for></div>
+            <div class="qu-lvl">
+              <div class="qu-ring" style="--g: {{res.qu.ringGain}}; --p: {{res.qu.ringPct}}"><div class="qu-ring-in"><span>YOUR LEVEL</span><b>{{res.qu.lvl}}</b></div></div>
+              <div class="qu-lvl-t"><span class="qu-gain">+{{res.qu.gained}} XP gained</span><span class="pane-s">{{res.qu.toNext}} XP to level {{res.qu.lvlNext}}</span></div>
+            </div>
+            <div class="qu-done"><span class="lg-k">{{res.qu.newQs}}</span><div class="pbar pbar-lg" aria-hidden="true"><span class="bar-f" style="width: {{res.qu.donePct}}%"></span></div><span class="pane-s">{{res.qu.doneLabel}}</span></div>
+            <sc-if value="{{res.notTut}}" hint-placeholder-val="{{true}}">
+            <div class="gains">
+              <span class="gain"><b>{{res.coinLabel}}</b> coins</span>
+              <sc-if value="{{res.hasLp}}" hint-placeholder-val="{{false}}"><span class="gain"><b>{{res.lpLabel}}</b> league</span></sc-if>
+            </div>
+
+            <sc-if value="{{res.hasPracticeNote}}" hint-placeholder-val="{{false}}"><p class="res-note">{{res.practiceNote}}</p></sc-if>
+            <sc-if value="{{res.hasQuests}}" hint-placeholder-val="{{false}}">
+              <div class="res-q"><sc-for list="{{res.quests}}" as="rq" hint-placeholder-count="1"><span class="rq">Quest complete: {{rq.t}}</span></sc-for></div>
+            </sc-if>
+            </sc-if>
+            <sc-if value="{{res.qu.multi}}" hint-placeholder-val="{{false}}"><div class="res-rows">
+              <sc-for list="{{res.rows}}" as="r" hint-placeholder-count="4">
+                <div class="res-row {{r.cls}}">
+                  <span class="rk">{{r.rank}}</span>
+                  <span class="av av-xs {{r.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{r.face.hairB}}" style="fill: {{r.face.hc}}"></path><path d="{{r.face.head}}" style="fill: {{r.face.skin}}"></path><path class="fz-ink" d="{{r.face.ink}}"></path><path class="fz-line" d="{{r.face.line}}"></path><path d="{{r.face.hairF}}" style="fill: {{r.face.hc}}"></path><path d="{{r.face.accF}}" style="fill: {{r.face.ac}}"></path><path class="fz-acc" d="{{r.face.accS}}"></path></svg></span>
+                  <span class="rn">{{r.name}}<span class="rc"><sc-if value="{{r.hasFlag}}" hint-placeholder-val="{{false}}"><span class="flag" style="background: {{r.flag}}"></span></sc-if>{{r.cardsLabel}}</span></span>
+                  <span class="rp">{{r.ptsLabel}}</span>
+                </div>
+              </sc-for>
+            </div></sc-if>
+            <sc-if value="{{res.hasSuggest}}" hint-placeholder-val="{{false}}">
+              <div class="suggest"><span class="av av-xs {{res.suggest.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{res.suggest.face.hairB}}" style="fill: {{res.suggest.face.hc}}"></path><path d="{{res.suggest.face.head}}" style="fill: {{res.suggest.face.skin}}"></path><path class="fz-ink" d="{{res.suggest.face.ink}}"></path><path class="fz-line" d="{{res.suggest.face.line}}"></path><path d="{{res.suggest.face.hairF}}" style="fill: {{res.suggest.face.hc}}"></path><path d="{{res.suggest.face.accF}}" style="fill: {{res.suggest.face.ac}}"></path><path class="fz-acc" d="{{res.suggest.face.accS}}"></path></svg></span><span class="sg-t">{{res.suggest.text}}</span><button class="btn btn-s btn-xs" onClick="{{res.suggest.add}}">Add friend</button></div>
+            </sc-if>
+            <sc-if value="{{res.hasTUp}}" hint-placeholder-val="{{false}}"><div class="res-q"><span class="rq">{{res.tUp}}</span></div></sc-if>
+            <sc-if value="{{hasRlog}}" hint-placeholder-val="{{false}}">
+              <details class="rlog"><summary>Your answers · spot a mistake? Flag it</summary>
+                <sc-for list="{{rlog}}" as="l" hint-placeholder-count="7">
+                  <div class="{{l.cls}}"><span class="rl-i" aria-hidden="true"></span><div class="rl-t"><b>{{l.q}}</b><span>{{l.a}}<sc-if value="{{l.no}}" hint-placeholder-val="{{false}}"> · you: {{l.mine}}</sc-if></span></div><b class="rl-p">{{l.pts}}</b>
+                    <sc-if value="{{l.canReport}}" hint-placeholder-val="{{true}}"><button class="ibtn rl-f" onClick="{{l.report}}" aria-label="Report this question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"></path></svg></button></sc-if>
+                    <sc-if value="{{l.reported}}" hint-placeholder-val="{{false}}"><span class="done-tag">Reported</span></sc-if>
+                  </div>
+                </sc-for>
+              </details>
+            </sc-if>
+            <div class="res-prim"><button class="btn btn-p btn-big" onClick="{{resPrimary}}">{{resPrimaryLabel}}</button></div>
+            <div class="res-act">
+              <sc-if value="{{res.canDouble}}" hint-placeholder-val="{{false}}"><button class="btn btn-s btn-double" onClick="{{doubleCoins}}"><span class="ad-tag">Ad</span>{{res.doubleLabel}}</button></sc-if>
+              <div class="res-row2">
+                <sc-if value="{{res.canShare}}" hint-placeholder-val="{{true}}"><button class="btn btn-a" onClick="{{openShare}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Share</button></sc-if>
+                <sc-if value="{{res.canNewTable}}" hint-placeholder-val="{{false}}"><button class="btn btn-s" onClick="{{newTable}}">New opponent</button></sc-if>
+              </div>
+              <button class="btn btn-g" onClick="{{resHome}}">{{resHomeLabel}}</button>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{hasRematch}}" hint-placeholder-val="{{false}}">
+        <div class="scrim">
+          <div class="sheet sheet-exit" role="dialog" aria-modal="true" aria-labelledby="tw-rm-t">
+            <h2 class="sh-t" id="tw-rm-t">Rematch?</h2>
+            <p class="sh-p">Waiting for the table to answer. Anyone who leaves is replaced.</p>
+            <div class="rm-list">
+              <sc-for list="{{rmList}}" as="rmx" hint-placeholder-count="3">
+                <div class="rm-row"><span class="av av-xs {{rmx.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{rmx.face.hairB}}" style="fill: {{rmx.face.hc}}"></path><path d="{{rmx.face.head}}" style="fill: {{rmx.face.skin}}"></path><path class="fz-ink" d="{{rmx.face.ink}}"></path><path class="fz-line" d="{{rmx.face.line}}"></path><path d="{{rmx.face.hairF}}" style="fill: {{rmx.face.hc}}"></path><path d="{{rmx.face.accF}}" style="fill: {{rmx.face.ac}}"></path><path class="fz-acc" d="{{rmx.face.accS}}"></path></svg></span><span class="rm-n">{{rmx.name}}</span><span class="{{rmx.cls}}">{{rmx.label}}</span></div>
+              </sc-for>
+            </div>
+            <button class="btn btn-g" onClick="{{cancelRematch}}">Cancel</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showExit}}" hint-placeholder-val="{{false}}">
+        <div class="scrim" onClick="{{exitBg}}">
+          <div class="sheet sheet-exit" role="dialog" aria-modal="true" aria-labelledby="tw-exit-t">
+            <h2 class="sh-t" id="tw-exit-t">Leave this game?</h2>
+            <p class="sh-p">{{exitText}}</p>
+            <div class="ex-act">
+              <button class="btn btn-s" onClick="{{cancelExit}}">Keep playing</button>
+              <button class="btn btn-p" onClick="{{doExit}}">Leave</button>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isRoom}}" hint-placeholder-val="{{false}}">
+    <main class="page">
+      <div class="page-in">
+        <div class="page-bar">
+          <button class="btn btn-s btn-sm" onClick="{{goHome}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Back</button>
+          <span class="demo-tag">Preview</span>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Private room">
+          <button class="{{rm.hostCls}}" role="tab" aria-selected="{{rm.host}}" onClick="{{roomHostTab}}">Create room</button>
+          <button class="{{rm.joinCls}}" role="tab" aria-selected="{{rm.join}}" onClick="{{roomJoinTab}}">Join with code</button>
+        </div>
+        <sc-if value="{{rm.host}}" hint-placeholder-val="{{true}}">
+          <section class="room-hero" aria-labelledby="tw-room-t">
+            <span class="rh-k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10.5h12v10H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg>Private room · invite only</span>
+            <h1 class="rh-t" id="tw-room-t">Your table is ready</h1>
+            <div class="tiles" role="img" aria-label="{{rm.codeAria}}">
+              <sc-for list="{{rm.tiles}}" as="ch" hint-placeholder-count="7">
+                <span class="{{ch.cls}}" style="animation-delay: {{ch.d}}ms" aria-hidden="true">{{ch.c}}</span>
+              </sc-for>
+            </div>
+            <div class="rh-act">
+              <button class="btn btn-a" onClick="{{copyRoom}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{rm.copyD}}"></path></svg>{{rm.copyLabel}}</button>
+              <button class="btn btn-s" onClick="{{newCode}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M18 3.5v4h-4M19.5 12a7.5 7.5 0 0 1-13 5.1M6 20.5v-4h4"></path></svg>New code</button>
+            </div>
+            <p class="hint" role="status">{{rm.copyHint}}</p>
+          </section>
+          <div class="room-grid">
+            <section class="panel" aria-labelledby="tw-rt-h">
+              <div class="lbl" id="tw-rt-h">At the table · {{rm.countLabel}}</div>
+              <div class="rt">
+                <div class="rt-felt"><div class="logo logo-sm bb-logo" role="img" aria-label="BRAINBOLT"><span class="lt l1" aria-hidden="true">B</span><span class="lt l2" aria-hidden="true">R</span><span class="lt l3" aria-hidden="true">A</span><span class="li" aria-hidden="true"><span class="li-card"></span><svg class="li-arc" viewBox="0 0 40 40"><path d="M21 3 9 21h9l-2 15 14-20h-9z"></path></svg></span><span class="lt l4" aria-hidden="true">N</span><span class="lt l5" aria-hidden="true">B</span><span class="lt l6" aria-hidden="true">O</span><span class="lt l7" aria-hidden="true">L</span><span class="lt l8" aria-hidden="true">T</span></div></div>
+                <sc-for list="{{rm.seats}}" as="st" hint-placeholder-count="4">
+                  <div class="{{st.cls}}">
+                    <sc-if value="{{st.empty}}" hint-placeholder-val="{{false}}"><span class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"></path></svg></span></sc-if>
+                    <sc-if value="{{st.filled}}" hint-placeholder-val="{{true}}"><span class="av {{st.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{st.face.hairB}}" style="fill: {{st.face.hc}}"></path><path d="{{st.face.head}}" style="fill: {{st.face.skin}}"></path><path class="fz-ink" d="{{st.face.ink}}"></path><path class="fz-line" d="{{st.face.line}}"></path><path d="{{st.face.hairF}}" style="fill: {{st.face.hc}}"></path><path d="{{st.face.accF}}" style="fill: {{st.face.ac}}"></path><path class="fz-acc" d="{{st.face.accS}}"></path></svg></span></sc-if>
+                    <span class="rt-n">{{st.name}}</span>
+                    <span class="rt-s">{{st.sub}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </section>
+            <section class="panel" aria-labelledby="tw-rs-h">
+              <div class="lbl" id="tw-rs-h">Table size</div>
+              <div class="seg" role="group" aria-label="Table size">
+                <sc-for list="{{rm.sizes}}" as="o" hint-placeholder-count="3">
+                  <button class="{{o.cls}}" onClick="{{o.pick}}" aria-pressed="{{o.on}}" aria-label="{{o.aria}}">{{o.label}}</button>
+                </sc-for>
+              </div>
+              <div class="lbl">Mode</div>
+              <div class="seg" role="group" aria-label="Mode">
+                <button class="{{rm.clsClassic}}" onClick="{{pickClassic}}" aria-pressed="{{isClassic}}">Duel</button>
+                <button class="{{rm.clsExtreme}}" onClick="{{pickExtreme}}" aria-pressed="{{isExtreme}}">Floor duel</button>
+              </div>
+              <div class="room-act">
+                <button class="btn btn-p btn-big" onClick="{{startRoom}}">Start game</button>
+                <p class="hint">In this prototype friends can't join yet, so empty seats are filled by the computer when you start.</p>
+              </div>
+            </section>
+          </div>
+        </sc-if>
+        <sc-if value="{{rm.join}}" hint-placeholder-val="{{false}}">
+          <section class="room-hero">
+            <span class="rh-k">Got an invite?</span>
+            <h1 class="rh-t">Join a room</h1>
+          </section>
+          <form class="panel join-panel" onSubmit="{{tryJoin}}">
+            <label class="lbl" for="tw-code">Room code</label>
+            <input class="code-in" id="tw-code" value="{{rm.joinCode}}" onChange="{{onCode}}" placeholder="e.g. K7Q-2MX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7">
+            <button class="btn btn-p" type="submit">Join room</button>
+            <sc-if value="{{rm.hasMsg}}" hint-placeholder-val="{{false}}"><p class="msg" role="status">{{rm.joinMsg}}</p></sc-if>
+          </form>
+        </sc-if>
+      </div>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{showCpu}}" hint-placeholder-val="{{false}}">
+    <div class="scrim" onClick="{{cpuBg}}">
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tw-cpu-t">
+        <div class="sh-head"><h2 class="sh-t" id="tw-cpu-t">Play vs Computer</h2><button class="ibtn" onClick="{{closeCpu}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+        <div class="lbl">Players</div>
+        <div class="seg" role="group" aria-label="Players">
+          <sc-for list="{{cpu.sizes}}" as="cs" hint-placeholder-count="3"><button class="{{cs.cls}}" onClick="{{cs.pick}}" aria-pressed="{{cs.on}}">{{cs.label}}</button></sc-for>
+        </div>
+        <div class="lbl">Difficulty</div>
+        <div class="seg" role="group" aria-label="Difficulty">
+          <sc-for list="{{cpu.levels}}" as="cl" hint-placeholder-count="3"><button class="{{cl.cls}}" onClick="{{cl.pick}}" aria-pressed="{{cl.on}}">{{cl.label}}</button></sc-for>
+        </div>
+        <p class="hint">{{cpu.hint}}</p>
+        <div class="lbl">Mode</div>
+        <div class="seg" role="group" aria-label="Mode">
+          <button class="{{rm.clsClassic}}" onClick="{{pickClassic}}" aria-pressed="{{isClassic}}">Duel</button>
+          <button class="{{rm.clsExtreme}}" onClick="{{pickExtreme}}" aria-pressed="{{isExtreme}}">Floor duel</button>
+        </div>
+        <button class="btn btn-p btn-big sheet-cta" onClick="{{playCpu}}">Deal the cards</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showOnboard}}" hint-placeholder-val="{{false}}">
+    <div class="scrim">
+      <div class="sheet sheet-ob" role="dialog" aria-modal="true" aria-labelledby="tw-ob-t">
+        <h2 class="sh-t" id="tw-ob-t">{{ob.title}}</h2>
+        <p class="sh-p">{{ob.sub}}</p>
+        <div class="ob-preview"><span class="av av-xxl {{ob.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{ob.face.hairB}}" style="fill: {{ob.face.hc}}"></path><path d="{{ob.face.head}}" style="fill: {{ob.face.skin}}"></path><path class="fz-ink" d="{{ob.face.ink}}"></path><path class="fz-line" d="{{ob.face.line}}"></path><path d="{{ob.face.hairF}}" style="fill: {{ob.face.hc}}"></path><path d="{{ob.face.accF}}" style="fill: {{ob.face.ac}}"></path><path class="fz-acc" d="{{ob.face.accS}}"></path></svg></span><div class="ob-pt"><span class="ob-name">{{ob.nameShown}}</span><button class="btn btn-s btn-xs" onClick="{{ob.randomize}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5l9 10H20M4 17h3.5l2.5-2.8M13.8 9.8 16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"></path></svg>Randomize</button></div></div>
+        <label class="lbl" for="tw-nick">Nickname</label>
+        <div class="nick-row">
+          <input class="nick-in" id="tw-nick" value="{{ob.name}}" onChange="{{ob.onName}}" readOnly="{{ob.nameLocked}}" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="tw-nick-h">
+          <button class="ibtn" onClick="{{ob.shuffle}}" aria-label="Suggest another name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M18 3.5v4h-4M19.5 12a7.5 7.5 0 0 1-13 5.1M6 20.5v-4h4"></path></svg></button>
+        </div>
+        <p class="hint nick-h" id="tw-nick-h">{{ob.nameHint}}</p>
+        <sc-if value="{{ob.hasErr}}" hint-placeholder-val="{{false}}"><p class="msg" role="alert">{{ob.err}}</p></sc-if>
+        <div class="lbl">Your look</div>
+        <div class="fe-grid">
+          <sc-for list="{{ob.parts}}" as="pt" hint-placeholder-count="5">
+            <div class="fe-row"><span class="fe-l">{{pt.label}}</span><button class="ibtn fe-b" onClick="{{pt.prev}}" aria-label="{{pt.prevAria}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="fe-v">{{pt.value}}</span><button class="ibtn fe-b" onClick="{{pt.next}}" aria-label="{{pt.nextAria}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button></div>
+          </sc-for>
+        </div>
+        <sc-for list="{{ob.swatchRows}}" as="sr" hint-placeholder-count="3">
+          <div class="lbl">{{sr.label}}</div>
+          <div class="sw-row" role="group" aria-label="{{sr.label}}">
+            <sc-for list="{{sr.items}}" as="si" hint-placeholder-count="8"><button class="{{si.cls}}" style="background: {{si.c}}" onClick="{{si.pick}}" aria-label="{{si.name}}" aria-pressed="{{si.on}}"></button></sc-for>
+          </div>
+        </sc-for>
+        <div class="lbl">Country</div>
+        <div class="cc-pick" role="group" aria-label="Country">
+          <sc-for list="{{ob.countries}}" as="oc" hint-placeholder-count="12"><button class="{{oc.cls}}" onClick="{{oc.pick}}" aria-pressed="{{oc.on}}"><span class="flag" style="background: {{oc.flag}}"></span>{{oc.name}}</button></sc-for>
+        </div>
+        <button class="btn btn-p btn-big sheet-cta" onClick="{{ob.save}}">{{ob.cta}}</button>
+        <sc-if value="{{ob.canCancel}}" hint-placeholder-val="{{false}}"><button class="btn btn-g" onClick="{{ob.cancel}}">Cancel</button></sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showShare}}" hint-placeholder-val="{{false}}">
+    <div class="scrim" onClick="{{shareBg}}">
+      <div class="sheet sheet-share" role="dialog" aria-modal="true" aria-labelledby="tw-sh-t">
+        <h2 class="sh-t" id="tw-sh-t">Share to your Story</h2>
+        <div class="{{share.cls}}">
+          <div class="sc-deco" aria-hidden="true">
+            <div class="sc-c1"><span class="{{share.c1.cls}}"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="{{share.c1.shapeD}}"></path></svg><span class="cnr cnr-tl" aria-hidden="true"><sc-if value="{{share.c1.hasBig}}" hint-placeholder-val="{{true}}"><span>{{share.c1.big}}</span></sc-if><sc-if value="{{share.c1.isIcon}}" hint-placeholder-val="{{false}}"><svg class="cnr-i" viewBox="0 0 24 24"><path d="{{share.c1.iconD}}"></path></svg></sc-if><sc-if value="{{share.c1.isWild}}" hint-placeholder-val="{{false}}"><svg class="quad" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(3 3) scale(.44)"><path class="q-co" d="M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z"></path></g><g transform="translate(53 3) scale(.44)"><path class="q-te" d="M50 7 L95 88 L5 88 Z"></path></g><g transform="translate(3 53) scale(.44)"><path class="q-am" d="M24 11h52a13 13 0 0 1 13 13v52a13 13 0 0 1-13 13H24a13 13 0 0 1-13-13V24a13 13 0 0 1 13-13z"></path></g><g transform="translate(53 53) scale(.44)"><path class="q-vi" d="M50.0 7.0 L61.5 37.2 L93.7 38.8 L68.5 59.0 L77.0 90.2 L50.0 72.5 L23.0 90.2 L31.5 59.0 L6.3 38.8 L38.5 37.2Z"></path></g></svg></sc-if><svg class="cnr-s" viewBox="0 0 100 100"><path d="{{share.c1.shapeD}}"></path></svg></span><span class="mid" aria-hidden="true"><sc-if value="{{share.c1.hasBig}}" hint-placeholder-val="{{true}}"><span class="big">{{share.c1.big}}</span></sc-if><sc-if value="{{share.c1.isIcon}}" hint-placeholder-val="{{false}}"><svg class="big-i" viewBox="0 0 24 24"><path d="{{share.c1.iconD}}"></path></svg></sc-if><sc-if value="{{share.c1.isWildish}}" hint-placeholder-val="{{false}}"><svg class="quad" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(3 3) scale(.44)"><path class="q-co" d="M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z"></path></g><g transform="translate(53 3) scale(.44)"><path class="q-te" d="M50 7 L95 88 L5 88 Z"></path></g><g transform="translate(3 53) scale(.44)"><path class="q-am" d="M24 11h52a13 13 0 0 1 13 13v52a13 13 0 0 1-13 13H24a13 13 0 0 1-13-13V24a13 13 0 0 1 13-13z"></path></g><g transform="translate(53 53) scale(.44)"><path class="q-vi" d="M50.0 7.0 L61.5 37.2 L93.7 38.8 L68.5 59.0 L77.0 90.2 L50.0 72.5 L23.0 90.2 L31.5 59.0 L6.3 38.8 L38.5 37.2Z"></path></g></svg></sc-if></span><span class="cnr cnr-br" aria-hidden="true"><sc-if value="{{share.c1.hasBig}}" hint-placeholder-val="{{true}}"><span>{{share.c1.big}}</span></sc-if><sc-if value="{{share.c1.isIcon}}" hint-placeholder-val="{{false}}"><svg class="cnr-i" viewBox="0 0 24 24"><path d="{{share.c1.iconD}}"></path></svg></sc-if><sc-if value="{{share.c1.isWild}}" hint-placeholder-val="{{false}}"><svg class="quad" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(3 3) scale(.44)"><path class="q-co" d="M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z"></path></g><g transform="translate(53 3) scale(.44)"><path class="q-te" d="M50 7 L95 88 L5 88 Z"></path></g><g transform="translate(3 53) scale(.44)"><path class="q-am" d="M24 11h52a13 13 0 0 1 13 13v52a13 13 0 0 1-13 13H24a13 13 0 0 1-13-13V24a13 13 0 0 1 13-13z"></path></g><g transform="translate(53 53) scale(.44)"><path class="q-vi" d="M50.0 7.0 L61.5 37.2 L93.7 38.8 L68.5 59.0 L77.0 90.2 L50.0 72.5 L23.0 90.2 L31.5 59.0 L6.3 38.8 L38.5 37.2Z"></path></g></svg></sc-if><svg class="cnr-s" viewBox="0 0 100 100"><path d="{{share.c1.shapeD}}"></path></svg></span></span></div>
+            <div class="sc-c2"><span class="{{share.c2.cls}}"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="{{share.c2.shapeD}}"></path></svg><span class="cnr cnr-tl" aria-hidden="true"><sc-if value="{{share.c2.hasBig}}" hint-placeholder-val="{{true}}"><span>{{share.c2.big}}</span></sc-if><sc-if value="{{share.c2.isIcon}}" hint-placeholder-val="{{false}}"><svg class="cnr-i" viewBox="0 0 24 24"><path d="{{share.c2.iconD}}"></path></svg></sc-if><sc-if value="{{share.c2.isWild}}" hint-placeholder-val="{{false}}"><svg class="quad" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(3 3) scale(.44)"><path class="q-co" d="M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z"></path></g><g transform="translate(53 3) scale(.44)"><path class="q-te" d="M50 7 L95 88 L5 88 Z"></path></g><g transform="translate(3 53) scale(.44)"><path class="q-am" d="M24 11h52a13 13 0 0 1 13 13v52a13 13 0 0 1-13 13H24a13 13 0 0 1-13-13V24a13 13 0 0 1 13-13z"></path></g><g transform="translate(53 53) scale(.44)"><path class="q-vi" d="M50.0 7.0 L61.5 37.2 L93.7 38.8 L68.5 59.0 L77.0 90.2 L50.0 72.5 L23.0 90.2 L31.5 59.0 L6.3 38.8 L38.5 37.2Z"></path></g></svg></sc-if><svg class="cnr-s" viewBox="0 0 100 100"><path d="{{share.c2.shapeD}}"></path></svg></span><span class="mid" aria-hidden="true"><sc-if value="{{share.c2.hasBig}}" hint-placeholder-val="{{true}}"><span class="big">{{share.c2.big}}</span></sc-if><sc-if value="{{share.c2.isIcon}}" hint-placeholder-val="{{false}}"><svg class="big-i" viewBox="0 0 24 24"><path d="{{share.c2.iconD}}"></path></svg></sc-if><sc-if value="{{share.c2.isWildish}}" hint-placeholder-val="{{false}}"><svg class="quad" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(3 3) scale(.44)"><path class="q-co" d="M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z"></path></g><g transform="translate(53 3) scale(.44)"><path class="q-te" d="M50 7 L95 88 L5 88 Z"></path></g><g transform="translate(3 53) scale(.44)"><path class="q-am" d="M24 11h52a13 13 0 0 1 13 13v52a13 13 0 0 1-13 13H24a13 13 0 0 1-13-13V24a13 13 0 0 1 13-13z"></path></g><g transform="translate(53 53) scale(.44)"><path class="q-vi" d="M50.0 7.0 L61.5 37.2 L93.7 38.8 L68.5 59.0 L77.0 90.2 L50.0 72.5 L23.0 90.2 L31.5 59.0 L6.3 38.8 L38.5 37.2Z"></path></g></svg></sc-if></span><span class="cnr cnr-br" aria-hidden="true"><sc-if value="{{share.c2.hasBig}}" hint-placeholder-val="{{true}}"><span>{{share.c2.big}}</span></sc-if><sc-if value="{{share.c2.isIcon}}" hint-placeholder-val="{{false}}"><svg class="cnr-i" viewBox="0 0 24 24"><path d="{{share.c2.iconD}}"></path></svg></sc-if><sc-if value="{{share.c2.isWild}}" hint-placeholder-val="{{false}}"><svg class="quad" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(3 3) scale(.44)"><path class="q-co" d="M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z"></path></g><g transform="translate(53 3) scale(.44)"><path class="q-te" d="M50 7 L95 88 L5 88 Z"></path></g><g transform="translate(3 53) scale(.44)"><path class="q-am" d="M24 11h52a13 13 0 0 1 13 13v52a13 13 0 0 1-13 13H24a13 13 0 0 1-13-13V24a13 13 0 0 1 13-13z"></path></g><g transform="translate(53 53) scale(.44)"><path class="q-vi" d="M50.0 7.0 L61.5 37.2 L93.7 38.8 L68.5 59.0 L77.0 90.2 L50.0 72.5 L23.0 90.2 L31.5 59.0 L6.3 38.8 L38.5 37.2Z"></path></g></svg></sc-if><svg class="cnr-s" viewBox="0 0 100 100"><path d="{{share.c2.shapeD}}"></path></svg></span></span></div>
+          </div>
+          <span class="sc-k">{{share.kicker}}</span>
+          <span class="sc-big">{{share.big}}</span>
+          <span class="sc-sub">{{share.sub}}</span>
+          <div class="sc-foot"><div class="logo logo-sm bb-logo" role="img" aria-label="BRAINBOLT"><span class="lt l1" aria-hidden="true">B</span><span class="lt l2" aria-hidden="true">R</span><span class="lt l3" aria-hidden="true">A</span><span class="li" aria-hidden="true"><span class="li-card"></span><svg class="li-arc" viewBox="0 0 40 40"><path d="M21 3 9 21h9l-2 15 14-20h-9z"></path></svg></span><span class="lt l4" aria-hidden="true">N</span><span class="lt l5" aria-hidden="true">B</span><span class="lt l6" aria-hidden="true">O</span><span class="lt l7" aria-hidden="true">L</span><span class="lt l8" aria-hidden="true">T</span></div><span class="sc-sl">Flip the game.</span></div>
+        </div>
+        <div class="ex-act">
+          <button class="btn btn-a" onClick="{{doShare}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Share to Story</button>
+          <button class="btn btn-s" onClick="{{copyShare}}">{{share.copyLabel}}</button>
+        </div>
+        <p class="hint" role="status">{{share.hint}}</p>
+        <button class="btn btn-g" onClick="{{closeShare}}">Close</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showLevelUp}}" hint-placeholder-val="{{false}}">
+    <div class="scrim scrim-lv">
+      <div class="lvl-up" role="dialog" aria-modal="true" aria-labelledby="tw-lv-t">
+        <span class="lv-k">Level up!</span>
+        <span class="lv-n" id="tw-lv-t">{{lv.level}}</span>
+        <span class="lv-r">{{lv.reward}}</span>
+        <button class="btn btn-p btn-big" onClick="{{closeLevelUp}}">Nice!</button>
+        <button class="btn btn-g" onClick="{{storyLevel}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Share to Story</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasAd}}" hint-placeholder-val="{{false}}">
+    <div class="scrim ad-scrim">
+      <div class="ad-sheet" role="dialog" aria-modal="true" aria-label="Advertisement">
+        <div class="ad-top"><span class="ad-tag">{{ad.tag}}</span><span class="ad-k">{{ad.kicker}}</span><span class="ad-secs">{{ad.secsLabel}}</span></div>
+        <sc-if value="{{ad.isDirect}}" hint-placeholder-val="{{false}}"><button class="ad-box ad-img" style="background-image: url('{{ad.img}}')" onClick="{{adClick}}" aria-label="{{ad.adv}} — opens the advertiser's site"><span class="ad-cta">{{ad.cta}}</span></button><span class="ad-adv">{{ad.adv}}</span></sc-if>
+        <sc-if value="{{ad.isGoogle}}" hint-placeholder-val="{{true}}"><div class="ad-box"><span class="ad-ph">{{ad.gLabel}}</span><span class="ad-spec">{{ad.gSlot}}</span><span class="ad-spec">{{ad.spec}}</span></div></sc-if>
+        <sc-if value="{{ad.isHouse}}" hint-placeholder-val="{{false}}"><div class="ad-box ad-house"><span class="ad-ph">{{ad.houseT}}</span><span class="ad-spec">{{ad.houseS}}</span></div></sc-if>
+        <div class="pbar ad-bar" aria-hidden="true"><span class="bar-f" style="width: {{ad.pct}}%"></span></div>
+        <p class="ad-note" role="status">{{ad.note}}</p>
+        <sc-if value="{{ad.canClaim}}" hint-placeholder-val="{{false}}"><button class="btn btn-a btn-big" onClick="{{claimAd}}">{{ad.claimLabel}}</button></sc-if>
+        <sc-if value="{{ad.canClose}}" hint-placeholder-val="{{false}}"><button class="btn btn-g" onClick="{{closeAd}}">{{ad.closeLabel}}</button></sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}"><div class="toast" role="status">{{toast}}</div></sc-if>
+
+  <sc-if value="{{showPicker}}" hint-placeholder-val="{{false}}">
+    <div class="scrim" onClick="{{closePicker}}"><div class="sheet sheet-pick" role="dialog" aria-modal="true" aria-labelledby="bb-pk-t">
+      <div class="pk-h"><h2 class="sh-t" id="bb-pk-t">What do you want to play?</h2><button class="ibtn" onClick="{{closePicker}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+      <button class="pk-row pk-rand" onClick="{{pickRandom}}"><span class="pk-art pk-dice" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M17 4l3 3-3 3M17 14l3 3-3 3"></path></svg></span><span class="pk-t"><b>Surprise me</b><small>Random topic you follow</small></span><span class="pk-go" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span></button>
+      <span class="lg-k pk-l">Your topics</span>
+      <div class="pk-list"><sc-for list="{{pickMine}}" as="pm" hint-placeholder-count="5"><button class="{{pm.cls}}" onClick="{{pm.go}}"><span class="pk-art"><svg class="illu" viewBox="0 0 100 100" aria-hidden="true"><sc-for list="{{pm.illu}}" as="ip" hint-placeholder-count="6"><path d="{{ip.d}}" fill="{{ip.f}}" stroke="{{ip.s}}" stroke-width="{{ip.w}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg></span><span class="pk-t"><b>{{pm.name}}</b><small>{{pm.lvl}}<sc-if value="{{pm.tod}}" hint-placeholder-val="{{false}}"> · ×2 XP today</sc-if></small></span><span class="pk-go" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span></button></sc-for></div>
+      <sc-if value="{{hasPickPop}}" hint-placeholder-val="{{true}}"><span class="lg-k pk-l">Popular now</span>
+      <div class="pk-list"><sc-for list="{{pickPop}}" as="pm" hint-placeholder-count="3"><button class="{{pm.cls}}" onClick="{{pm.go}}"><span class="pk-art"><svg class="illu" viewBox="0 0 100 100" aria-hidden="true"><sc-for list="{{pm.illu}}" as="ip" hint-placeholder-count="6"><path d="{{ip.d}}" fill="{{ip.f}}" stroke="{{ip.s}}" stroke-width="{{ip.w}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg></span><span class="pk-t"><b>{{pm.name}}</b><small>{{pm.lvl}}</small></span><span class="pk-go" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span></button></sc-for></div></sc-if>
+      <button class="btn btn-s pk-all" onClick="{{pickAll}}">Browse all {{topicTotal}} topics</button>
+      <div class="pk-more"><button class="btn btn-g btn-sm" onClick="{{pickerRoom}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10.5h12v10H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg>Private room</button><button class="btn btn-g btn-sm" onClick="{{pickerCpu}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"></path></svg>vs Computer</button></div>
+    </div></div>
+  </sc-if>
+
+  <sc-if value="{{showChallenge}}" hint-placeholder-val="{{false}}">
+    <div class="scrim" onClick="{{closeChallenge}}"><div class="sheet sheet-exit" role="dialog" aria-modal="true" aria-labelledby="bb-ch-t">
+      <h2 class="sh-t" id="bb-ch-t">Challenge a friend · {{ts.name}}</h2>
+      <p class="sh-p">They get the same questions and play when they’re free.</p>
+      <sc-if value="{{hasChallengeList}}" hint-placeholder-val="{{true}}"><div class="board"><sc-for list="{{challengeList}}" as="cf" hint-placeholder-count="4"><div class="brow fr-row"><span class="av av-xs {{cf.avCls}}" aria-hidden="true"><svg class="face" viewBox="6 9 88 88" aria-hidden="true"><path d="{{cf.face.hairB}}" style="fill: {{cf.face.hc}}"></path><path d="{{cf.face.head}}" style="fill: {{cf.face.skin}}"></path><path class="fz-ink" d="{{cf.face.ink}}"></path><path class="fz-line" d="{{cf.face.line}}"></path><path d="{{cf.face.hairF}}" style="fill: {{cf.face.hc}}"></path><path d="{{cf.face.accF}}" style="fill: {{cf.face.ac}}"></path><path class="fz-acc" d="{{cf.face.accS}}"></path></svg></span><span class="br-n"><span class="flag" style="background: {{cf.flag}}"></span>{{cf.name}}</span><span class="{{cf.stCls}}">{{cf.status}}</span><button class="btn btn-a btn-xs" onClick="{{cf.go}}">Challenge</button></div></sc-for></div></sc-if>
+      <div class="ex-act"><button class="btn btn-s" onClick="{{closeChallenge}}">Cancel</button></div>
+    </div></div>
+  </sc-if>
+
+  <sc-if value="{{hasInterests}}" hint-placeholder-val="{{false}}">
+    <div class="scrim"><div class="sheet sheet-int" role="dialog" aria-modal="true" aria-labelledby="bb-int-t">
+      <h2 class="sh-t" id="bb-int-t">What are you into?</h2>
+      <p class="sh-p">Follow at least 3 topics. Play picks from these, and you can change them any time.</p>
+      <div class="itiles"><sc-for list="{{interestTiles}}" as="it2" hint-placeholder-count="12"><button class="{{it2.cls}}" onClick="{{it2.pick}}" aria-pressed="{{it2.on}}"><span class="it-art"><svg class="illu" viewBox="0 0 100 100" aria-hidden="true"><sc-for list="{{it2.illu}}" as="ip" hint-placeholder-count="6"><path d="{{ip.d}}" fill="{{ip.f}}" stroke="{{ip.s}}" stroke-width="{{ip.w}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg><span class="it-chk" aria-hidden="true"></span></span><b>{{it2.name}}</b><span>{{it2.cat}}</span></button></sc-for></div>
+      <div class="ex-act"><button class="btn btn-p" onClick="{{finishInterests}}" disabled="{{intCant}}">{{intLabel}}</button></div>
+    </div></div>
+  </sc-if>
+
+  <sc-if value="{{hasReport}}" hint-placeholder-val="{{false}}">
+    <div class="scrim"><div class="sheet sheet-exit" role="dialog" aria-modal="true" aria-labelledby="bb-rep-t">
+      <h2 class="sh-t" id="bb-rep-t">What’s wrong with it?</h2><p class="sh-p">“{{rpt.q}}”</p>
+      <div class="reasons"><sc-for list="{{reasons}}" as="rs" hint-placeholder-count="5"><button class="{{rs.cls}}" onClick="{{rs.pick}}" aria-pressed="{{rs.on}}">{{rs.label}}</button></sc-for></div>
+      <div class="ex-act"><button class="btn btn-s" onClick="{{closeReport}}">Cancel</button><button class="btn btn-p" onClick="{{sendReport}}" disabled="{{rpt.cantSend}}">Send report</button></div>
+    </div></div>
+  </sc-if>
+
+  <sc-if value="{{showRules}}" hint-placeholder-val="{{false}}">
+    <div class="scrim" onClick="{{rulesBg}}">
+      <div class="sheet sheet-rules" role="dialog" aria-modal="true" aria-labelledby="tw-rules-t">
+        <div class="sh-head">
+          <h2 class="sh-t" id="tw-rules-t">How to play</h2>
+          <button class="ibtn" onClick="{{closeRules}}" aria-label="Close rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+        </div>
+        <ol class="steps">
+          <li><b>Goal.</b> Answer more questions right — and faster — than everyone else at the table.</li>
+          <li><b>Duel.</b> 7 questions on one topic, 10 seconds each. A right answer earns 10–20 points: the faster you tap, the more you get. The last question counts double.</li>
+          <li><b>Name That Tune.</b> Audio topics play a short melody. Name it before the clock runs out. Turn your sound on.</li>
+          <li><b>Topics.</b> Every topic has its own level. Follow the topics you love — Play online picks one of them.</li>
+        </ol>
+        <h3 class="sh-h"><span class="xm-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"></path></svg>Floor duel</span>rules</h3>
+        <ol class="steps xs">
+          <li><b>Chess clock.</b> Each player has 30 seconds. Only the player whose clock is running answers.</li>
+          <li><b>Right answer</b> stops your clock and starts your opponent’s.</li>
+          <li><b>Wrong answer or pass</b> costs 3 seconds and you get a new question.</li>
+          <li><b>First clock to zero loses.</b></li>
+        </ol>
+        <h3 class="sh-h">Answer cards</h3>
+        <div class="ck-list">
+          <sc-for list="{{colorKey}}" as="k" hint-placeholder-count="4">
+            <div class="ck {{k.cls}}"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="{{k.d}}"></path></svg><span class="ck-t"><span>{{k.name}}</span><span class="ck-s">{{k.shape}}</span></span></div>
+          </sc-for>
+        </div>
+        <h3 class="sh-h">Points</h3>
+        <p class="sh-p">The winner scores the cards left in everyone else's hands: numbers at face value, Skip, Reverse and +2 at 20, wild cards at 50.</p>
+        <button class="btn btn-p" onClick="{{closeRules}}">Got it</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+

@@ -8,3 +8,5 @@
 - [ ] 7. Launch polish
 
 
+- [x] Speed: duels pre-buffered (next question asked for during the reveal, functions run next to the database, one read per move); duel, floor, vs Computer, challenge link and room replayed after the change (Daily Duel and cup not replayed)
+- [ ] 3D art drop (duelbolt_3d.zip): unzip images + docs, three-way merge Game.tsx / views.tsx / main.css, check previews and one real duel

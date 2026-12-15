@@ -8,7 +8,7 @@ export type Db = any;
 
 export const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -21,8 +21,10 @@ export function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
 
+// One client per running instance: a new one per request would also throw away the cached signing keys.
+let svc: Db = null;
 export function serviceClient(): Db {
-  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  return svc ||= createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
@@ -48,19 +50,32 @@ export type Caller = { userId: string; profileId: string; profile: any; priv: an
 // Verifies the JWT, loads the player and the live-ops config. Blocks banned players and,
 // during the closed beta, players without a beta code.
 export async function caller(req: Request, db: Db, opts: { allowNoBeta?: boolean } = {}): Promise<Caller> {
+  // The player comes in one query: the database is far from most players, so every round trip counts.
+  const [uid, cfg] = await Promise.all([userIdOf(req, db), loadCfg(db)]);
+  const { data: row } = await db.from("profiles").select("*, player_private(*)").eq("user_id", uid).maybeSingle();
+  const { player_private: pp, ...profile } = row || {};
+  const priv = Array.isArray(pp) ? pp[0] : pp;
+  gate(row ? profile : null, priv, cfg, opts);
+  const tz = Number(priv.prefs?.tz) || 0;
+  return { userId: uid, profileId: profile.id, profile, priv, cfg, tz };
+}
+
+// The user id from the request's token, checked against the cached signing keys (no call to the auth server per request).
+export async function userIdOf(req: Request, db: Db): Promise<string> {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) fail(401, "auth", "Sign in first.");
-  const { data: u, error } = await db.auth.getUser(token);
-  if (error || !u?.user) fail(401, "auth", "Sign in first.");
-  const { data: profile } = await db.from("profiles").select("*").eq("user_id", u.user.id).maybeSingle();
-  if (!profile) fail(409, "profile", "Call ensure_profile first.");
-  const { data: priv } = await db.from("player_private").select("*").eq("profile_id", profile.id).single();
-  const cfg = await loadCfg(db);
+  const { data: cl, error } = await db.auth.getClaims(token);
+  const uid = cl?.claims?.sub;
+  if (error || !uid || cl.claims.role !== "authenticated") fail(401, "auth", "Sign in first.");
+  return uid as string;
+}
+
+// Who may play: a profile with a username, not banned, and with a beta code while the beta is closed.
+export function gate(profile: any, priv: any, cfg: any, opts: { allowNoBeta?: boolean } = {}) {
+  if (!profile || !priv) fail(409, "profile", "Call ensure_profile first.");
   if (priv.banned) fail(403, "banned", "This account is blocked.");
   if (!opts.allowNoBeta && cfg.beta?.inviteOnly && !priv.beta_ok) fail(403, "beta", "DUELBOLT is in closed beta. Enter your invite code.");
   if (!profile.username) fail(409, "onboarding", "Pick a username first.");
-  const tz = Number(priv.prefs?.tz) || 0;
-  return { userId: u.user.id, profileId: profile.id, profile, priv, cfg, tz };
 }
 
 let cfgCache: { at: number; cfg: any } | null = null;

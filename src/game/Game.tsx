@@ -1147,7 +1147,8 @@ class Component extends React.Component {
   /* a match the server created: read its state (topic, seats, rules), then run the prototype's game flow on it */
   netEnter(r, source, opt) {
     var self = this, k = this.enterK = (this.enterK || 0) + 1;
-    net.match({ action: 'state', match_id: r.match_id }).then(function (st) { if (self.enterK !== k) return; self.srvStart(st, source, opt || {}); },
+    var asked = Date.now();
+    net.match({ action: 'state', match_id: r.match_id }).then(function (st) { if (self.enterK !== k) return; st.rtt = Date.now() - asked; self.srvStart(st, source, opt || {}); },
       function (e) { if (self.enterK !== k) return; if (self.state.screen === 'lobby') { self.lobby = null; self.goHome(); } self.netFail(e); });
   }
   srvStart(st, source, opt) {
@@ -1156,7 +1157,7 @@ class Component extends React.Component {
     this.netLeave(); this.roomDrop();
     if (opt.level) this.botLevel = opt.level;
     var profiles = order.map(function (seat, p) { return p === 0 ? self.meProfile() : self.srvProfile(bySeat[seat]); });
-    var SV = this.srv = { id: st.match_id, mode: st.mode, tid: st.topic_id, total: st.total, rules: st.rules || {}, order: order, pOf: {}, off: (st.server_now || Date.now()) - Date.now(), floor: st.floor, totals: opt.resume ? st.totals : null, resume: !!opt.resume, resumed: !!opt.resume, i0: opt.resume ? (opt.i || 0) : 0, pending: !!opt.pending };
+    var SV = this.srv = { id: st.match_id, mode: st.mode, tid: st.topic_id, total: st.total, rules: st.rules || {}, order: order, pOf: {}, off: (st.server_now || Date.now()) - Date.now(), rtt: st.rtt != null ? Math.min(1500, st.rtt) : null, floor: st.floor, totals: opt.resume ? st.totals : null, resume: !!opt.resume, resumed: !!opt.resume, i0: opt.resume ? (opt.i || 0) : 0, pending: !!opt.pending };
     order.forEach(function (seat, p) { SV.pOf[seat] = p; });
     net.matchSave({ id: SV.id, i: SV.i0, source: source });
     SV.un = net.listen('match:' + SV.id, function (ev, p) { self.srvHint(SV, ev, p || {}); });
@@ -1814,13 +1815,15 @@ class Component extends React.Component {
     if (md === 'extreme') {
       this.g = { kind: 'floor', mode: 'extreme', n: 2, tid: tid, bank: [], bi: 0, clocks: SV.order.map(function (seat) { return SV.floor && SV.floor.clocks ? SV.floor.clocks[seat] / 1000 : (R0.floorSec || CFG.rules.floorSec); }), turn: SV.floor ? (SV.pOf[SV.floor.turn] || 0) : 0, q: null, phase: 'q', log: [], lastT: Date.now(), flash: null, rights: [0, 0], winner: -1, scores: [0, 0] };
       this.setState({ screen: 'game', exit: false, rules: false, emoteOpen: false, v: this.state.v + 1 });
-      this.g.phase = 'vs'; this.syncMusic(true); this.fmStart(); this.vsIntro(function () { var g2 = self.g; if (!g2) return; g2.lastT = Date.now(); self.floorNext(); self.floorLoop(); });
+      this.g.phase = 'vs'; this.syncMusic(true); this.fmStart(); if (!this.preview && !SV.resume) this.floorPre((this.source === 'tutorial' ? 1500 : 1900) + 2450); this.vsIntro(function () { var g2 = self.g; if (!g2) return; g2.lastT = Date.now(); self.floorNext(); self.floorLoop(); });
     } else {
       var rounds = SV.total || CFG.rules.rounds, tot = SV.totals || {};
       this.g = { kind: 'quiz', mode: 'classic', n: n, tid: tid, audio: !!t.audio, qs: Array.apply(null, Array(rounds)).map(blank), i: SV.i0 || 0, baseSec: null, hits: SV.order.map(function (seat) { return (tot[seat] || {}).hits || 0; }), absent: SV.pending ? [false, true] : null, pending: !!SV.pending, phase: 'intro', log: [], sec: t.audio ? CFG.rules.audioSec : sec,
         scores: SV.order.map(function (seat) { return (tot[seat] || {}).score || 0; }), picks: [], times: [], last: [], winner: -1, rights: SV.order.map(function (seat) { return (tot[seat] || {}).rights || 0; }) };
       this.setState({ screen: 'game', exit: false, rules: false, emoteOpen: false, v: this.state.v + 1 });
       for (var bi = 0; bi < this.g.i; bi++) this.g.log.push({ ok: false, id: '', q: '', a: '', mine: null });
+      /* the first question is asked for while the VS countdown runs (the server starts its clock when the intro ends) */
+      if (!this.preview && !SV.resume) this.srvPre(this.g, this.g.i, (this.source === 'tutorial' ? 1500 : 1900) + 2450 + 850);
       this.vsIntro(function () { self.nextQ(true); });
     }
   }
@@ -1856,18 +1859,23 @@ class Component extends React.Component {
     if (g.baseSec == null) g.baseSec = g.sec;
     var qi = g.i, intro = SV.resume ? 300 : lastQ ? 2100 : first ? 850 : 1100; SV.resume = false;
     net.matchSave({ id: SV.id, i: qi, source: this.source });
-    /* the server starts the clock when it hands out the question, so ask for it as the intro ends (minus one round trip) */
-    this.later(function () {
-      var asked = Date.now();
-      net.match({ action: 'next', match_id: SV.id, q_index: qi }).then(function (r) {
+    /* the question was asked for ahead (during the reveal of the last one, or the VS countdown) with the server clock set to start
+       when this intro ends; one that was not (a resumed match, a call that failed) is asked for now */
+    if (g.pre && g.pre.qi === qi && g.pre.e) g.pre = null;
+    var resumed = !g.pre || g.pre.qi !== qi; if (resumed) this.srvPre(g, qi, intro);
+    var P = g.pre, t1 = Date.now() + intro, go = function () {
+      if (self.g !== g || g.i !== qi || g.phase !== 'intro') return;
+      if (P.e) { g.pre = null; self.netMatchFail(P.e); return; }
+      var r = P.r, Q = P.Q; g.qs[qi] = Q; g.sec = r.sec || g.baseSec; g.srvT0 = r.sent_at - SV.off; g.others = r.others || []; g.deadline = r.deadline;
+      var show = function () {
         if (self.g !== g || g.i !== qi || g.phase !== 'intro') return;
-        SV.rtt = Math.min(600, Date.now() - asked); SV.off = r.server_now - Date.now();
-        var Q = self.srvQ(r.question); g.qs[qi] = Q; g.sec = r.sec || g.baseSec; g.srvT0 = r.sent_at - SV.off; g.others = r.others || []; g.deadline = r.deadline;
         var im = Q.img ? self.preImg(Q.img) : null;
         if (im && !im.complete && !g.waitImg) { g.waitImg = true; g.imgLoading = true; self.bump(); var fin = function () { if (!g.waitImg) return; g.waitImg = false; g.imgLoading = false; start(); }; im.addEventListener('load', fin); im.addEventListener('error', fin); setTimeout(fin, 900); return; }
         start();
-      }, function (e) { if (self.g === g && g.i === qi) self.netMatchFail(e); });
-    }, Math.max(0, intro - (SV.rtt == null ? 250 : SV.rtt)));
+      };
+      var d = Math.max(g.srvT0, resumed ? t1 : 0) - Date.now(); if (d > 8) self.later(show, d); else show();
+    };
+    if (P.r || P.e) go(); else P.cb = go;
     function start() {
       var Q = g.qs[g.i]; if (!self.g || self.g !== g) return; g.waitImg = false;
       g.phase = 'q'; g.t0 = g.srvT0; self.bump(); if (Q.img) self.sfx('photo');
@@ -1881,6 +1889,16 @@ class Component extends React.Component {
       });
       self.tickLoop();
     }
+  }
+  /* ask for question qi before it is due: lead = ms until it should show. The photo loads meanwhile. */
+  srvPre(g, qi, lead) {
+    var SV = this.srv, self = this; if (!SV || !g || (g.pre && g.pre.qi === qi)) return;
+    var asked = Date.now(), P = g.pre = { qi: qi, r: null, e: null, Q: null, cb: null };
+    net.match({ action: 'next', match_id: SV.id, q_index: qi, start_in: Math.max(0, Math.round(lead - (SV.rtt == null ? 150 : SV.rtt * 0.7))) }).then(function (r) {
+      /* most of a call's time passes before the server stamps its clock, the rest on the way back */
+      if (self.srv !== SV) return; var took = Math.min(1500, Date.now() - asked); SV.rtt = SV.rtt == null ? took : Math.round((SV.rtt + took) / 2); SV.off = r.server_now - Date.now() + Math.min(400, SV.rtt * 0.25);
+      P.r = r; P.Q = self.srvQ(r.question); if (P.Q.img) self.preImg(P.Q.img); if (P.cb) P.cb();
+    }, function (e) { P.e = e; if (P.cb) P.cb(); });
   }
   tickLoop() { var g = this.g, self = this; if (!g || g.phase !== 'q') return; var left = g.sec - (Date.now() - g.t0) / 1000; if (left <= 0) { this.timeUp(); return; } var sl = Math.ceil(left); if (sl <= 3 && g.lastTick !== sl && g.picks[0] == null) { g.lastTick = sl; this.sfx('urgent', { rate: 1 + (3 - sl) * 0.06 }); this.haptic(8); } this.bump(); this.later(function () { self.tickLoop(); }, 100); }
   answer0() { this.answer(0); } answer1() { this.answer(1); } answer2() { this.answer(2); } answer3() { this.answer(3); }
@@ -1902,7 +1920,16 @@ class Component extends React.Component {
     if (this.g !== g || g.i !== qi || g.phase === 'reveal' || g.phase === 'over') return;
     if (r.mine) g.mine = r.mine;
     if (r.everyone_in) { this.reveal(r); return; }
-    var w = 0; (r.others || []).forEach(function (o) { if (!o.landed && !o.later) w = Math.max(w, o.wait_ms || 0); });
+    var w = 0, soon = !!r.totals_soon, self = this; (r.others || []).forEach(function (o) { if (!o.landed && !o.later) { w = Math.max(w, o.wait_ms || 0); if (!o.soon) soon = false; } });
+    /* only computer seats are still out and their answers came along: show them when they land, without asking again */
+    if (soon) {
+      var n = g.pollN = (g.pollN || 0) + 1;
+      this.later(function () {
+        if (self.g !== g || g.i !== qi || g.pollN !== n || g.phase === 'reveal' || g.phase === 'over') return;
+        self.reveal({ local: true, right: r.right, totals: r.totals_soon, everyone_in: true, finished: null, others: (r.others || []).map(function (o) { return o.soon ? Object.assign({ seat: o.seat, landed: true }, o.soon) : o; }) });
+      }, w);
+      return;
+    }
     this.srvPoll(g, qi, Math.min(3000, w + 80));
   }
   srvPoll(g, qi, ms) {
@@ -1934,7 +1961,16 @@ class Component extends React.Component {
     this.haptic(okMe ? (g.bolt ? [20, 40, 60] : 20) : [40, 30, 40]);
     if (r.finished) g.fin = r.finished;
     this.bump();
-    this.later(function () { g.i++; if (g.fin) self.quizOver(); else if (g.i >= g.qs.length) self.srvCheckDone(true); else self.nextQ(); }, CFG.rules.revealMs + (this.tut2 ? 1600 : 0));
+    var hold = CFG.rules.revealMs + (this.tut2 ? 1600 : 0), nx = g.i + 1, lastN = nx === g.qs.length - 1 && CFG.rules.lastDouble;
+    /* the next question is asked for now, with its clock set to start when this reveal and its intro are over */
+    if (!r.finished && nx < g.qs.length && !this.preview) { this.srvPre(g, nx, hold + (lastN ? 2100 : 1100)); net.matchSave({ id: SV.id, i: nx, source: this.source }); }
+    /* the last question shown from answers that came ahead: the server closes the match (result and rewards) while the reveal is on screen */
+    if (r.local && nx >= g.qs.length) net.match({ action: 'reveal', match_id: SV.id, q_index: g.i }).then(function (x) { if (self.g !== g || g.phase === 'over' || !x.finished) return; g.fin = x.finished; if (g.finCb) g.finCb(); }, function () { });
+    this.later(function () {
+      g.i++; if (g.fin) self.quizOver(); else if (g.i < g.qs.length) self.nextQ();
+      else if (r.local) { g.finCb = function () { g.finCb = null; self.quizOver(); }; self.later(function () { if (!g.finCb) return; g.finCb = null; self.srvCheckDone(true); }, 2500); }
+      else self.srvCheckDone(true);
+    }, hold);
   }
   quizOver() {
     var g = this.g, best = 0, H = g.hits || g.rights, F = g.fin || {};
@@ -1953,14 +1989,17 @@ class Component extends React.Component {
   floorNext() {
     var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.phase === 'over') return;
     var n = g.fn = (g.fn || 0) + 1; g.phase = 'wait'; g.picked = null; this.bump();
-    net.match({ action: 'floor_next', match_id: SV.id }).then(function (r) { if (self.g !== g || g.fn !== n || g.phase === 'over') return; self.floorServe(r); },
+    var pre = g.fpre; g.fpre = null;
+    (pre && Date.now() - pre.at < pre.ttl ? pre.p : net.match({ action: 'floor_next', match_id: SV.id })).then(function (r) { if (self.g !== g || g.fn !== n || g.phase === 'over') return; self.floorServe(r); },
       function (e) { if (self.g === g && g.fn === n) self.netMatchFail(e); });
   }
+  /* ask for the next turn ahead (while the right/wrong flash or the VS countdown runs); the server times everything, so the answer only has to be here in time */
+  floorPre(lead) { var g = this.g, SV = this.srv; if (!g || !SV || g.phase === 'over') return; var p = net.match({ action: 'floor_next', match_id: SV.id, start_in: lead || 0 }).then(function (r) { r.off = r.server_now - Date.now(); return r; }); p.catch(function () { }); g.fpre = { p: p, at: Date.now(), ttl: (lead || 0) + 1500 }; }
   floorSync(F) { var g = this.g, SV = this.srv; if (!g || !SV || !F || !F.clocks) return; SV.order.forEach(function (seat, p) { if (F.clocks[seat] != null) g.clocks[p] = Math.max(0, F.clocks[seat] / 1000); }); }
   floorShow(Q, who) { var g = this.g, self = this; g.turn = who; g.q = Q; g.picked = null; g.phase = 'q'; g.lastT = Date.now(); if (Q.img) { this.preImg(Q.img); this.sfx('photo'); } this.bump(); [0, 1, 2, 3].forEach(function (k) { self.later(function () { self.snd('deal'); }, k * 60); }); }
   /* what the server sent for this turn: the opponent's answers to play back (each lands at its own time), then your question, or the end */
   floorServe(r) {
-    var g = this.g, SV = this.srv, self = this, evs = (r.events || []).slice(), n = g.fn; SV.off = r.server_now - Date.now();
+    var g = this.g, SV = this.srv, self = this, evs = (r.events || []).slice(), n = g.fn; SV.off = r.off != null ? r.off : r.server_now - Date.now();
     var mine = function () {
       if (self.g !== g || g.fn !== n || g.phase === 'over') return;
       if (r.finished) { self.floorSync(r.floor); g.fin = r.finished; self.floorOver(SV.pOf[r.floor.loser] != null ? SV.pOf[r.floor.loser] : 1); return; }
@@ -1992,7 +2031,7 @@ class Component extends React.Component {
   floorAnswer(k) {
     var g = this.g, SV = this.srv, self = this; if (!SV || g.phase !== 'q' || g.turn !== 0 || g.picked != null) return; g.picked = k; this.sfx('lock'); this.bump();
     net.match({ action: 'floor_answer', match_id: SV.id, q_index: g.qi, choice: k }).then(function (r) {
-      if (self.g !== g || g.phase === 'over') return; g.q.right = r.right; g.q.a = g.q.opts[r.right]; g.syncF = r.floor; if (r.finished) g.fin = r.finished; self.floorResolve(0, !!r.ok);
+      if (self.g !== g || g.phase === 'over') return; g.q.right = r.right; g.q.a = g.q.opts[r.right]; g.syncF = r.floor; if (r.finished) g.fin = r.finished; else self.floorPre(); self.floorResolve(0, !!r.ok);
     }, function (e) { if (self.g !== g) return; if (e && (e.code === 'turn' || e.code === 'over')) { self.floorNext(); return; } self.netMatchFail(e); });
   }
   floorResolve(who, ok, then) {

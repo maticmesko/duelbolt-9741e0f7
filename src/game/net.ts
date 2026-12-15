@@ -1,5 +1,6 @@
 // Backend calls for the game (step 3: identity, settings, consent, beta gate, delete account).
 // Game.tsx stays close to the prototype and calls these; nothing here touches XP, coins or matches.
+import { FunctionRegion } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
 export type NetError = { code: string; message: string; status: number };
@@ -105,9 +106,11 @@ async function rpc<T>(name: string, args?: Dict): Promise<T> {
   return r.data as T;
 }
 
+const FN_REGION = FunctionRegion.UsWest2; // where this project's database lives
 /* ---------- edge functions: errors come as the platform's {code, message} or ours {error, message} ---------- */
 async function fnOnce(name: string, body: Dict): Promise<{ data: unknown; error: NetError | null }> {
-  const r = await supabase.functions.invoke(name, { body });
+  // Run the function next to the database, not next to the player: one long hop instead of one per query.
+  const r = await supabase.functions.invoke(name, { body, region: FN_REGION });
   if (!r.error) return { data: r.data, error: null };
   const res = (r.error as { context?: unknown }).context;
   if (res instanceof Response) {

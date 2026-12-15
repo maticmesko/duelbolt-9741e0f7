@@ -92,9 +92,11 @@ export async function computerSeat(db: Db, persona?: string | null): Promise<Sea
 
 // ------------------------------------------------------------------ load
 export async function loadMatch(db: Db, matchId: string) {
-  const { data: m } = await db.from("matches").select("*").eq("id", matchId).maybeSingle();
+  const [{ data: m }, { data: players }] = await Promise.all([
+    db.from("matches").select("*").eq("id", matchId).maybeSingle(),
+    db.from("match_players").select("*").eq("match_id", matchId).order("seat"),
+  ]);
   if (!m) fail(404, "match", "Match not found.");
-  const { data: players } = await db.from("match_players").select("*").eq("match_id", matchId).order("seat");
   return { m, players: players || [] };
 }
 export function seatOf(players: any[], profileId: string) {
@@ -108,7 +110,11 @@ export async function getRound(db: Db, m: any, qi: number) {
   const len = m.question_ids.length;
   // floor duels run until a clock is empty: the bank starts over, like floorNext() in the prototype
   if (qi < 0 || (m.mode !== "floor" && qi >= len)) fail(400, "round", "No such question.");
-  let { data: r } = await db.from("match_rounds").select("*").eq("match_id", m.id).eq("q_index", qi).maybeSingle();
+  const qid = m.question_ids[qi % len];
+  let [{ data: r }, { data: q }] = await Promise.all([
+    db.from("match_rounds").select("*").eq("match_id", m.id).eq("q_index", qi).maybeSingle(),
+    db.from("questions").select("*").eq("id", qid).maybeSingle(),
+  ]);
   if (!r) {
     await db.from("match_rounds").upsert(
       { match_id: m.id, q_index: qi, question_id: m.question_ids[qi % len], option_order: shuffled([0, 1, 2, 3]) },
@@ -116,7 +122,7 @@ export async function getRound(db: Db, m: any, qi: number) {
     );
     ({ data: r } = await db.from("match_rounds").select("*").eq("match_id", m.id).eq("q_index", qi).single());
   }
-  const { data: q } = await db.from("questions").select("*").eq("id", r.question_id).single();
+  if (!q || q.id !== r.question_id) ({ data: q } = await db.from("questions").select("*").eq("id", r.question_id).single());
   return { round: r, q };
 }
 export function rightPos(order: number[]) { return order.indexOf(0); }
@@ -173,14 +179,15 @@ export async function landTimeouts(db: Db, m: any, qi: number, q: any) {
 }
 
 // Totals per seat from the answers that have landed so far.
-export async function seatTotals(db: Db, m: any, upTo?: number) {
+// all = also the computer seats' answers that have not landed yet (for a player who has already answered).
+export async function seatTotals(db: Db, m: any, upTo?: number, all = false) {
   const now = Date.now();
   let q = db.from("match_answers").select("seat, q_index, correct, points, answered_at").eq("match_id", m.id);
   if (upTo != null) q = q.lte("q_index", upTo);
   const { data: rows } = await q;
   const t: Record<number, { score: number; hits: number; rights: number }> = {};
   for (const r of rows || []) {
-    if (!r.answered_at || Date.parse(r.answered_at) > now) continue;
+    if (!r.answered_at || (!all && Date.parse(r.answered_at) > now)) continue;
     const s = (t[r.seat] ||= { score: 0, hits: 0, rights: 0 });
     s.score += r.points || 0;
     if (r.correct) { s.rights++; s.hits += isLast(m, r.q_index) ? 2 : 1; }

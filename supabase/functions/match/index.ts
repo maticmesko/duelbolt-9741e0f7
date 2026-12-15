@@ -3,45 +3,76 @@
 // has answered, and every time is measured on the server.
 //
 // POST { action: "state",        match_id }
-// POST { action: "next",         match_id, q_index }          -> the question (no answer), seconds, double?
+// POST { action: "next",         match_id, q_index, start_in? } -> the question (no answer), seconds, double?
+//        start_in = ms until the clock starts: the client asks during the reveal and the intro, so the question is there on time
 // POST { action: "answer",       match_id, q_index, choice }  -> choice = shown position 0..3, -1 = time out
 // POST { action: "reveal",       match_id, q_index }          -> the other seats for that question, scores
-// POST { action: "floor_next",   match_id }                   -> floor duel: computer turn events + your question
+// POST { action: "floor_next",   match_id, start_in? }        -> floor duel: computer turn events + your question
 // POST { action: "floor_answer", match_id, q_index, choice }  -> choice -1 = pass
 // POST { action: "forfeit",      match_id }
+//
+// Every action reads what it needs in one database call (match_ctx) and writes in one more step:
+// the database is far from most players, so each extra round trip is felt as a pause in the game.
 // deno-lint-ignore-file no-explicit-any
-import { handler, caller, json, fail, broadcast, publicSeats, Db } from "../_shared/supa.ts";
+import { handler, userIdOf, gate, loadCfg, json, fail, broadcast, publicSeats, Db } from "../_shared/supa.ts";
 import {
-  loadMatch, seatOf, getRound, questionView, secOf, isLast, botQuizRow, landTimeouts, seatTotals,
+  seatOf, getRound, questionView, secOf, isLast, botQuizRow, seatTotals,
   finishMatch, rightPos, floorBotTurn, GRACE_MS, FLOOR_GRACE_MS,
 } from "../_shared/matches.ts";
 import { qPts } from "../_shared/rules.ts";
 
+type Ctx = { me: { profileId: string; cfg: any }; m: any; players: any[]; answers: any[]; round: any; q: any };
+
 Deno.serve(handler(async (req, body, db) => {
-  const me = await caller(req, db);
   const id = String(body.match_id || "");
   if (!id) fail(400, "match", "match_id is required.");
-  switch (body.action) {
-    case "state": return json(await state(db, me, id));
-    case "next": return json(await next(db, me, id, Number(body.q_index)));
-    case "answer": return json(await answer(db, me, id, Number(body.q_index), Number(body.choice)));
-    case "reveal": return json(await reveal(db, me, id, Number(body.q_index)));
-    case "floor_next": return json(await floorNext(db, me, id));
-    case "floor_answer": return json(await floorAnswer(db, me, id, Number(body.q_index), Number(body.choice)));
-    case "forfeit": return json(await forfeit(db, me, id));
+  const act = body.action, qi = Number(body.q_index);
+  const needsQ = act === "next" || act === "answer" || act === "reveal" || act === "floor_answer";
+  const c = await ctx(req, db, id, needsQ && Number.isInteger(qi) ? qi : null);
+  switch (act) {
+    case "state": return json(await state(db, c));
+    case "next": return json(await next(db, c, qi, Number(body.start_in)));
+    case "answer": return json(await answer(db, c, qi, Number(body.choice)));
+    case "reveal": return json(await reveal(db, c, qi));
+    case "floor_next": return json(await floorNext(db, c, Number(body.start_in)));
+    case "floor_answer": return json(await floorAnswer(db, c, qi, Number(body.choice)));
+    case "forfeit": return json(await forfeit(db, c));
     default: return fail(400, "action", "Unknown action.");
   }
 }));
 
-async function state(db: Db, me: any, id: string) {
-  const { m, players } = await loadMatch(db, id);
-  const mySeat = seatOf(players, me.profileId);
-  const totals = await seatTotals(db, m);
+// Who is calling, the match, its seats, every answer so far and (for one question) its round and question.
+async function ctx(req: Request, db: Db, id: string, qi: number | null): Promise<Ctx> {
+  const [uid, cfg] = await Promise.all([userIdOf(req, db), loadCfg(db)]);
+  const { data, error } = await db.rpc("match_ctx", { _uid: uid, _match: id, _qi: qi });
+  if (error) throw error;
+  gate(data?.profile, data?.priv, cfg);
+  if (!data.match) fail(404, "match", "Match not found.");
+  return { me: { profileId: data.profile.id, cfg }, m: data.match, players: data.players || [], answers: data.answers || [], round: data.round, q: data.question };
+}
+
+// Totals per seat from answers that have landed (all = also computer answers still on their way).
+function totalsOf(m: any, answers: any[], upTo: number | null, all = false) {
+  const now = Date.now();
+  const t: Record<number, { score: number; hits: number; rights: number }> = {};
+  for (const r of answers) {
+    if (upTo != null && r.q_index > upTo) continue;
+    if (!r.answered_at || (!all && Date.parse(r.answered_at) > now)) continue;
+    const s = (t[r.seat] ||= { score: 0, hits: 0, rights: 0 });
+    s.score += r.points || 0;
+    if (r.correct) { s.rights++; s.hits += isLast(m, r.q_index) ? 2 : 1; }
+  }
+  return t;
+}
+
+async function state(db: Db, c: Ctx) {
+  const { m, players } = c;
+  const mySeat = seatOf(players, c.me.profileId);
   const mine = players.find((p: any) => p.seat === mySeat);
   return {
     match_id: m.id, mode: m.mode, topic_id: m.topic_id, status: m.status, code: m.code,
     total: m.mode === "floor" ? null : m.question_ids.length, rules: publicRules(m.rules),
-    my_seat: mySeat, seats: await publicSeats(db, players), totals,
+    my_seat: mySeat, seats: await publicSeats(db, players), totals: totalsOf(m, c.answers, null),
     floor: m.floor ? { turn: m.floor.turn, clocks: m.floor.clocks, turn_at: m.floor.turnAt, over: m.floor.over } : null,
     my_result: mine?.finished ? { result: mine.result, rewards: mine.rewards } : null,
     server_now: Date.now(),
@@ -52,31 +83,36 @@ function publicRules(r: any) {
 }
 
 // ------------------------------------------------------------------ quiz modes
-async function next(db: Db, me: any, id: string, qi: number) {
-  const { m, players } = await loadMatch(db, id);
+async function next(db: Db, c: Ctx, qi: number, startIn = 0) {
+  const { m, players, answers } = c, id = m.id;
   if (m.mode === "floor") fail(400, "mode", "Use floor_next.");
   if (m.status !== "live") fail(409, "status", "This match is not running.");
-  const mySeat = seatOf(players, me.profileId);
-  const { data: mine } = await db.from("match_answers").select("q_index, sent_at, answered_at").eq("match_id", id).eq("seat", mySeat).order("q_index");
-  const rows = mine || [];
+  const mySeat = seatOf(players, c.me.profileId);
+  const rows = answers.filter((a: any) => a.seat === mySeat).sort((a: any, b: any) => a.q_index - b.q_index);
   if (qi !== rows.length && !(rows[qi] && !rows[qi].answered_at)) fail(409, "order", "Answer the questions in order.");
   if (qi > 0 && rows[qi - 1] && !rows[qi - 1].answered_at) fail(409, "order", "Finish the previous question first.");
-  const { round, q } = await getRound(db, m, qi);
-  const sec = secOf(m, q);
-  let sentAt = Date.now();
+  if (!c.round || !c.q) fail(400, "round", "No such question.");
+  const round = c.round, q = c.q, sec = secOf(m, q);
+  // The clock may start a little later than now (the reveal of the last question and the intro of this one
+  // are still on screen). Capped at what the game really shows, so nobody gets long to read ahead.
+  const cap = qi === 0 ? 7000 : (m.rules.revealMs || 1600) + 2600 + (m.mode === "tutorial" ? 1700 : 0);
+  let sentAt = Date.now() + Math.max(0, Math.min(cap, startIn || 0));
+  let others = answers.filter((a: any) => a.q_index === qi && a.seat !== mySeat);
   if (rows[qi]) sentAt = Date.parse(rows[qi].sent_at);   // reconnect: same clock keeps running
   else {
-    await db.from("match_answers").insert({ match_id: id, seat: mySeat, q_index: qi, question_id: q.id, sent_at: new Date(sentAt).toISOString() });
     // computer seats answer this question now (their answers "land" at their time)
-    const bots = players.filter((p: any) => p.is_bot);
-    if (bots.length) {
-      const { data: have } = await db.from("match_answers").select("seat").eq("match_id", id).eq("q_index", qi);
-      const done = new Set((have || []).map((r: any) => r.seat));
-      const add = bots.filter((p: any) => !done.has(p.seat)).map((p: any) => botQuizRow(m, p, qi, q, round.option_order, sentAt));
-      if (add.length) await db.from("match_answers").upsert(add, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true });
-    }
+    const done = new Set(answers.filter((a: any) => a.q_index === qi).map((a: any) => a.seat));
+    const add = players.filter((p: any) => p.is_bot && !done.has(p.seat)).map((p: any) => botQuizRow(m, p, qi, q, round.option_order, sentAt));
+    const [, put] = await Promise.all([
+      db.from("match_answers").insert({ match_id: id, seat: mySeat, q_index: qi, question_id: q.id, sent_at: new Date(sentAt).toISOString() }),
+      add.length ? db.from("match_answers").upsert(add, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true }).select("seat") : null,
+    ]);
+    if (add.length && (put?.data || []).length < add.length) {
+      // another player in the room asked at the same moment and their computer answers were stored: read those
+      const { data: now } = await db.from("match_answers").select("seat, sent_at, answered_at").eq("match_id", id).eq("q_index", qi).neq("seat", mySeat);
+      others = now || [];
+    } else others = others.concat(add);
   }
-  const { data: others } = await db.from("match_answers").select("seat, sent_at, answered_at").eq("match_id", id).eq("q_index", qi).neq("seat", mySeat);
   // a seat that played this question before I got it (challenges, Daily Duel): its tap lands as long after my question as it took them
   const landsAt = (o: any) => { const at = Date.parse(o.answered_at); return at < sentAt ? sentAt + Math.max(0, at - Date.parse(o.sent_at)) : at; };
   return {
@@ -84,60 +120,63 @@ async function next(db: Db, me: any, id: string, qi: number) {
     question: questionView(q, round.option_order),
     sent_at: sentAt, deadline: sentAt + sec * 1000, server_now: Date.now(),
     // when each other seat's tap lands (for the "opponent answered" tick), no choices
-    others: (others || []).map((o: any) => ({ seat: o.seat, lands_at: o.answered_at ? landsAt(o) : null })),
+    others: others.map((o: any) => ({ seat: o.seat, lands_at: o.answered_at ? landsAt(o) : null })),
   };
 }
 
-async function answer(db: Db, me: any, id: string, qi: number, choice: number) {
-  const { m, players } = await loadMatch(db, id);
+async function answer(db: Db, c: Ctx, qi: number, choice: number) {
+  const { m, players, answers } = c, id = m.id;
   if (m.mode === "floor") fail(400, "mode", "Use floor_answer.");
-  const mySeat = seatOf(players, me.profileId);
-  const { data: row } = await db.from("match_answers").select("*").eq("match_id", id).eq("seat", mySeat).eq("q_index", qi).maybeSingle();
+  const mySeat = seatOf(players, c.me.profileId);
+  const row = answers.find((a: any) => a.seat === mySeat && a.q_index === qi);
   if (!row) fail(409, "order", "Ask for the question first.");
   if (row.answered_at) fail(409, "answered", "Already answered.");
-  const { round, q } = await getRound(db, m, qi);
-  const sec = secOf(m, q), now = Date.now(), ms = now - Date.parse(row.sent_at);
+  if (!c.round || !c.q) fail(400, "round", "No such question.");
+  const sec = secOf(m, c.q), now = Date.now(), sent = Date.parse(row.sent_at), ms = Math.max(0, now - sent);
   const late = ms > sec * 1000 + GRACE_MS;
-  const c = late || !(choice >= 0 && choice <= 3) ? -1 : choice;
-  const right = rightPos(round.option_order), correct = c === right;
+  const ch = late || !(choice >= 0 && choice <= 3) ? -1 : choice;
+  const right = rightPos(c.round.option_order), correct = ch === right;
   const tSec = Math.min(ms, sec * 1000) / 1000;
   const points = correct ? qPts({ rules: m.rules }, tSec, sec) * (isLast(m, qi) ? 2 : 1) : 0;
-  const { data: upd } = await db.from("match_answers")
-    .update({ answered_at: new Date(Math.min(now, Date.parse(row.sent_at) + sec * 1000)).toISOString(), choice: c, correct, ms: c === -1 ? null : Math.min(ms, sec * 1000), points })
-    .eq("match_id", id).eq("seat", mySeat).eq("q_index", qi).is("answered_at", null).select("seat");
+  const set = { answered_at: new Date(Math.max(sent, Math.min(now, sent + sec * 1000))).toISOString(), choice: ch, correct, ms: ch === -1 ? null : Math.min(ms, sec * 1000), points };
+  const people = players.some((p: any) => p.seat !== mySeat && p.profile_id && !p.is_bot);
+  const [{ data: upd }] = await Promise.all([
+    db.from("match_answers").update(set).eq("match_id", id).eq("seat", mySeat).eq("q_index", qi).is("answered_at", null).select("seat"),
+    people ? broadcast(db, "match:" + id, "answered", { seat: mySeat, q_index: qi }) : null,
+  ]);
   if (!upd?.length) fail(409, "answered", "Already answered.");
-  await broadcast(db, "match:" + id, "answered", { seat: mySeat, q_index: qi });
-  const out = await reveal(db, me, id, qi);
-  return { ...out, mine: { choice: c, correct, points, ms: c === -1 ? null : Math.min(ms, sec * 1000) }, right: right };
+  Object.assign(row, set);
+  const out = await reveal(db, c, qi);
+  return { ...out, mine: { choice: ch, correct, points, ms: set.ms }, right };
 }
 
 // Everything known about question qi for this player: who has answered (landed), what, scores.
-async function reveal(db: Db, me: any, id: string, qi: number) {
-  const { m, players } = await loadMatch(db, id);
-  const mySeat = seatOf(players, me.profileId);
-  const { data: mine } = await db.from("match_answers").select("answered_at").eq("match_id", id).eq("seat", mySeat).eq("q_index", qi).maybeSingle();
-  if (!mine?.answered_at && m.mode !== "floor") {
-    // you may only see the others after your own answer (or your time out)
-    const { q } = await getRound(db, m, qi);
-    await landTimeouts(db, m, qi, q);
-    const { data: again } = await db.from("match_answers").select("answered_at").eq("match_id", id).eq("seat", mySeat).eq("q_index", qi).maybeSingle();
-    if (!again?.answered_at) fail(409, "early", "Answer first.");
-  }
-  const { round, q } = await getRound(db, m, qi);
-  await landTimeouts(db, m, qi, q);
-  const sec = secOf(m, q), now = Date.now();
-  const { data: rows } = await db.from("match_answers").select("*").eq("match_id", id).eq("q_index", qi);
+async function reveal(db: Db, c: Ctx, qi: number) {
+  const { m, players, answers } = c, id = m.id;
+  const mySeat = seatOf(players, c.me.profileId);
+  if (!c.round || !c.q) fail(400, "round", "No such question.");
+  const round = c.round, q = c.q, sec = secOf(m, q), now = Date.now();
+  const rows = answers.filter((a: any) => a.q_index === qi);
+  // seats that never answered (closed the app, lost signal) are timed out
+  const lost = rows.filter((r: any) => !r.answered_at && now > Date.parse(r.sent_at) + sec * 1000 + GRACE_MS);
+  await Promise.all(lost.map((r: any) => {
+    const set = { answered_at: new Date(Date.parse(r.sent_at) + sec * 1000).toISOString(), choice: -1, correct: false, points: 0 };
+    Object.assign(r, set);
+    return db.from("match_answers").update(set).eq("match_id", id).eq("seat", r.seat).eq("q_index", qi).is("answered_at", null);
+  }));
   const bySeat: Record<number, any> = {};
-  for (const r of rows || []) bySeat[r.seat] = r;
+  for (const r of rows) bySeat[r.seat] = r;
+  // you may only see the others after your own answer (or your time out)
+  if (!bySeat[mySeat]?.answered_at && m.mode !== "floor") fail(409, "early", "Answer first.");
   const async = m.mode === "challenge";   // the other side plays at another time: never wait for them
   // a live human who has not even opened the question in time counts as a time out
-  const firstSent = Math.min(...(rows || []).map((r: any) => Date.parse(r.sent_at)));
+  const firstSent = Math.min(...rows.map((r: any) => Date.parse(r.sent_at)));
   for (const p of players) {
     if (bySeat[p.seat] || async || !p.profile_id || p.is_bot || p.left_early) continue;
     if (now > firstSent + sec * 1000 + GRACE_MS + 3000) {
       const r = { match_id: id, seat: p.seat, q_index: qi, question_id: q.id, sent_at: new Date(firstSent).toISOString(), answered_at: new Date(firstSent + sec * 1000).toISOString(), choice: -1, correct: false, points: 0 };
       await db.from("match_answers").upsert(r, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true });
-      bySeat[p.seat] = r;
+      bySeat[p.seat] = r; answers.push(r);
     }
   }
   const others = players.filter((p: any) => p.seat !== mySeat && p.profile_id).map((p: any) => {
@@ -147,26 +186,36 @@ async function reveal(db: Db, me: any, id: string, qi: number) {
     }
     if (async && !r) return { seat: p.seat, landed: false, later: true };
     const landsAt = r?.answered_at ? Date.parse(r.answered_at) : r ? Date.parse(r.sent_at) + sec * 1000 : null;
-    return { seat: p.seat, landed: false, wait_ms: landsAt ? Math.max(0, landsAt - now) : 1000 };
+    const wait = { seat: p.seat, landed: false, wait_ms: landsAt ? Math.max(0, landsAt - now) : 1000 };
+    // a computer seat's answer is already decided: the player has answered, so it can travel now and the
+    // client shows it when it lands, without asking again
+    return p.is_bot && r?.answered_at ? { ...wait, soon: { choice: r.choice, correct: r.correct, points: r.points, ms: r.ms } } : wait;
   });
-  const totals = await seatTotals(db, m, qi);
   const everyone = others.every((o: any) => o.landed || o.later);
+  const soon = !everyone && others.every((o: any) => o.landed || o.later || o.soon);
   let result: any = null;
   if (everyone && qi === m.question_ids.length - 1) {
-    const done = async ? await finishMatch(db, me.cfg, id, { asyncSeat: mySeat }) : await finishMatch(db, me.cfg, id);
+    const done = async ? await finishMatch(db, c.me.cfg, id, { asyncSeat: mySeat }) : await finishMatch(db, c.me.cfg, id);
     const meRow = done.players.find((p: any) => p.seat === mySeat);
-    result = { result: meRow?.result ?? null, pending: async && !meRow?.result, rewards: meRow?.rewards ?? null, seats: await publicSeats(db, done.players), totals: await seatTotals(db, done.m) };
+    const [seats, totals] = await Promise.all([publicSeats(db, done.players), seatTotals(db, done.m)]);
+    result = { result: meRow?.result ?? null, pending: async && !meRow?.result, rewards: meRow?.rewards ?? null, seats, totals };
   }
-  return { q_index: qi, right: rightPos(round.option_order), others, totals, everyone_in: everyone, finished: result, server_now: now };
+  return {
+    q_index: qi, right: rightPos(round.option_order), others, totals: totalsOf(m, answers, qi),
+    totals_soon: soon ? totalsOf(m, answers, qi, true) : null, everyone_in: everyone, finished: result, server_now: now,
+  };
 }
 
 // ------------------------------------------------------------------ floor duel
-async function floorNext(db: Db, me: any, id: string) {
-  let { m, players } = await loadMatch(db, id);
+async function floorNext(db: Db, c: Ctx, startIn = 0) {
+  const { m, players } = c, id = m.id;
   if (m.mode !== "floor") fail(400, "mode", "Not a floor duel.");
-  const mySeat = seatOf(players, me.profileId);
+  const mySeat = seatOf(players, c.me.profileId);
   const F = m.floor, now = Date.now();
+  // the first question of the duel may be asked for during the VS countdown: its clock starts when that ends
+  const lead = F.qi === 0 ? Math.max(0, Math.min(7000, startIn || 0)) : 0;
   const events: any[] = [];
+  let save: Promise<any> | null = null;
   if (!F.over && F.turn !== mySeat) {
     const opp = players.find((p: any) => p.seat === F.turn);
     if (opp?.is_bot) {
@@ -174,73 +223,83 @@ async function floorNext(db: Db, me: any, id: string) {
       const { data: lv } = await db.from("questions").select("id, level").in("id", ids);
       const levelOf: Record<string, number> = {};
       for (const r of lv || []) levelOf[r.id] = r.level;
-      const turn = floorBotTurn(m, opp, ids.map((x) => levelOf[x] || 2), F.qi, Math.max(now, F.turnAt), F.clocks[F.turn]);
-      for (const ev of turn.events) {
-        const r = await getRound(db, m, ev.qi);
+      const turn = floorBotTurn(m, opp, ids.map((x) => levelOf[x] || 2), F.qi, Math.max(now + lead, F.turnAt), F.clocks[F.turn]);
+      const rounds = await Promise.all(turn.events.map((ev: any) => getRound(db, m, ev.qi)));
+      const put: any[] = [];
+      turn.events.forEach((ev: any, k: number) => {
+        const r = rounds[k];
         const right = rightPos(r.round.option_order), wrongs = [0, 1, 2, 3].filter((x) => x !== right);
         const choice = ev.ms == null ? -1 : ev.ok ? right : wrongs[Math.floor(Math.random() * 3)];
-        await db.from("match_answers").upsert({
+        put.push({
           match_id: id, seat: opp.seat, q_index: ev.qi, question_id: r.q.id,
           sent_at: new Date(ev.at - (ev.ms || 0)).toISOString(), answered_at: new Date(ev.at).toISOString(),
           choice, correct: ev.ok && ev.ms != null, ms: ev.ms, points: ev.ok && ev.ms != null ? 1 : 0,
-        }, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true });
+        });
         events.push({ q_index: ev.qi, question: questionView(r.q, r.round.option_order), right, choice, ok: ev.ok && ev.ms != null, at: ev.at });
-      }
+      });
       F.clocks[F.turn] = turn.clock;
       F.qi = turn.qi;
       F.turnAt = turn.at;
       if (turn.clock <= 0) { F.over = true; F.loser = F.turn; }
       else F.turn = mySeat;
-      await db.from("matches").update({ floor: F }).eq("id", id);
+      save = Promise.all([
+        put.length ? db.from("match_answers").upsert(put, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true }) : null,
+        db.from("matches").update({ floor: F }).eq("id", id),
+      ]);
     } else if (now - Math.max(F.turnAt, 0) > F.clocks[F.turn] + 5000) {
       // the other human stopped playing: their clock has run out
       F.clocks[F.turn] = 0; F.over = true; F.loser = F.turn;
-      await db.from("matches").update({ floor: F }).eq("id", id);
+      save = db.from("matches").update({ floor: F }).eq("id", id);
     }
   }
   if (F.over) {
-    const done = await finishMatch(db, me.cfg, id);
+    await save;
+    const done = await finishMatch(db, c.me.cfg, id);
     return { events, floor: F, finished: myResult(done, mySeat), server_now: now };
   }
-  if (F.turn !== mySeat) return { events, floor: F, wait: true, server_now: now };
+  if (F.turn !== mySeat) { await save; return { events, floor: F, wait: true, server_now: now }; }
   // your turn: the question at F.qi; your clock starts at turnAt
-  const { round, q } = await getRound(db, m, F.qi);
-  const { data: have } = await db.from("match_answers").select("*").eq("match_id", id).eq("seat", mySeat).eq("q_index", F.qi).maybeSingle();
-  if (!have) {
+  const [{ round, q }] = await Promise.all([getRound(db, m, F.qi), save]);
+  if (!c.answers.some((a: any) => a.seat === mySeat && a.q_index === F.qi)) {
     // First time this question reaches the player: their clock starts no earlier than now. The lobby and the
     // VS countdown take longer than the 3 s head start, which used to cost the first player several seconds.
-    const t0 = Date.now();
-    if (t0 > F.turnAt) { F.turnAt = t0; await db.from("matches").update({ floor: F }).eq("id", id); }
-    await db.from("match_answers").insert({ match_id: id, seat: mySeat, q_index: F.qi, question_id: q.id, sent_at: new Date(Math.max(now, F.turnAt)).toISOString() });
+    const t0 = Date.now() + lead, moved = t0 > F.turnAt;
+    if (moved) F.turnAt = t0;
+    await Promise.all([
+      moved ? db.from("matches").update({ floor: F }).eq("id", id) : null,
+      db.from("match_answers").insert({ match_id: id, seat: mySeat, q_index: F.qi, question_id: q.id, sent_at: new Date(Math.max(now, F.turnAt)).toISOString() }),
+    ]);
   }
-  ({ m, players } = await loadMatch(db, id));
-  return { events, floor: m.floor, q_index: F.qi, question: questionView(q, round.option_order), turn_at: F.turnAt, my_clock: F.clocks[mySeat], server_now: Date.now() };
+  return { events, floor: F, q_index: F.qi, question: questionView(q, round.option_order), turn_at: F.turnAt, my_clock: F.clocks[mySeat], server_now: Date.now() };
 }
 
-async function floorAnswer(db: Db, me: any, id: string, qi: number, choice: number) {
-  const { m, players } = await loadMatch(db, id);
+async function floorAnswer(db: Db, c: Ctx, qi: number, choice: number) {
+  const { m, players } = c, id = m.id;
   if (m.mode !== "floor") fail(400, "mode", "Not a floor duel.");
-  const mySeat = seatOf(players, me.profileId);
+  const mySeat = seatOf(players, c.me.profileId);
   const F = m.floor, now = Date.now();
   if (F.over) fail(409, "over", "The duel is over.");
   if (F.turn !== mySeat || F.qi !== qi) fail(409, "turn", "Not your question.");
-  const { round } = await getRound(db, m, qi);
+  if (!c.round) fail(400, "round", "No such question.");
   const start = Math.max(F.turnAt, 0);
   const elapsed = Math.max(0, now - start - FLOOR_GRACE_MS);
   const pass = !(choice >= 0 && choice <= 3);
-  const right = rightPos(round.option_order), ok = !pass && choice === right;
+  const right = rightPos(c.round.option_order), ok = !pass && choice === right;
+  const opp = players.find((p: any) => p.seat !== mySeat);
   F.clocks[mySeat] = Math.max(0, F.clocks[mySeat] - elapsed);
   if (F.clocks[mySeat] > 0) {
-    if (ok) { F.turn = players.find((p: any) => p.seat !== mySeat).seat; F.turnAt = now + 650; F.qi = qi + 1; }
+    if (ok) { F.turn = opp.seat; F.turnAt = now + 650; F.qi = qi + 1; }
     else { F.clocks[mySeat] = Math.max(0, F.clocks[mySeat] - m.rules.floorPenalty * 1000); F.qi = qi + 1; F.turnAt = now + (pass ? 0 : 900); }
   }
   if (F.clocks[mySeat] <= 0) { F.over = true; F.loser = mySeat; }
-  await db.from("match_answers").update({ answered_at: new Date(now).toISOString(), choice: pass ? -1 : choice, correct: ok, ms: elapsed, points: ok ? 1 : 0 })
-    .eq("match_id", id).eq("seat", mySeat).eq("q_index", qi).is("answered_at", null);
-  await db.from("matches").update({ floor: F }).eq("id", id);
-  await broadcast(db, "match:" + id, "floor", { floor: F, seat: mySeat, q_index: qi, choice: pass ? -1 : choice, ok, right });
+  await Promise.all([
+    db.from("match_answers").update({ answered_at: new Date(now).toISOString(), choice: pass ? -1 : choice, correct: ok, ms: elapsed, points: ok ? 1 : 0 })
+      .eq("match_id", id).eq("seat", mySeat).eq("q_index", qi).is("answered_at", null),
+    db.from("matches").update({ floor: F }).eq("id", id),
+    opp?.profile_id && !opp.is_bot ? broadcast(db, "match:" + id, "floor", { floor: F, seat: mySeat, q_index: qi, choice: pass ? -1 : choice, ok, right }) : null,
+  ]);
   let finished = null;
-  if (F.over) finished = myResult(await finishMatch(db, me.cfg, id), mySeat);
+  if (F.over) finished = myResult(await finishMatch(db, c.me.cfg, id), mySeat);
   return { ok, right, pass, floor: F, finished, server_now: Date.now() };
 }
 
@@ -250,17 +309,17 @@ function myResult(done: any, seat: number) {
 }
 
 // ------------------------------------------------------------------ leaving
-async function forfeit(db: Db, me: any, id: string) {
-  const { m, players } = await loadMatch(db, id);
-  const mySeat = seatOf(players, me.profileId);
+async function forfeit(db: Db, c: Ctx) {
+  const { m, players } = c, id = m.id;
+  const mySeat = seatOf(players, c.me.profileId);
   if (m.status === "done") return { ok: true };
   await db.from("match_players").update({ left_early: true }).eq("match_id", id).eq("seat", mySeat);
   if (m.mode === "challenge") {
     // the rest of your questions count as time outs; the challenge stays open for the other side
-    const done = await finishMatch(db, me.cfg, id, { asyncSeat: mySeat, quitSeat: mySeat });
+    const done = await finishMatch(db, c.me.cfg, id, { asyncSeat: mySeat, quitSeat: mySeat });
     return { ok: true, finished: myResult(done, mySeat) };
   }
-  const done = await finishMatch(db, me.cfg, id, { quitSeat: mySeat });
+  const done = await finishMatch(db, c.me.cfg, id, { quitSeat: mySeat });
   await broadcast(db, "match:" + id, "left", { seat: mySeat });
   return { ok: true, finished: myResult(done, mySeat) };
 }

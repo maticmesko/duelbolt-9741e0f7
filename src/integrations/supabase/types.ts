@@ -1130,6 +1130,10 @@ export type Database = {
       }
       league_of: { Args: { _lp: number }; Returns: string }
       level_for_xp: { Args: { _xp: number }; Returns: number }
+      match_ctx: {
+        Args: { _match: string; _qi?: number; _uid: string }
+        Returns: Json
+      }
       my_matches: {
         Args: { _limit?: number }
         Returns: {

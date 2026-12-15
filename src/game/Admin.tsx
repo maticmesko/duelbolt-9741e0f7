@@ -1546,7 +1546,7 @@ class Component extends React.Component {
     else list = list.map(function (x) { return x.id === rec.id ? rec : x; });
     this.setDraft('topics.custom', list); this.setState({ tf: null, qt: rec.id }); this.toast('“' + rec.name + '” saved to the draft. It goes live once it has ' + this.state.draft.rules.rounds + ' questions (one full duel).');
   }
-  delTopic(c) { var list = clone(this.state.draft.topics.custom || []).filter(function (x) { return x.id !== c.id; }); this.setDraft('topics.custom', list); var add = clone(this.state.draft.questions.add); delete add[c.id]; this.setDraft('questions.add', add); if (this.state.qt === c.id) this.setState({ qt: 'movies' }); this.toast('“' + c.name + '” removed from the draft.'); }
+  delTopic(c) { var dd = clone(this.state.draft); dd.topics.custom = (dd.topics.custom || []).filter(function (x) { return x.id !== c.id; }); delete dd.questions.add[c.id]; this.setState({ draft: dd }); /* one update: two setDraft calls in a row overwrite each other */ if (this.state.qt === c.id) this.setState({ qt: 'movies' }); this.toast('“' + c.name + '” removed from the draft.'); }
   onCover(e) { var self = this, f = e.target.files && e.target.files[0]; readImage(f, 512, 512, true, function (url, err) { if (err) { self.toast(err); return; } self.tfSet('cover', url); }); }
   /* questions */
   qList(tid) {

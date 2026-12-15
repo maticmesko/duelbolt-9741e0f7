@@ -8,8 +8,29 @@ type Dict = Record<string, unknown>;
 const CACHE_KEY = "db-state";
 const GENERIC = "Something went wrong. Try again.";
 
-function netError(code: string, message: string | undefined, status: number): NetError {
-  return { code: code || "server", message: message || GENERIC, status };
+// The player only ever reads the game's own short messages: backend error text is never shown.
+const SAY: Dict = {
+  network: "No connection. Try again.",
+  auth: "Could not sign you in. Try again.",
+  email_exists: "That email is already used by another account.",
+  email_address_invalid: "Enter a valid email address.",
+  email_address_not_authorized: "That email cannot be used. Try another one.",
+  validation_failed: "Enter a valid email address.",
+  over_email_send_rate_limit: "Too many emails sent. Try again later.",
+  over_request_rate_limit: "Too many tries. Wait a moment.",
+};
+export function sayError(code: string, status: number): string {
+  const m = SAY[code];
+  if (typeof m === "string") return m;
+  if (status === 0) return SAY["network"] as string;
+  if (status === 401) return SAY["auth"] as string;
+  if (status === 429) return SAY["over_request_rate_limit"] as string;
+  return GENERIC;
+}
+// `own` is a message written for players by the game's own functions ({error, message}); anything else is mapped.
+function netError(code: string, own: string | undefined, status: number): NetError {
+  const c = code || "server";
+  return { code: c, message: own || sayError(c, status), status };
 }
 
 /* ---------- local cache of the last my_state (Home paints from it, then refreshes) ---------- */
@@ -24,28 +45,48 @@ export function cacheClear() {
 }
 
 /* ---------- session ---------- */
-// One sign-in at a time: two callers at start-up must not create two anonymous accounts.
-let signingIn: Promise<void> | null = null;
-async function ensureSession() {
-  const { data } = await supabase.auth.getSession();
-  if (data.session) return;
-  if (!signingIn) {
-    signingIn = supabase.auth.signInAnonymously().then((r) => {
-      if (r.error || !r.data.session) throw netError("auth", r.error?.message, r.error?.status || 401);
-    }).finally(() => { signingIn = null; });
-  }
-  await signingIn;
+// One promise for getSession -> signInAnonymously -> ensure_profile, shared by every caller (and kept on
+// globalThis so a second copy of this module in dev shares it too). A double mount or two quick calls
+// can never create two guest users; a browser lock does the same across two tabs opened together.
+const SLOT = "__duelboltSession";
+const slot = globalThis as unknown as Record<string, Promise<void> | null | undefined>;
+function locked(job: () => Promise<void>): Promise<void> {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  return locks ? (locks.request("duelbolt-session", job) as Promise<void>) : job();
 }
-
+function flight(job: () => Promise<void>): Promise<void> {
+  const p: Promise<void> = locked(job).catch((e: unknown) => { if (slot[SLOT] === p) slot[SLOT] = null; throw e; });
+  slot[SLOT] = p;
+  return p;
+}
+function ensureSession(): Promise<void> {
+  return slot[SLOT] || flight(openSession);
+}
+async function openSession() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) {
+    const r = await supabase.auth.signInAnonymously();
+    if (r.error || !r.data.session) throw netError("auth", undefined, r.error?.status || 401);
+  }
+  const e = await rpcOnce("ensure_profile");
+  if (e.error?.status === 401) return renewSession();
+  if (e.error) throw e.error;
+}
 // After a 401: try a token refresh, otherwise start a new anonymous session.
-async function reSignIn() {
+async function renewSession() {
   const r = await supabase.auth.refreshSession();
-  if (!r.error && r.data.session) return;
-  await supabase.auth.signOut({ scope: "local" });
-  const a = await supabase.auth.signInAnonymously();
-  if (a.error) throw netError("auth", a.error.message, a.error.status || 401);
+  if (r.error || !r.data.session) {
+    await supabase.auth.signOut({ scope: "local" });
+    const a = await supabase.auth.signInAnonymously();
+    if (a.error || !a.data.session) throw netError("auth", undefined, a.error?.status || 401);
+  }
   const e = await rpcOnce("ensure_profile");
   if (e.error) throw e.error;
+}
+// Several calls can get a 401 at once: only the first one starts the renewal, the others wait for it.
+function reSignIn(stale: Promise<void>): Promise<void> {
+  const now = slot[SLOT];
+  return now && now !== stale ? now : flight(renewSession);
 }
 
 /* ---------- database functions ---------- */
@@ -54,12 +95,12 @@ async function rpcOnce(name: string, args?: Dict): Promise<{ data: unknown; erro
   const r = await (supabase.rpc as any)(name, args);
   if (!r.error) return { data: r.data, error: null };
   const unauth = r.status === 401 || r.error.code === "PGRST301" || r.error.code === "PGRST303";
-  return { data: null, error: netError(unauth ? "auth" : r.error.code || "server", unauth ? "Sign in first." : undefined, unauth ? 401 : r.status || 500) };
+  return { data: null, error: netError(unauth ? "auth" : r.error.code || "server", undefined, unauth ? 401 : r.status || 500) };
 }
 async function rpc<T>(name: string, args?: Dict): Promise<T> {
-  await ensureSession();
+  const s = ensureSession(); await s;
   let r = await rpcOnce(name, args);
-  if (r.error?.status === 401) { await reSignIn(); r = await rpcOnce(name, args); }
+  if (r.error?.status === 401) { await reSignIn(s); r = await rpcOnce(name, args); }
   if (r.error) throw r.error;
   return r.data as T;
 }
@@ -72,15 +113,16 @@ async function fnOnce(name: string, body: Dict): Promise<{ data: unknown; error:
   if (res instanceof Response) {
     let j: Dict = {};
     try { j = await res.clone().json(); } catch { /* not JSON */ }
-    const code = String(j["error"] || j["code"] || (res.status === 401 ? "auth" : "server"));
-    return { data: null, error: netError(code, typeof j["message"] === "string" ? (j["message"] as string) : undefined, res.status) };
+    const ours = typeof j["error"] === "string";
+    const code = ours ? (j["error"] as string) : res.status === 401 ? "auth" : "server";
+    return { data: null, error: netError(code, ours && typeof j["message"] === "string" ? (j["message"] as string) : undefined, res.status) };
   }
-  return { data: null, error: netError("network", "No connection. Try again.", 0) };
+  return { data: null, error: netError("network", undefined, 0) };
 }
 async function fn<T>(name: string, body: Dict = {}): Promise<T> {
-  await ensureSession();
+  const s = ensureSession(); await s;
   let r = await fnOnce(name, body);
-  if (r.error?.status === 401) { await reSignIn(); r = await fnOnce(name, body); }
+  if (r.error?.status === 401) { await reSignIn(s); r = await fnOnce(name, body); }
   if (r.error) throw r.error;
   return r.data as T;
 }
@@ -95,15 +137,17 @@ export function boot(): Promise<Boot> {
 }
 async function bootOnce(): Promise<Boot> {
   await ensureSession();
-  await rpc("ensure_profile");
   const [state, cfgRow] = await Promise.all([
     rpc<Dict>("my_state"),
     supabase.from("app_config").select("cfg").eq("id", 1).maybeSingle(),
   ]);
   if (!state) throw netError("profile", undefined, 409);
-  cacheSet(state);
-  const prefs = ((state["private"] as Dict | undefined)?.["prefs"] as Dict | undefined) || {};
+  const priv = state["private"] as Dict | undefined;
+  const prefs = (priv?.["prefs"] as Dict | undefined) || {};
   knownPrefs = { ...prefs };
+  // Settings changed here and not saved yet win over what the server still has.
+  if (priv) priv["prefs"] = { ...prefs, ...sendingPrefs, ...pendingPrefs };
+  cacheSet(state);
   return { state, cfg: ((cfgRow.data?.cfg as Dict | null) || {}) as Dict, account: await account() };
 }
 
@@ -137,6 +181,7 @@ export function saveProfile(username: string, look: Dict, country: string) {
 /* ---------- settings: debounced, only the keys that changed ---------- */
 let knownPrefs: Dict = {};
 let pendingPrefs: Dict = {};
+let sendingPrefs: Dict = {};
 let prefsTimer: ReturnType<typeof setTimeout> | undefined;
 export function savePrefs(patch: Dict, onError?: (e: NetError) => void) {
   for (const k of Object.keys(patch)) {
@@ -146,16 +191,24 @@ export function savePrefs(patch: Dict, onError?: (e: NetError) => void) {
   clearTimeout(prefsTimer);
   if (!Object.keys(pendingPrefs).length) return;
   prefsTimer = setTimeout(() => {
-    const send = pendingPrefs; pendingPrefs = {};
+    const send = pendingPrefs; pendingPrefs = {}; sendingPrefs = send;
     rpc<void>("save_prefs", { _prefs: send }).then(
-      () => { knownPrefs = { ...knownPrefs, ...send }; },
-      (e: NetError) => { pendingPrefs = { ...send, ...pendingPrefs }; if (onError) onError(e); },
+      () => { knownPrefs = { ...knownPrefs, ...send }; if (sendingPrefs === send) sendingPrefs = {}; },
+      (e: NetError) => { pendingPrefs = { ...send, ...pendingPrefs }; if (sendingPrefs === send) sendingPrefs = {}; if (onError) onError(e); },
     );
   }, 600);
 }
 
-/* ---------- keep your progress: link Google or email to the anonymous account ---------- */
-export type Account = { anon: boolean; email: string; pendingEmail: string; google: boolean };
+// Server prefs for the game to apply at boot: a setting the player changed while the boot was still
+// running (`now` differs from `before`, the values when the boot started) wins over the server value.
+export function mergePrefs(server: Dict, before: Dict, now: Dict): Dict {
+  const out: Dict = { ...server };
+  for (const k of Object.keys(now)) if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) out[k] = now[k];
+  return out;
+}
+
+/* ---------- keep your progress: link an email to the anonymous account (Google linking is off on the backend for now) ---------- */
+export type Account = { anon: boolean; email: string; pendingEmail: string };
 export async function account(): Promise<Account> {
   const { data } = await supabase.auth.getSession();
   const u = data.session?.user;
@@ -163,25 +216,20 @@ export async function account(): Promise<Account> {
     anon: !!u?.is_anonymous,
     email: u?.email || "",
     pendingEmail: u?.new_email || "",
-    google: !!u?.identities?.some((i) => i.provider === "google"),
   };
-}
-export async function linkGoogle() {
-  await ensureSession();
-  const r = await supabase.auth.linkIdentity({ provider: "google", options: { redirectTo: window.location.origin } });
-  if (r.error) throw netError(r.error.code || "auth", r.error.message, r.error.status || 400);
 }
 export async function linkEmail(email: string) {
   await ensureSession();
   const r = await supabase.auth.updateUser({ email }, { emailRedirectTo: window.location.origin });
-  if (r.error) throw netError(r.error.code || "auth", r.error.message, r.error.status || 400);
+  if (r.error) throw netError(r.error.code || "server", undefined, r.error.status || 400);
   return account();
 }
 
 /* ---------- delete account ---------- */
 export async function deleteAccount() {
   await fn("delete-account", {});
-  clearTimeout(prefsTimer); pendingPrefs = {}; knownPrefs = {};
+  clearTimeout(prefsTimer); pendingPrefs = {}; sendingPrefs = {}; knownPrefs = {};
   await supabase.auth.signOut({ scope: "local" });
+  slot[SLOT] = null; booting = null; // a boot still in flight belongs to the deleted player
   cacheClear();
 }

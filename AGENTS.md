@@ -35,3 +35,6 @@ use the editor.
 - Admin keeps the prototype's draft → Publish model; `netPublish` turns the draft diff into table writes (`questions`, `topics`, `bot_profiles`, `beta_codes`, `app_config`) and audit rows. `?preview=` states stay on the sample data and never touch the backend.
 - `src/game/views.tsx` carries hand-added pieces that are not in the prototype markup (`BetaView`, `KeepView`, the "Keep your progress" settings rows; admin: `NoAccessView`, the computer-player list, the Closed beta section, the `V.sim` guards around "Simulated" labels); re-apply them if the file is regenerated.
 - localStorage (`bb-profile`, `bb-settings`) stays the instant-paint cache; the server wins on boot for the fields already moved to it (see roadmap for which step moved what).
+- `net.ts` opens the player session through one shared promise (getSession → anonymous sign-in → `ensure_profile`); never call `signInAnonymously` anywhere else. Why: two callers at start-up created guest users in pairs.
+- `net.ts` maps every backend error to the game's own short messages (`sayError`); never pass backend error text to a toast or sheet.
+- Prototype updates come as a patch against the original port blobs: three-way merge (`diff3 -m`; `git apply` is not available here), keep the backend wiring and the hand-added views.

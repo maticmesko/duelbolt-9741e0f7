@@ -3,6 +3,7 @@
 // Admin: ported 1:1 from the DUELBOLT prototype (admin.js). Same rules and numbers; do not "clean up".
 import * as React from "react";
 import { AdminView } from "./views";
+import * as anet from "./adminNet";
 
 /* ---------- topics & question bank (sample set for the prototype) ---------- */
 // q: [question, correct, wrong1, wrong2, wrong3, difficulty 1-3]
@@ -1005,7 +1006,8 @@ var CFG_DEFAULTS = {
   bots: { skillAdj: 0, chat: true, off: {} },
   topics: { off: {}, sponsor: {}, ofDay: '', custom: [] },
   questions: { off: {}, edit: {}, add: {} },
-  announce: { on: false, text: '', kind: 'info' }
+  announce: { on: false, text: '', kind: 'info' },
+  beta: { inviteOnly: true }
 };
 var IMG_BLOB = {}; // canvas only
 var IMG_BLOB_CANVAS = { 'cover_sample.png': '/_blob/3a83a0955ceb81fd6a8f949213f7b6c0', flag_be: '/_blob/4b64ae0b8775c93ffa9dd2f3d0716369', flag_br: '/_blob/e09400cfa969a2a1f83998f2303520b1', flag_de: '/_blob/9696357a0600da616fe495562da4c5ab', flag_fi: '/_blob/c5de1df8b1bd01f1af5985fe695a1b1c', flag_gr: '/_blob/888efc8101043504981f76a95dd1335a', flag_ie: '/_blob/5fb8008ce0ee56dcdb56f968ca2c4dfb', flag_it: '/_blob/ee155ff37ca1ab3c8c8c02e6c596a9e1', flag_jp: '/_blob/3ef65b1ad7d170d44093448a44561da6', flag_ng: '/_blob/3d26fec36535e760ba142faa8097418d', flag_nl: '/_blob/b7f8e3c44049d645dc8fa739c393d7a0', flag_no: '/_blob/c893c822cf0320b52844596f15da5232', flag_pl: '/_blob/3981fcd05f61aacbc66392dd60d2e317', flag_se: '/_blob/e15626504b45d6a5521436c2dc8988e4', flag_ua: '/_blob/76b24279f96219201c275e2c1d846f01' };
@@ -1087,6 +1089,7 @@ var IC = {
   leagues: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4',
   ads: 'M4 6h16v12H4zM10 9.5v5l4-2.5z',
   bots: 'M7 7h10v10H7zM10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5',
+  beta: 'M8 15a4 4 0 1 1 3.9-5H21v3h-2.5v2.5h-3V13h-3.6A4 4 0 0 1 8 15z',
   audit: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   out: 'M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9.5 16.5 5 12l4.5-4.5M5 12h10.5',
   search: 'M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5',
@@ -1094,7 +1097,7 @@ var IC = {
 };
 var NAV = [
   ['dash', 'Dashboard', 'all'], ['questions', 'Questions', 'all'], ['reports', 'Reports', 'all'], ['topics', 'Topics', 'admin'], ['players', 'Players', 'all'], ['announce', 'Announcements', 'all'],
-  ['rules', 'Rules & timers', 'admin'], ['econ', 'Economy', 'admin'], ['shop', 'Shop', 'admin'], ['events', 'Events', 'admin'], ['quests', 'Quests', 'admin'], ['leagues', 'Leagues', 'admin'], ['ads', 'Ads', 'admin'], ['bots', 'Computer players', 'admin'], ['audit', 'Audit log', 'all']
+  ['rules', 'Rules & timers', 'admin'], ['econ', 'Economy', 'admin'], ['shop', 'Shop', 'admin'], ['events', 'Events', 'admin'], ['quests', 'Quests', 'admin'], ['leagues', 'Leagues', 'admin'], ['ads', 'Ads', 'admin'], ['bots', 'Computer players', 'admin'], ['beta', 'Closed beta', 'admin'], ['audit', 'Audit log', 'all']
 ];
 var SEC_TITLES = {
   dash: ['Dashboard', 'How DUELBOLT is doing today.'], questions: ['Questions', 'The question bank: edit, add, switch off. Accuracy shows what’s too easy or wrong.'], reports: ['Reports', 'Questions players flagged from the result screen.'],
@@ -1102,6 +1105,7 @@ var SEC_TITLES = {
   announce: ['Announcements', 'A message on the Home screen for every player.'], rules: ['Rules & timers', 'Questions per duel, seconds, points and the Floor duel clock.'], econ: ['Economy', 'XP and coins for answers, wins, quests.'],
   shop: ['Shop', 'Prices and which items are on sale.'], quests: ['Quests', 'Which daily quests can appear and what they pay.'], events: ['Events', 'Speed Weekend, Saturday Quiz Cup and holiday tables.'],
   leagues: ['Leagues', 'League thresholds and league points per duel.'], ads: ['Ads', 'Your own sold campaigns first, then Google, then a house promo.'], bots: ['Computer players', 'How sharp the computer opponents are and who plays.'],
+  beta: ['Closed beta', 'Who gets in while the game is invite-only.'],
   audit: ['Audit log', 'Every published change, newest first.']
 };
 var FORMS = {
@@ -1148,15 +1152,18 @@ var FORMS = {
   bots: [
     ['bots.chat', 'Reactions from computer players', 'bool', {}], ['bots.skillAdj', 'Accuracy adjustment for all computer players', 'num', { min: -30, max: 30, unit: '% points', help: 'Negative makes them easier. Matching already picks an opponent near the player’s topic level.' }]
   ],
+  beta: [
+    ['beta.inviteOnly', 'Invite only', 'bool', { help: 'While on, new players need an invite code after the consent window.' }]
+  ],
   announce: [
     ['announce.on', 'Show the announcement', 'bool', {}],
     ['announce.kind', 'Style', 'sel', { opts: [['info', 'Info'], ['warn', 'Warning'], ['event', 'Event']] }],
     ['announce.text', 'Message', 'text', { max: 140 }]
   ]
 };
-var USERS = { admin: { email: 'admin@duelbolt.app', pass: 'admin', role: 'admin', name: 'Matic' }, mod: { email: 'mod@duelbolt.app', pass: 'mod', role: 'mod', name: 'Moderator' } };
-var REASONS = { wrong: 'The answer is wrong', unclear: 'Question is unclear', typo: 'Typo or spelling', offensive: 'Offensive', outdated: 'Out of date' };
-function accOf(id, d) { var r = rngA(hashA(id)); return Math.max(4, Math.min(98, Math.round(100 - d * 22 - r() * 25 + 10))); }
+var LIVE = false, QSTAT = {}; // LIVE: signed in on the real backend (hand-added; previews stay on the sample data)
+var REASONS = { wrong: 'The answer is wrong', unclear: 'Question is unclear', typo: 'Typo or spelling', offensive: 'Offensive', outdated: 'Out of date', photo: 'Photo problem', other: 'Other' };
+function accOf(id, d) { if (LIVE) { var qs = QSTAT[id]; return qs && qs.plays ? Math.round(100 * qs.rights / qs.plays) : null; } var r = rngA(hashA(id)); return Math.max(4, Math.min(98, Math.round(100 - d * 22 - r() * 25 + 10))); }
 
 class Component extends React.Component {
   render() { return React.createElement(AdminView, { V: this.renderVals() }); }
@@ -1165,13 +1172,11 @@ class Component extends React.Component {
     var self = this, pv = props && props.preview;
     this.preview = pv && pv !== 'live' ? pv : null;
     var store = { cfg: {}, log: [], players: {}, reports: {} };
-    if (!this.preview) { try { var raw = JSON.parse(window.localStorage.getItem('bb-admin') || 'null'); if (raw) store = Object.assign(store, raw); } catch (e) { } }
     this.store = store;
     var saved = deepMerge(CFG_DEFAULTS, store.cfg);
     var sess = null;
-    if (!this.preview) { try { sess = JSON.parse(window.localStorage.getItem('bb-admin-session') || 'null'); } catch (e) { } }
     if (this.preview && this.preview !== 'login') sess = { role: (props && props.role) || 'admin', name: (props && props.role) === 'mod' ? 'Moderator' : 'Matic' };
-    this.state = { sess: sess, sec: this.preview && this.preview !== 'login' ? this.preview : 'dash', saved: saved, draft: clone(saved), email: '', pass: '', loginErr: '', q: '', filter: 'all', sel: null, camp: null, qt: 'movies', qsel: null, qf: null, qfilter: 'all', grant: 100, toast: '', toastK: 0, v: 0 };
+    this.state = { boot: !this.preview, noAccess: false, busy: false, bcode: '', bmax: 50, sess: sess, sec: this.preview && this.preview !== 'login' ? this.preview : 'dash', saved: saved, draft: clone(saved), email: '', pass: '', loginErr: '', q: '', filter: 'all', sel: null, camp: null, qt: 'movies', qsel: null, qf: null, qfilter: 'all', grant: 100, toast: '', toastK: 0, v: 0 };
     if (this.preview === 'players') this.state.sel = 'chloe_mtp';
     if (this.preview === 'rules') { this.state.draft.rules.qSec = 8; }
     if (this.preview === 'ads') {
@@ -1188,38 +1193,219 @@ class Component extends React.Component {
     if (this.preview === 'import') { this.state.sec = 'questions'; this.state.qt = 'movies'; this.state.imp = { similar: false, text: 'question\tright\twrong 1\twrong 2\twrong 3\tlevel\nWho directed the film Jurassic Park?\tSteven Spielberg\tJames Cameron\tRidley Scott\tGeorge Lucas\t1\nWhich film won Best Picture in 1998?\tTitanic\tGladiator\tFargo\tAmistad\t2\nWho voices Woody in Toy Story?\tTom Hanks\tTim Allen\tBilly Crystal\tJohn Goodman\t1\nWhat colour is the Hulk?\tGreen\tRed\tBlue\tGreen\t1\nWhich film features the ship Nostromo?\tAlien\tAliens\tSolaris\tSunshine\t3\nWhich film features the ship Nostromo?\tAlien\tAliens\tSolaris\tSunshine\t3' }; }
     if (this.preview === 'topics') { this.state.draft.topics.sponsor = { pop: { name: 'Radio 1' }, food: { name: 'Pizzeria Foculus' } }; this.state.saved.topics.sponsor = clone(this.state.draft.topics.sponsor); }
     if (this.preview === 'announce') { this.state.draft.announce = { on: true, kind: 'event', text: 'Saturday Night Cup tonight at 20:00: 500 coins for the champion!' }; }
-    ['login', 'logout', 'onEmail', 'onPass', 'loginKey', 'togglePass', 'signAdmin', 'signMod', 'startSession', 'signAs', 'fieldVal', 'publish', 'discard', 'resetSection', 'onQ', 'closeSel', 'onGrant', 'doGrant', 'toggleBan', 'toggleMute', 'resetName', 'fillAdmin', 'fillMod', 'newCamp', 'closeCamp', 'delCamp', 'onImg', 'sampleImg', 'exportCsv', 'newQ', 'closeQ', 'saveQ', 'revertQ', 'newTopic', 'closeTopic', 'saveTopic', 'onCover', 'onQImg', 'useQImgUrl', 'markChecked', 'openImport', 'closeImport', 'impExample', 'impApply'].forEach(function (k) { self[k] = self[k].bind(self); });
+    ['login', 'logout', 'onEmail', 'onPass', 'loginKey', 'togglePass', 'fieldVal', 'publish', 'discard', 'resetSection', 'onQ', 'closeSel', 'onGrant', 'doGrant', 'toggleBan', 'toggleMute', 'resetName', 'newCamp', 'closeCamp', 'delCamp', 'onImg', 'sampleImg', 'exportCsv', 'newQ', 'closeQ', 'saveQ', 'revertQ', 'newTopic', 'closeTopic', 'saveTopic', 'onCover', 'onQImg', 'useQImgUrl', 'markChecked', 'openImport', 'closeImport', 'impExample', 'impApply', 'addBeta', 'onBcode', 'onBmax'].forEach(function (k) { self[k] = self[k].bind(self); });
   }
-  persist() { if (this.preview) return; try { window.localStorage.setItem('bb-admin', JSON.stringify(this.store)); } catch (e) { } }
+  componentDidMount() { if (!this.preview) this.netInit(); }
+  persist() { /* nothing is kept in this browser: the backend is the store */ }
   isAdmin() { return this.state.sess && this.state.sess.role === 'admin'; }
   toast(t) { var self = this, k = this.state.toastK + 1; this.setState({ toast: t, toastK: k }); setTimeout(function () { if (self.state.toastK === k) self.setState({ toast: '' }); }, 2600); }
-  logEntry(what) { this.store.log.unshift({ t: Date.now(), who: this.state.sess ? this.state.sess.name : '?', role: this.state.sess ? this.state.sess.role : '', what: what }); this.store.log = this.store.log.slice(0, 200); this.persist(); }
+  logEntry(what, action) { this.store.log.unshift({ t: Date.now(), who: this.state.sess ? this.state.sess.name : '?', role: this.state.sess ? this.state.sess.role : '', what: what }); this.store.log = this.store.log.slice(0, 200); this.persist(); if (LIVE) anet.audit(action || 'admin', { who: this.state.sess ? this.state.sess.name : '?', role: this.state.sess ? this.state.sess.role : '', what: what }).catch(function () { }); }
 
   /* auth */
-  fillAdmin() { this.setState({ email: USERS.admin.email, pass: USERS.admin.pass, loginErr: '' }); }
-  fillMod() { this.setState({ email: USERS.mod.email, pass: USERS.mod.pass, loginErr: '' }); }
   onEmail(e) { this.setState({ email: e.target.value, loginErr: '' }); }
   onPass(e) { this.setState({ pass: e.target.value, loginErr: '' }); }
   fieldVal(id, fb) { try { var el = document.getElementById(id); if (el && el.value != null && el.value !== '') return el.value; } catch (e) { } return fb; }
   loginKey(e) { if (e && (e.key === 'Enter' || e.keyCode === 13)) { if (e.preventDefault) e.preventDefault(); this.login(); } }
   togglePass() { this.setState({ showPass: !this.state.showPass }); }
-  signAdmin() { this.signAs(USERS.admin); }
-  signMod() { this.signAs(USERS.mod); }
-  signAs(u) { this.setState({ email: u.email, pass: u.pass, loginErr: '' }); this.startSession(u); }
   login(e) {
     if (e && e.preventDefault) e.preventDefault();
-    var S = this.state, em = String(this.fieldVal('adm-email', S.email) || '').trim().toLowerCase(), pw = String(this.fieldVal('adm-pass', S.pass) || '').trim(), u = null;
+    var S = this.state, self = this, em = String(this.fieldVal('adm-email', S.email) || '').trim().toLowerCase(), pw = String(this.fieldVal('adm-pass', S.pass) || '');
     if (!em || !pw) { this.setState({ loginErr: !em ? 'Enter your email.' : 'Enter your password.' }); return; }
-    Object.keys(USERS).forEach(function (k) { if (USERS[k].email === em && USERS[k].pass === pw) u = USERS[k]; });
-    if (!u) { this.setState({ email: em, loginErr: Object.keys(USERS).some(function (k) { return USERS[k].email === em; }) ? 'Wrong password for ' + em + '.' : 'No admin account with that email.' }); return; }
-    this.startSession(u);
+    if (this.preview || S.busy) return;
+    this.setState({ email: em, busy: true, loginErr: '' });
+    anet.signIn(em, pw).then(function (u) { if (u === 'noaccess') { self.setState({ busy: false, noAccess: true, pass: '' }); return; } self.netEnter(u, true); }, function (err) { self.setState({ busy: false, loginErr: (err && err.message) || 'Could not sign in. Try again.' }); });
   }
-  startSession(u) {
-    var sess = { role: u.role, name: u.name };
-    try { window.localStorage.setItem('bb-admin-session', JSON.stringify(sess)); } catch (err) { }
-    this.setState({ sess: sess, sec: 'dash', pass: '', showPass: false, loginErr: '' }, () => this.logEntry('Signed in'));
+  logout() {
+    var S = this.state, was = LIVE && S.sess ? anet.audit('auth', { who: S.sess.name, role: S.sess.role, what: 'Signed out' }) : Promise.resolve();
+    LIVE = false; this.setState({ sess: null, pass: '', noAccess: false, sel: null });
+    if (!this.preview) was.catch(function () { }).then(function () { return anet.signOut(); });
   }
-  logout() { this.logEntry('Signed out'); try { window.localStorage.removeItem('bb-admin-session'); } catch (e) { } this.setState({ sess: null, pass: '' }); }
+
+  /* backend (hand-added: the prototype kept all of this in localStorage) */
+  netErr(e) { this.setState({ busy: false }); this.toast((e && e.message) || 'Something went wrong. Try again.'); }
+  netInit() {
+    var self = this; if (this._init) return; this._init = true; // the dev preview mounts twice
+    anet.current().then(function (u) { if (u === 'none') { self.setState({ boot: false }); return; } if (u === 'noaccess') { self.setState({ boot: false, noAccess: true }); return; } self.netEnter(u, false); },
+      function (e) { self.setState({ boot: false, loginErr: (e && e.message) || '' }); });
+  }
+  netEnter(u, fresh) {
+    var self = this; this.uid = u.uid;
+    anet.loadAll(u.role === 'admin').then(function (d) {
+      var sess = { role: u.role, name: u.name };
+      self.netApply(d, sess);
+      self.setState({ boot: false, busy: false, noAccess: false, sess: sess, sec: 'dash', pass: '', showPass: false, loginErr: '' }, function () { if (fresh) self.logEntry('Signed in', 'auth'); });
+    }, function (e) { self.setState({ boot: false, busy: false, loginErr: (e && e.message) || 'Could not load the admin. Try again.' }); });
+  }
+  netLeague(lp, L) { return lp >= L.twist ? 'Genius' : lp >= L.diamond ? 'Diamond' : lp >= L.gold ? 'Gold' : lp >= L.silver ? 'Silver' : 'Bronze'; }
+  netPlayerRows(list, L) {
+    var self = this, by = this.reportsBy || {};
+    return (list || []).map(function (p) { var st = p.stats || {};
+      return { id: p.id, name: p.username || 'no name · ' + String(p.id).slice(0, 6), cc: p.country, level: p.level, league: self.netLeague(p.league_points || 0, L), coins: p.coins || 0, games: st.games || 0, wins: st.wins || 0,
+        joined: Date.parse(p.created_at), last: Date.parse(p.last_seen_at), banned: !!p.banned, muted: !!p.muted, reports: by[p.id] || 0, real: false, bot: !!p.is_bot, under15: !!p.under15 }; });
+  }
+  netApply(d, sess) {
+    var cfg = d.cfg || {}, custom = {}, off = {}, qoff = {}, M = {}, byT = {}, qTopic = {}, qText = {}, who = d.who || {}, self = this;
+    LIVE = true; QSTAT = {};
+    ((cfg.topics && cfg.topics.custom) || []).forEach(function (c) { custom[c.id] = 1; });
+    var num = function (id) { var m = /-(\d+)$/.exec(id); return m ? +m[1] : 1e9; };
+    d.questions.slice().sort(function (a, b) { return num(a.id) - num(b.id) || (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0) || (a.id < b.id ? -1 : 1); }).forEach(function (q) {
+      var a = [q.question, q.right_answer, q.wrong1, q.wrong2, q.wrong3, q.level]; if (q.photo_url) a.push({ type: q.photo_type || 'photo_text', img: q.photo_url, alt: q.photo_alt || '' }); a.id = q.id;
+      (byT[q.topic_id] = byT[q.topic_id] || []).push(a); if (!q.active) qoff[q.id] = true; qTopic[q.id] = q.topic_id; qText[q.id] = q.question || '(photo only)';
+      QSTAT[q.id] = { plays: q.plays || 0, rights: q.rights || 0 }; M[q.id] = { checked: q.checked_at ? Date.parse(q.checked_at) : 0, by: '', hist: [] };
+    });
+    this.dbTopics = {};
+    TOPICS = d.topics.map(function (t) { var o = { id: t.id, name: t.name, cat: t.category, hue: t.hue, ic: t.icon, audio: !!t.audio, q: byT[t.id] || [] }; if (custom[t.id]) o.custom = true; if (!t.active) off[t.id] = true; self.dbTopics[t.id] = 1; return o; });
+    var saved = deepMerge(CFG_DEFAULTS, cfg);
+    saved.topics.off = Object.assign({}, saved.topics.off, off);
+    saved.questions = { off: qoff, edit: {}, add: {} };
+    saved.botp = {}; this.botInfo = {};
+    (d.bots || []).forEach(function (b) { var p = who[b.profile_id] || {}; saved.botp[b.profile_id] = { active: !!b.active, skill: b.skill, speed: b.speed, activity: b.activity, fav: (b.fav_topics || []).join(', ') }; self.botInfo[b.profile_id] = { name: p.username || b.persona || 'Computer player', kind: b.kind, cc: p.country || '', level: p.level || 1 }; });
+    saved.betaCodes = {};
+    (d.beta || []).forEach(function (c) { saved.betaCodes[c.code] = { max: c.max_uses, uses: c.uses, note: c.note || '' }; });
+    this.store = { cfg: {}, players: {}, reports: {}, qmeta: M,
+      log: (d.audit || []).filter(function (l) { return l.detail && l.detail.what; }).map(function (l) { return { t: Date.parse(l.at), who: l.detail.who || 'Staff', role: l.detail.role || '', what: l.detail.what }; }) };
+    var groups = {}, list = []; this.reportsBy = {};
+    (d.reports || []).forEach(function (r) { var k = (r.question_id || 'x') + '|' + r.reason + '|' + r.status, g = groups[k]; if (r.profile_id) self.reportsBy[r.profile_id] = (self.reportsBy[r.profile_id] || 0) + 1;
+      if (!g) { g = groups[k] = { id: k, ids: [], qid: r.question_id || '', tid: qTopic[r.question_id] || '', q: qText[r.question_id] || '(question deleted)', reason: REASONS[r.reason] || r.reason, by: (who[r.profile_id] || {}).username || 'a player', t: Date.parse(r.created_at), real: false, status: r.status, n: 0 }; list.push(g); }
+      g.ids.push(r.id); g.n++; });
+    this.reports = list;
+    var ads = {}; (d.adStats || []).forEach(function (a) { var x = ads[a.campaign_id] = ads[a.campaign_id] || { d: {}, clk: {} }; x.d[a.day] = a.imps; x.clk[a.day] = a.clicks; });
+    this.ads = ads; this.dash = d.dash || {}; this.rawPlayers = d.players || []; this.players = this.netPlayerRows(this.rawPlayers, saved.leagues);
+    this._qi = null;
+    var qt = this.state.qt; if (!TOPICS.some(function (t) { return t.id === qt; })) qt = TOPICS.length ? TOPICS[0].id : qt;
+    this.setState({ saved: saved, draft: clone(saved), qt: qt });
+  }
+  netSel() { var n = this.state.sel; return (this.players || []).filter(function (p) { return p.name === n; })[0]; }
+  netPlayers(q) { var self = this; return anet.loadPlayers(q == null ? this.state.q.trim() : q).then(function (list) { self.rawPlayers = list; self.players = self.netPlayerRows(list, self.state.saved.leagues); self.setState({ v: self.state.v + 1 }); }); }
+  netPlayersSoon(q) { var self = this; clearTimeout(this._pq); this._pq = setTimeout(function () { self.netPlayers(q.trim()).catch(function (e) { self.netErr(e); }); }, 350); }
+  netPlayer(patch, what, toastText, close) {
+    var self = this, p = this.netSel(); if (!p) return;
+    if (p.bot && !patch.resetName) { this.toast('Computer players have no coins, mutes or bans. Bench them under Computer players.'); return; }
+    anet.setPlayer(p.id, patch).then(function () { self.logEntry(what, 'player'); return self.netPlayers(); }).then(function () { if (close) self.setState({ sel: null }); if (toastText) self.toast(toastText); }, function (e) { self.netErr(e); });
+  }
+  netReport(rep, what) {
+    var self = this;
+    anet.setReports(rep.ids, what === 'dismissed' ? 'dismissed' : 'fixed').then(function () {
+      rep.status = what; self.logEntry('Report on ' + (rep.qid || 'a deleted question') + ' (' + rep.reason + '): ' + what, 'report');
+      if (what === 'disabled' && rep.qid) { var off = clone(self.state.draft.questions.off); off[rep.qid] = true; self.setDraft('questions.off', off); self.toast('Question switched off in the draft: publish to apply.'); }
+      else self.setState({ v: self.state.v + 1 });
+    }, function (e) { self.netErr(e); });
+  }
+  netChecked(id) {
+    var self = this, now = Date.now();
+    anet.updateQuestion(id, { checked_at: new Date(now).toISOString() }).then(function () { var m = self.store.qmeta[id] = self.store.qmeta[id] || { hist: [] }; m.checked = now; m.by = self.state.sess ? self.state.sess.name : ''; self.netHist(id); self.toast('Marked as checked today.'); }, function (e) { self.netErr(e); });
+  }
+  netHist(id) {
+    var self = this; if (/-n\d+$/.test(id)) return;
+    anet.history(id).then(function (rows) {
+      var m = self.store.qmeta[id] = self.store.qmeta[id] || { hist: [] }, me = self.state.sess ? self.state.sess.name : 'Staff';
+      m.hist = rows.map(function (h) { var b = h.before || {}, a = h.after, ch = [], what;
+        if (!a) what = 'Deleted';
+        else { if (b.question !== a.question) ch.push('question'); if (b.right_answer !== a.right_answer) ch.push('right answer'); if ([b.wrong1, b.wrong2, b.wrong3].join('|') !== [a.wrong1, a.wrong2, a.wrong3].join('|')) ch.push('wrong answers'); if (b.level !== a.level) ch.push('level'); if ((b.photo_url || '') !== (a.photo_url || '')) ch.push('photo');
+          what = ch.length ? 'Edited: ' + ch.join(', ') : b.active !== a.active ? (a.active ? 'Switched on' : 'Switched off') : b.checked_at !== a.checked_at ? 'Marked as checked' : 'Saved';
+          if (ch.length && b.active !== a.active) what += a.active ? ' · switched on' : ' · switched off'; }
+        return { t: Date.parse(h.changed_at), who: h.changed_by === self.uid ? me : 'Staff', what: what }; });
+      self.setState({ v: (self.state.v || 0) + 1 });
+    }, function () { });
+  }
+  netPublish() {
+    var ds = this.diffs(), self = this, S = this.state, sv = S.saved, admin = this.isAdmin();
+    if (!ds.length || S.busy) return;
+    if (!admin && ds.some(function (x) { return !/^questions\./.test(x.path); })) { this.toast('Only an admin can publish settings. Discard those changes to publish your question edits.'); return; }
+    this.setState({ busy: true }); this.toast('Publishing…');
+    var d = clone(S.draft), now = new Date().toISOString(), jobs = [], logs = [];
+    var up = function (o, k, folder) { if (o && typeof o[k] === 'string' && /^data:image\/(jpeg|png|webp)/.test(o[k])) jobs.push(anet.upload(o[k], folder).then(function (u) { o[k] = u; })); };
+    (d.ads.campaigns || []).forEach(function (c) { up(c, 'img', 'ads'); });
+    ((d.topics && d.topics.custom) || []).forEach(function (c) { up(c, 'cover', 'covers'); });
+    Object.keys(d.questions.edit).forEach(function (id) { up(d.questions.edit[id][6], 'img', 'q'); });
+    Object.keys(d.questions.add).forEach(function (tid) { (d.questions.add[tid] || []).forEach(function (q) { up(q, 'img', 'q'); }); });
+    Promise.all(jobs).then(function () {
+      var ops = { cfg: null, topicUpserts: [], topicUpdates: [], topicDeletes: [], qUpdates: [], qInserts: [], botUpdates: [], betaUpserts: [], betaDeletes: [] };
+      var tname = function (tid) { var t = self.allT().filter(function (x) { return x.id === tid; })[0]; return t ? t.name : tid; };
+      // questions: edits, on/off, new ones
+      var qU = {}, patchOf = function (id) { return qU[id] = qU[id] || {}; };
+      Object.keys(d.questions.edit).forEach(function (id) { var e = d.questions.edit[id], m = e[6] && e[6].img ? e[6] : null;
+        Object.assign(patchOf(id), { question: e[0] || '', right_answer: e[1], wrong1: e[2], wrong2: e[3], wrong3: e[4], level: e[5], photo_url: m ? m.img : null, photo_type: m ? (m.type === 'photo' ? 'photo' : 'photo_text') : null, photo_alt: m && m.alt ? m.alt : null, checked_at: now }); });
+      Object.keys(Object.assign({}, sv.questions.off, d.questions.off)).forEach(function (id) { if (!!sv.questions.off[id] !== !!d.questions.off[id]) patchOf(id).active = !d.questions.off[id]; });
+      Object.keys(qU).forEach(function (id) { ops.qUpdates.push({ id: id, patch: qU[id] }); });
+      Object.keys(d.questions.add).forEach(function (tid) { var cnt = 0;
+        (d.questions.add[tid] || []).forEach(function (q) { if (!q.q && !q.a && !q.img) return; var ty = q.img ? (q.type === 'photo' ? 'photo' : 'photo_text') : 'text';
+          if (qValid({ q: q.q, a: q.a, w1: q.w1, w2: q.w2, w3: q.w3, d: q.d, type: ty, img: q.img }, LIM)) return;
+          ops.qInserts.push({ topic_id: tid, question: q.q || '', right_answer: q.a, wrong1: q.w1, wrong2: q.w2, wrong3: q.w3, level: q.d || 2, photo_url: q.img || null, photo_type: q.img ? ty : null, photo_alt: q.alt || null, active: !q.off, checked_at: now }); cnt++; });
+        if (cnt) logs.push([(cnt === 1 ? 'Added 1 question to ' : 'Imported ' + cnt + ' questions into ') + tname(tid), cnt === 1 ? 'publish' : 'import']); });
+      // topics: your own topics, on/off, sponsor
+      var svC = {}, dC = {}, extra = 0;
+      (sv.topics.custom || []).forEach(function (c) { svC[c.id] = c; }); (d.topics.custom || []).forEach(function (c) { dC[c.id] = c; });
+      Object.keys(dC).forEach(function (id) { var c = dC[id]; if (self.dbTopics[id] && JSON.stringify(c) === JSON.stringify(svC[id]) && !!sv.topics.off[id] === !!d.topics.off[id]) return;
+        var row = { id: id, name: c.name, category: c.cat, hue: c.color || 'coral', icon: 'bulb', cover_url: c.cover || null, active: !d.topics.off[id] }; if (!self.dbTopics[id]) row.sort = 1000 + TOPICS.length + extra++;
+        ops.topicUpserts.push(row); if (!svC[id]) logs.push(['Topic “' + c.name + '” added', 'publish']); });
+      Object.keys(svC).forEach(function (id) { if (dC[id]) return; if (self.dbTopics[id]) ops.topicDeletes.push(id); logs.push(['Topic “' + svC[id].name + '” deleted with its questions', 'delete']); });
+      Object.keys(self.dbTopics).forEach(function (id) { if (dC[id] || svC[id]) return; var p = {}, a = (sv.topics.sponsor[id] || {}).name || null, b = (d.topics.sponsor[id] || {}).name || null;
+        if (!!sv.topics.off[id] !== !!d.topics.off[id]) p.active = !d.topics.off[id]; if (a !== b) p.sponsor = b; if (Object.keys(p).length) ops.topicUpdates.push({ id: id, patch: p }); });
+      // computer players and invite codes
+      Object.keys(d.botp || {}).forEach(function (id) { var b = d.botp[id]; if (JSON.stringify(b) === JSON.stringify((sv.botp || {})[id])) return;
+        ops.botUpdates.push({ id: id, patch: { active: !!b.active, skill: b.skill, speed: b.speed, activity: b.activity, fav_topics: String(b.fav || '').split(/[\s,]+/).filter(Boolean) } }); logs.push(['Computer player ' + ((self.botInfo[id] || {}).name || id) + ' changed', 'publish']); });
+      Object.keys(d.betaCodes || {}).forEach(function (c) { var x = d.betaCodes[c], o = (sv.betaCodes || {})[c]; if (o && o.max === x.max && o.note === x.note) return;
+        ops.betaUpserts.push({ code: c, max_uses: x.max, note: x.note || null }); logs.push(['Invite code ' + c + (o ? ' changed: ' + x.max + ' uses' : ' added: ' + x.max + ' uses'), 'publish']); });
+      Object.keys(sv.betaCodes || {}).forEach(function (c) { if ((d.betaCodes || {})[c]) return; ops.betaDeletes.push(c); logs.push(['Invite code ' + c + ' deleted', 'delete']); });
+      // settings
+      var skip = /^(questions|botp|betaCodes|topics\.custom)\./, qlog = {};
+      if (ds.some(function (x) { return !/^(questions|botp|betaCodes)\./.test(x.path); })) { ops.cfg = clone(d); delete ops.cfg.questions; delete ops.cfg.botp; delete ops.cfg.betaCodes; }
+      ds.forEach(function (x) { var m = /^questions\.(edit|off)\.([^.]+)/.exec(x.path); if (m) { qlog[m[2]] = m[1] === 'off' ? (x.to ? 'switched off' : 'switched on') : 'edited'; return; } if (!skip.test(x.path) && !/^ads\.campaigns\./.test(x.path)) logs.push([x.path + ': ' + short(x.from) + ' → ' + short(x.to), 'publish']); });
+      Object.keys(qlog).forEach(function (k) { logs.push(['Question ' + k + ' ' + qlog[k], 'publish']); });
+      var oc = sv.ads.campaigns || [], nc = d.ads.campaigns || [], byId = function (a, id) { return a.filter(function (c) { return c.id === id; })[0]; };
+      nc.forEach(function (c) { var o = byId(oc, c.id); if (!o) { logs.push(['Campaign “' + c.name + '” added' + (c.on ? ' and running' : ' (paused)'), 'publish']); return; } var ch = Object.keys(c).filter(function (k) { return c[k] !== o[k]; }); if (ch.length) logs.push(['Campaign “' + c.name + '” changed: ' + ch.join(', '), 'publish']); });
+      oc.forEach(function (c) { if (!byId(nc, c.id)) logs.push(['Campaign “' + c.name + '” removed', 'delete']); });
+      return anet.publish(ops);
+    }).then(function () { logs.forEach(function (l) { self.logEntry(l[0], l[1]); }); var log = self.store.log; return anet.loadAll(admin).then(function (data) { self.netApply(data); self.store.log = log; }); })
+      .then(function () { self.setState({ busy: false, qsel: null, qf: null, camp: null, tf: null }); self.toast('Published ' + ds.length + (ds.length === 1 ? ' change' : ' changes') + ': players get them on their next game load.'); }, function (e) { self.netErr(e); });
+  }
+  netDash(V) {
+    var X = this.dash || {}, days = X.days || [], mx = 1, n = function (v) { return Number(v) || 0; }, pct = function (a, b) { return b ? Math.round(100 * a / b) : 0; };
+    var last = days.length ? days[days.length - 1] : {}, seen = Math.max(n(X.seen_today), n(last.players)), wk = days.length > 7 ? n(days[days.length - 8].players) : 0, duels = n(last.duels), ans = n(X.answers_today);
+    var r1 = pct(n(X.d1_back), n(X.d1_base)), r7 = pct(n(X.d7_back), n(X.d7_base));
+    days.forEach(function (x) { mx = Math.max(mx, n(x.players)); });
+    V.kpis = [
+      { k: 'Daily players', v: fmtN(seen), d: wk ? (seen >= wk ? '+' : '') + Math.round((seen / wk - 1) * 100) + '% vs last week' : fmtN(n(X.players_total)) + ' players in total', up: !wk || seen >= wk },
+      { k: 'Duels today', v: fmtN(duels), d: seen && duels ? (duels / seen).toFixed(1) + ' per player' : 'None yet today', up: true },
+      { k: 'Questions answered', v: fmtN(ans), d: ans ? pct(n(X.rights_today), ans) + '% right on average' : 'None yet today', up: true },
+      { k: 'Day-1 retention', v: n(X.d1_base) ? r1 + '%' : '-', d: n(X.d1_base) ? 'Target 40%' : 'Not enough players yet', up: !n(X.d1_base) || r1 >= 40 },
+      { k: 'Day-7 retention', v: n(X.d7_base) ? r7 + '%' : '-', d: n(X.d7_base) ? 'Target 20%' : 'Not enough players yet', up: !n(X.d7_base) || r7 >= 20 },
+      { k: 'Ad views today', v: fmtN(n(X.ad_imps_today)), d: fmtN(n(X.ad_clicks_today)) + ' clicks', up: true }
+    ].map(function (x) { return Object.assign(x, { dCls: 'kd' + (x.up ? ' up' : ' down') }); });
+    V.bars = days.map(function (x, i) { var dt = new Date(x.day + 'T12:00:00'), v = n(x.players); return { h: Math.round(100 * v / mx), label: DAYS[dt.getDay()].charAt(0), val: fmtN(v), cls: 'bar' + (i === days.length - 1 ? ' today' : '') + (dt.getDay() === 6 ? ' sat' : ''), tip: DAYS[dt.getDay()] + ' ' + dt.getDate() + '.: ' + fmtN(v) + ' players' }; });
+    var M = X.modes || {}, g = function (ks) { return ks.reduce(function (a, k) { return a + n(M[k]); }, 0); }, mt = Object.keys(M).reduce(function (a, k) { return a + n(M[k]); }, 0);
+    V.modes = [{ k: 'Duel', v: g(['duel', 'challenge', 'daily', 'cup']), c: 'm-cl' }, { k: 'Floor duel', v: g(['floor']), c: 'm-xm' }, { k: 'vs Computer', v: g(['cpu', 'practice', 'tutorial']), c: 'm-cpu' }, { k: 'Private rooms', v: g(['room']), c: 'm-room' }].map(function (x) { var p = pct(x.v, mt); return Object.assign(x, { w: p, label: p + '%', cls: 'mbar ' + x.c }); });
+    var cs = X.countries || [], ct = cs.reduce(function (a, c) { return a + n(c.n); }, 0), top = cs.slice(0, 5), rest = cs.slice(5).reduce(function (a, c) { return a + n(c.n); }, 0), nm = function (cc) { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc) || cc; } catch (e) { return cc === 'XX' ? 'Unknown' : cc; } };
+    V.countries = top.map(function (c) { return { k: c.cc === 'XX' ? 'Unknown' : nm(c.cc), v: pct(n(c.n), ct) + '%', w: pct(n(c.n), ct) }; }); if (rest) V.countries.push({ k: 'Other', v: pct(rest, ct) + '%', w: pct(rest, ct) });
+    var openRep = (this.reports || []).filter(function (x) { return x.status === 'open'; }).reduce(function (a, x) { return a + x.n; }, 0);
+    V.live = [{ k: 'Duels now', v: fmtN(n(X.live_now)) }, { k: 'Most played topic', v: X.top_topic || '-' }, { k: 'Hardest topic', v: X.hard_topic ? X.hard_topic.name + ' · ' + X.hard_topic.pct + '%' : '-' }, { k: 'Open question reports', v: String(openRep) }];
+    V.repBadge = openRep; V.hasRepBadge = openRep > 0;
+  }
+  netRows(V, D, S) {
+    var self = this, info = this.botInfo || {}, BP = D.botp || {}, SBP = S.saved.botp || {};
+    V.botRows = Object.keys(BP).sort(function (a, b) { var x = info[a] || {}, y = info[b] || {}; return (x.kind === 'computer' ? 0 : 1) - (y.kind === 'computer' ? 0 : 1) || String(x.name).localeCompare(String(y.name)); }).map(function (id) {
+      var b = BP[id], i = info[id] || {}, set = function (k, min, max, div) { return function (e) { var v = parseFloat(e.target.value); if (isNaN(v)) v = min; v = Math.max(min, Math.min(max, v)); self.setDraft('botp.' + id + '.' + k, Math.round(v / div * 1000) / 1000); }; };
+      return { name: i.name, sub: i.kind === 'computer' ? 'vs Computer opponent' : 'Looks like a player · ' + i.cc + ' · Lv ' + i.level, skill: Math.round(b.skill * 100), speed: b.speed, activity: Math.round(b.activity * 100), fav: b.fav, isWorld: i.kind !== 'computer',
+        cls: 'lrow' + (b.active ? '' : ' off') + (JSON.stringify(b) !== JSON.stringify(SBP[id]) ? ' changed' : ''), swCls: 'sw' + (b.active ? ' on' : ''), pressed: b.active ? 'true' : 'false', stateLabel: b.active ? 'Plays' : 'Benched',
+        toggle: function () { self.setDraft('botp.' + id + '.active', !b.active); }, onSkill: set('skill', 0, 100, 100), onSpeed: set('speed', 0.5, 15, 1), onAct: set('activity', 0, 100, 100),
+        onFav: function (e) { self.setDraft('botp.' + id + '.fav', String(e.target.value).toLowerCase().replace(/[^a-z0-9_, -]/g, '').slice(0, 120)); } }; });
+    V.hasBots = V.botRows.length > 0;
+    var BC = D.betaCodes || {}, SBC = S.saved.betaCodes || {};
+    V.betaRows = Object.keys(BC).sort().map(function (c) { var x = BC[c], isNew = !SBC[c];
+      return { code: c, sub: x.uses + ' of ' + x.max + ' used' + (x.note ? ' · ' + x.note : '') + (isNew ? ' · new: publish to switch it on' : ''), max: x.max, cls: 'lrow' + (isNew || SBC[c].max !== x.max ? ' changed' : ''),
+        onMax: function (e) { self.setDraft('betaCodes.' + c + '.max', Math.max(1, Math.min(100000, parseInt(e.target.value, 10) || 1))); }, remove: function () { var o = clone(BC); delete o[c]; self.setDraft('betaCodes', o); } }; });
+    V.hasBeta = V.betaRows.length > 0; V.noBeta = !V.hasBeta; V.bcode = S.bcode; V.bmax = S.bmax;
+  }
+  onBcode(e) { this.setState({ bcode: String(e.target.value).toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24) }); }
+  onBmax(e) { this.setState({ bmax: Math.max(1, Math.min(100000, parseInt(e.target.value, 10) || 1)) }); }
+  addBeta() {
+    var c = this.state.bcode, BC = this.state.draft.betaCodes || {};
+    if (!/^[A-Z0-9-]{4,24}$/.test(c)) { this.toast('Invite codes are 4 to 24 letters, numbers or dashes.'); return; }
+    if (BC[c]) { this.toast('That code already exists.'); return; }
+    var o = clone(BC); o[c] = { max: this.state.bmax, uses: 0, note: '' }; this.setDraft('betaCodes', o); this.setState({ bcode: '' });
+  }
+
 
   /* config draft */
   diffs() {
@@ -1237,6 +1423,7 @@ class Component extends React.Component {
   publish() {
     var ds = this.diffs(), self = this;
     if (!ds.length) return;
+    if (LIVE) { this.netPublish(); return; }
     var cfg = {}, def = CFG_DEFAULTS, d = this.state.draft;
     // store only what differs from defaults
     var walk = function (a, b, path) { Object.keys(b).forEach(function (k) { var p = path ? path + '.' + k : k; if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) walk(a ? a[k] : undefined, b[k], p); else if (!a || a[k] !== b[k]) setPath(cfg, p, b[k]); }); };
@@ -1280,7 +1467,7 @@ class Component extends React.Component {
       self.toast('Image fitted to ' + W + '×' + H + (Math.abs(im.width / im.height - W / H) > 0.15 ? ': edges were cropped' : '') + '.');
     }; im.src = fr.result; }; fr.readAsDataURL(f);
   }
-  adStats() { if (this.preview) return null; try { return JSON.parse(window.localStorage.getItem('bb-adstats') || '{}') || {}; } catch (e) { return {}; } }
+  adStats() { if (this.preview) return null; if (LIVE) return this.ads || {}; try { return JSON.parse(window.localStorage.getItem('bb-adstats') || '{}') || {}; } catch (e) { return {}; } }
   campStats(c) {
     var S = this.adStats(), today = isoDay(Date.now());
     if (!S) { var r = rngA(hashA(c.id)), imp = c.from <= today && (!c.to || c.to >= today) ? Math.floor(4000 + r() * 30000) : 0; return { today: Math.floor(imp / 9), imp: imp, clk: Math.floor(imp * (0.006 + r() * 0.012)) }; }
@@ -1297,6 +1484,7 @@ class Component extends React.Component {
   /* players (simulated + this browser's real profile) */
   realProfile() { if (this.preview) return null; try { return JSON.parse(window.localStorage.getItem('bb-profile') || 'null'); } catch (e) { return null; } }
   playerList() {
+    if (LIVE) return this.players || [];
     var self = this, base = [], seen = {}, now = Date.now();
     WORLD.forEach(function (w) { base.push({ name: USERNAMES[w.name] || w.user || w.name.toLowerCase(), cc: w.cc }); });
     SLO_NAMES.forEach(function (n) { base.push({ name: n, cc: 'SI' }); });
@@ -1310,22 +1498,24 @@ class Component extends React.Component {
     if (me && me.created) list.unshift({ name: me.name, cc: me.cc, level: 1 + Math.floor((me.xp || 0) / 150), league: 'None', coins: me.coins, games: me.stats ? me.stats.games : 0, wins: me.stats ? me.stats.wins : 0, joined: now, last: now, banned: !!(this.store.players[me.name] || {}).banned, muted: false, reports: 0, real: true });
     return list;
   }
-  onQ(e) { this.setState({ q: String(e.target.value).slice(0, 30) }); }
+  onQ(e) { this.setState({ q: String(e.target.value).slice(0, 30) }); if (LIVE) this.netPlayersSoon(String(e.target.value).slice(0, 30)); }
   closeSel() { this.setState({ sel: null }); }
   onGrant(e) { this.setState({ grant: Math.max(0, Math.min(100000, parseInt(e.target.value, 10) || 0)) }); }
   pState(name) { if (!this.store.players[name]) this.store.players[name] = {}; return this.store.players[name]; }
   doGrant() {
     var n = this.state.sel, amt = this.state.grant;
     if (!n || !amt || !this.isAdmin()) return;
+    if (LIVE) { this.netPlayer({ coins: amt }, 'Granted ' + amt + ' coins to ' + n, '+' + amt + ' coins sent to ' + n + '.'); return; }
     var me = this.realProfile();
     if (me && me.name === n) { me.coins += amt; try { window.localStorage.setItem('bb-profile', JSON.stringify(me)); } catch (e) { } }
     else { var st = this.pState(n); st.granted = (st.granted || 0) + amt; }
     this.logEntry('Granted ' + amt + ' coins to ' + n); this.setState({ v: this.state.v + 1 }); this.toast('+' + amt + ' coins sent to ' + n + '.');
   }
-  toggleBan() { var n = this.state.sel; if (!n) return; var st = this.pState(n); st.banned = !st.banned; this.logEntry((st.banned ? 'Banned ' : 'Unbanned ') + n); this.setState({ v: this.state.v + 1 }); this.toast(n + (st.banned ? ' is banned.' : ' is unbanned.')); }
-  toggleMute() { var n = this.state.sel; if (!n) return; var st = this.pState(n); st.muted = !st.muted; this.logEntry((st.muted ? 'Muted reactions for ' : 'Unmuted ') + n); this.setState({ v: this.state.v + 1 }); }
-  resetName() { var n = this.state.sel; if (!n) return; this.logEntry('Forced username reset for ' + n); this.toast(n + ' must pick a new username on next launch.'); }
+  toggleBan() { var n = this.state.sel; if (!n) return; if (LIVE) { var pb = this.netSel(); if (pb) this.netPlayer({ banned: !pb.banned }, (pb.banned ? 'Unbanned ' : 'Banned ') + n, n + (pb.banned ? ' is unbanned.' : ' is banned.')); return; } var st = this.pState(n); st.banned = !st.banned; this.logEntry((st.banned ? 'Banned ' : 'Unbanned ') + n); this.setState({ v: this.state.v + 1 }); this.toast(n + (st.banned ? ' is banned.' : ' is unbanned.')); }
+  toggleMute() { var n = this.state.sel; if (!n) return; if (LIVE) { var pm = this.netSel(); if (pm) this.netPlayer({ muted: !pm.muted }, (pm.muted ? 'Unmuted ' : 'Muted reactions for ') + n, ''); return; } var st = this.pState(n); st.muted = !st.muted; this.logEntry((st.muted ? 'Muted reactions for ' : 'Unmuted ') + n); this.setState({ v: this.state.v + 1 }); }
+  resetName() { var n = this.state.sel; if (!n) return; if (LIVE) { this.netPlayer({ resetName: true }, 'Forced username reset for ' + n, n + ' must pick a new username on next launch.', true); return; } this.logEntry('Forced username reset for ' + n); this.toast(n + ' must pick a new username on next launch.'); }
   reportList() {
+    if (LIVE) return this.reports || [];
     var self = this, now = Date.now(), out = [], real = [];
     if (!this.preview) { try { real = JSON.parse(window.localStorage.getItem('bb-reports') || '[]'); } catch (e) { } }
     real.forEach(function (r, i) { var id = 'real' + r.t; out.push({ id: id, qid: r.id, q: r.q, reason: REASONS[r.reason] || r.reason, by: r.by, t: r.t, real: true, status: self.store.reports[id] || 'open', n: 1 }); });
@@ -1335,6 +1525,7 @@ class Component extends React.Component {
     return out;
   }
   actReport(rep, what) {
+    if (LIVE) { this.netReport(rep, what); return; }
     this.store.reports[rep.id] = what;
     if (what === 'disabled') { var off = clone(this.state.draft.questions.off); off[rep.qid] = true; this.setDraft('questions.off', off); }
     if (rep.real && !this.preview) { try { var list = JSON.parse(window.localStorage.getItem('bb-reports') || '[]'); list.forEach(function (x) { if ('real' + x.t === rep.id) x.status = what; }); window.localStorage.setItem('bb-reports', JSON.stringify(list)); } catch (e) { } }
@@ -1360,13 +1551,13 @@ class Component extends React.Component {
   /* questions */
   qList(tid) {
     var D = this.state.draft, t = this.allT().filter(function (x) { return x.id === tid; })[0], out = []; if (!t) return out;
-    t.q.forEach(function (q, i) { var id = tid + '-' + i, e = D.questions.edit[id], m0 = q[6] && typeof q[6] === 'object' ? q[6] : null, m = (e && e[6]) || m0 || {}; out.push({ id: id, base: true, i: i, q: e ? e[0] : q[0], a: e ? e[1] : q[1], w: e ? [e[2], e[3], e[4]] : [q[2], q[3], q[4]], d: e ? e[5] : q[5], off: !!D.questions.off[id], edited: !!e, audio: !!t.audio, type: m.img ? m.type || 'photo_text' : 'text', img: m.img || '', alt: m.alt || '' }); });
+    t.q.forEach(function (q, i) { var id = q.id || tid + '-' + i, e = D.questions.edit[id], m0 = q[6] && typeof q[6] === 'object' ? q[6] : null, m = (e && e[6]) || m0 || {}; out.push({ id: id, base: true, i: i, q: e ? e[0] : q[0], a: e ? e[1] : q[1], w: e ? [e[2], e[3], e[4]] : [q[2], q[3], q[4]], d: e ? e[5] : q[5], off: !!D.questions.off[id], edited: !!e, audio: !!t.audio, type: m.img ? m.type || 'photo_text' : 'text', img: m.img || '', alt: m.alt || '' }); });
     (D.questions.add[tid] || []).forEach(function (q, i) { out.push({ id: tid + '-n' + i, base: false, i: i, q: q.q, a: q.a, w: [q.w1, q.w2, q.w3], d: q.d || 2, off: !!q.off, edited: false, isNew: true, type: q.img ? q.type || 'photo_text' : 'text', img: q.img || '', alt: q.alt || '' }); });
     return out;
   }
   qMeta(id) { var M = this.store.qmeta = this.store.qmeta || {}; return M[id] || null; }
   qHist(id, what, checked) { var M = this.store.qmeta = this.store.qmeta || {}, m = M[id] = M[id] || { hist: [] }, now = Date.now(), who = this.state.sess ? this.state.sess.name : '?'; m.hist.unshift({ t: now, who: who, what: what }); m.hist = m.hist.slice(0, 30); if (checked) { m.checked = now; m.by = who; } this.persist(); }
-  markChecked() { var id = this.state.qsel; if (!id) return; this.qHist(id, 'Marked as checked', true); this.setState({ v: (this.state.v || 0) + 1 }); this.toast('Marked as checked today.'); }
+  markChecked() { var id = this.state.qsel; if (!id) return; if (LIVE && !/-n\d+$/.test(id)) { this.netChecked(id); return; } this.qHist(id, 'Marked as checked', true); this.setState({ v: (this.state.v || 0) + 1 }); this.toast('Marked as checked today.'); }
   qIndex() { var D = this.state.draft, self = this; if (this._qi && this._qiD === D) return this._qi; var idx = [];
     this.allT().forEach(function (t) { self.qList(t.id).forEach(function (x) { if (!x.q && !x.a) return; idx.push({ id: x.id, tid: t.id, tname: t.name, q: x.q || '(photo)', tk: toks(x.q), an: normA(x.a) }); }); });
     this._qi = idx; this._qiD = D; return idx; }
@@ -1389,10 +1580,10 @@ class Component extends React.Component {
     var add = clone(this.state.draft.questions.add), list = add[tid] || [], base = list.length;
     ok.forEach(function (r) { var f = r.f, rec = { q: f.type === 'photo' ? '' : f.q, a: f.a, w1: f.w1, w2: f.w2, w3: f.w3, d: f.d, off: false }; if (f.type !== 'text') { rec.type = f.type; rec.img = f.img; } list.push(rec); });
     add[tid] = list; this.setDraft('questions.add', add); ok.forEach(function (r, i) { self.qHist(tid + '-n' + (base + i), 'Imported', true); });
-    this.setState({ imp: null }); this.toast(ok.length + ' questions added to the draft. Publish to put them live.'); }
+    var nBad = rows.filter(function (r) { return r.err; }).length; this.setState({ imp: null }); this.toast(LIVE ? ok.length + ' added to the draft · ' + (rows.length - ok.length - nBad) + ' skipped as duplicates · ' + nBad + ' rejected. Publish to put them live.' : ok.length + ' questions added to the draft. Publish to put them live.'); }
   pickTopic(tid) { this.setState({ qt: tid, qsel: null }); }
   openQ(id) { this.setState({ imp: null }); this.openQ2(id); }
-  openQ2(id) { var Q = this.qList(this.state.qt).filter(function (x) { return x.id === id; })[0]; if (!Q) return; this.setState({ qsel: id, qf: { q: Q.q, a: Q.a, w1: Q.w[0], w2: Q.w[1], w3: Q.w[2], d: Q.d, type: Q.type || 'text', img: Q.img || '', alt: Q.alt || '', imgUrl: '' } }); }
+  openQ2(id) { var Q = this.qList(this.state.qt).filter(function (x) { return x.id === id; })[0]; if (!Q) return; this.setState({ qsel: id, qf: { q: Q.q, a: Q.a, w1: Q.w[0], w2: Q.w[1], w3: Q.w[2], d: Q.d, type: Q.type || 'text', img: Q.img || '', alt: Q.alt || '', imgUrl: '' } }); if (LIVE) this.netHist(id); }
   newQ() { var tid = this.state.qt, add = clone(this.state.draft.questions.add); add[tid] = (add[tid] || []).concat([{ q: '', a: '', w1: '', w2: '', w3: '', d: 2, off: true }]); this.setDraft('questions.add', add); var id = tid + '-n' + (add[tid].length - 1); this.setState({ qsel: id, qf: { q: '', a: '', w1: '', w2: '', w3: '', d: 2, type: 'text', img: '', alt: '', imgUrl: '' } }); }
   closeQ() { this.setState({ qsel: null }); }
   qfSet(k, v) { var f = Object.assign({}, this.state.qf); f[k] = v; this.setState({ qf: f }); }
@@ -1416,8 +1607,8 @@ class Component extends React.Component {
   /* view */
   renderVals() {
     var S = this.state, self = this, V = {}, admin = this.isAdmin(), D = S.draft;
-    ['login', 'logout', 'onEmail', 'onPass', 'loginKey', 'togglePass', 'signAdmin', 'signMod', 'startSession', 'signAs', 'fieldVal', 'publish', 'discard', 'resetSection', 'onQ', 'closeSel', 'onGrant', 'doGrant', 'toggleBan', 'toggleMute', 'resetName', 'fillAdmin', 'fillMod', 'newCamp', 'closeCamp', 'delCamp', 'onImg', 'sampleImg', 'exportCsv', 'newQ', 'closeQ', 'saveQ', 'revertQ', 'newTopic', 'closeTopic', 'saveTopic', 'onCover', 'onQImg', 'useQImgUrl', 'markChecked', 'openImport', 'closeImport', 'impExample', 'impApply'].forEach(function (k) { V[k] = self[k]; });
-    V.isLogin = !S.sess; V.isApp = !!S.sess;
+    ['login', 'logout', 'onEmail', 'onPass', 'loginKey', 'togglePass', 'fieldVal', 'publish', 'discard', 'resetSection', 'onQ', 'closeSel', 'onGrant', 'doGrant', 'toggleBan', 'toggleMute', 'resetName', 'newCamp', 'closeCamp', 'delCamp', 'onImg', 'sampleImg', 'exportCsv', 'newQ', 'closeQ', 'saveQ', 'revertQ', 'newTopic', 'closeTopic', 'saveTopic', 'onCover', 'onQImg', 'useQImgUrl', 'markChecked', 'openImport', 'closeImport', 'impExample', 'impApply', 'addBeta', 'onBcode', 'onBmax'].forEach(function (k) { V[k] = self[k]; });
+    V.isLogin = !S.sess && !S.boot && !S.noAccess; V.isApp = !!S.sess; V.isNoAccess = !S.sess && !!S.noAccess; V.noAccessOut = function () { self.logout(); }; V.loginCta = S.busy ? 'Signing in…' : 'Sign in'; V.sim = !LIVE; V.busy = !!S.busy;
     V.email = S.email; V.pass = S.pass; V.loginErr = S.loginErr; V.hasLoginErr = !!S.loginErr; V.passType = S.showPass ? 'text' : 'password'; V.passShown = S.showPass ? 'true' : 'false'; V.passLabel = S.showPass ? 'Hide' : 'Show';
     V.hasToast = !!S.toast; V.toast = S.toast;
     if (!S.sess) return V;
@@ -1430,7 +1621,7 @@ class Component extends React.Component {
     V.dirty = ds.length > 0; V.dirtyLabel = ds.length + (ds.length === 1 ? ' unpublished change' : ' unpublished changes');
     V.canEditCfg = admin || sec === 'announce' || sec === 'questions' || sec === 'reports';
     V.isForm = !!FORMS[sec]; V.canReset = !!{ rules: 1, econ: 1, events: 1, topics: 1, leagues: 1, ads: 1, bots: 1, shop: 1, quests: 1, announce: 1 }[sec];
-    ['dash', 'players', 'reports', 'shop', 'quests', 'audit', 'announce', 'bots', 'ads', 'questions', 'topics'].forEach(function (k) { V['is_' + k] = sec === k; });
+    ['dash', 'players', 'reports', 'shop', 'quests', 'audit', 'announce', 'bots', 'beta', 'ads', 'questions', 'topics'].forEach(function (k) { V['is_' + k] = sec === k; });
 
     // generic form
     V.fields = (FORMS[sec] || []).map(function (f) {
@@ -1450,7 +1641,7 @@ class Component extends React.Component {
     V.campRows = camps.map(function (c, i) { var st = statusOf(c), ss = self.campStats(c); return { name: c.name || 'Untitled', adv: c.adv || 'No advertiser', place: { inter: 'Interstitial', banner: 'Banner', both: 'Interstitial + banner' }[c.place], dates: (c.from || '…') + ' → ' + (c.to || 'open'), img: c.img, hasImg: !!c.img, noImg: !c.img,
       status: st[0], stCls: 'pill ' + st[1], stat: fmtN(ss.imp) + ' views · ' + fmtN(ss.clk) + ' clicks · CTR ' + (ss.imp ? (100 * ss.clk / ss.imp).toFixed(1) : '0') + '%', cls: 'camp' + (S.camp === i ? ' on' : ''), open: function () { self.setState({ camp: i }); } }; });
     V.hasCamps = camps.length > 0; V.noCamps = !camps.length;
-    V.statNote = this.preview ? 'Simulated numbers' : 'Counted in this browser: the live game would count on the server';
+    V.statNote = this.preview ? 'Simulated numbers' : 'Counted on the server';
     var desc = function (place) { var f = pickAd(D, place, { today: today, stats: self.adStats() || {}, cc: 'SI', rand: 0 }); return !f ? 'Nothing: slot stays empty' : f.src === 'direct' ? 'Campaign “' + f.c.name + '”' : f.src === 'google' ? 'Google' + (f.test ? ' (test mode)' : '') : 'House promo'; };
     V.fall = [{ n: '1', t: 'Your campaigns', s: 'Sold directly. Dates, caps, country and weight decide which one shows.' }, { n: '2', t: 'Google', s: D.ads.net.on ? (D.ads.net.pubId ? 'Fills every gap.' + (D.ads.net.test ? ' Test mode is on.' : '') : 'On, but no publisher ID yet.') : 'Off.' }, { n: '3', t: 'House promo', s: D.ads.house ? 'Shop promo: never an empty slot.' : 'Off.' }];
     V.nowInter = desc('inter'); V.nowBanner = D.ads.banner ? desc('banner') : 'Banner is off'; V.nowReward = desc('reward');
@@ -1494,10 +1685,10 @@ class Component extends React.Component {
     V.personaRows = PERSONAS.map(function (x) { var off = !!D.bots.off[x.id]; return { name: x.name, title: x.title, traits: Math.round(x.q.skill * 100) + '% right on Normal · answers in about ' + x.q.speed + ' s', cls: 'lrow' + (off ? ' off' : ''), swCls: 'sw' + (off ? '' : ' on'), pressed: off ? 'false' : 'true', stateLabel: off ? 'Benched' : 'Plays', toggle: function () { self.setDraft('bots.off.' + x.id, !off); } }; });
 
     // topics
-    var bankN = function (t) { return t.q.filter(function (q, i) { return !D.questions.off[t.id + '-' + i]; }).length + (D.questions.add[t.id] || []).filter(function (q) { return !q.off; }).length; };
+    var bankN = function (t) { return t.q.filter(function (q, i) { return !D.questions.off[q.id || t.id + '-' + i]; }).length + (D.questions.add[t.id] || []).filter(function (q) { return !q.off; }).length; };
     var CUS = (D.topics && D.topics.custom) || [], cats = {}; this.allT().forEach(function (t) { if (t.cat) cats[t.cat] = 1; });
     V.catOpts = Object.keys(cats).sort().map(function (c) { return { v: c }; });
-    V.myTopics = CUS.map(function (c) { var n = (D.questions.add[c.id] || []).filter(function (q) { return !q.off; }).length; return { name: c.name, sub: c.cat + ' · ' + n + ' live question' + (n === 1 ? '' : 's') + (n < D.rules.rounds ? ' · needs ' + (D.rules.rounds - n) + ' more to go live' : ' · live'), warn: n < D.rules.rounds, bg: c.cover ? "url('" + c.cover + "')" : 'none', tileCls: 'mt-tile tcol-' + (c.color || 'coral'), edit: function () { self.editTopic(c); }, del: function () { self.delTopic(c); }, questions: function () { self.setState({ sec: 'questions', qt: c.id, qsel: null }); } }; });
+    V.myTopics = CUS.map(function (c) { var n = LIVE ? bankN(self.allT().filter(function (t) { return t.id === c.id; })[0] || { id: c.id, q: [] }) : (D.questions.add[c.id] || []).filter(function (q) { return !q.off; }).length; return { name: c.name, sub: c.cat + ' · ' + n + ' live question' + (n === 1 ? '' : 's') + (n < D.rules.rounds ? ' · needs ' + (D.rules.rounds - n) + ' more to go live' : ' · live'), warn: n < D.rules.rounds, bg: c.cover ? "url('" + c.cover + "')" : 'none', tileCls: 'mt-tile tcol-' + (c.color || 'coral'), edit: function () { self.editTopic(c); }, del: function () { self.delTopic(c); }, questions: function () { self.setState({ sec: 'questions', qt: c.id, qsel: null }); } }; });
     V.hasMyTopics = V.myTopics.length > 0; V.noMyTopics = !V.hasMyTopics;
     var TF = S.tf; V.hasTf = !!TF && sec === 'topics'; var tferr = TF ? this.tfErr() : '';
     V.tf = TF ? { title: TF.id ? 'Edit topic' : 'New topic', name: TF.name, cat: TF.cat, desc: TF.desc, cover: TF.cover, hasCover: !!TF.cover, noCover: !TF.cover, coverBg: TF.cover ? "url('" + TF.cover + "')" : 'none', prevCls: 'mt-tile big tcol-' + (TF.color || 'coral'),
@@ -1519,7 +1710,7 @@ class Component extends React.Component {
     var SIX = 182 * 864e5, nowT = Date.now();
     V.qRows = qrows.map(function (x) { var mt = self.qMeta(x.id), chk = mt && mt.checked, stale = !chk || nowT - chk > SIX, dps = (S.qfilter === 'dup') ? self.dupsOf(x.q, x.a, x.id, 0.6) : [], acc = x.isNew ? null : accOf(x.id, x.d), rp = reps[x.id] || 0, flag = acc == null ? '' : acc > 92 ? 'easy' : acc < 15 ? 'hard' : '';
       return { id: x.id, q: x.q || (x.img ? '(photo only)' : '(empty)'), typeLabel: x.type === 'photo' ? 'Photo' : x.type === 'photo_text' ? 'Photo + text' : '', hasType: x.type && x.type !== 'text', a: x.a, d: ['', 'Easy', 'Medium', 'Hard'][x.d] || '', acc: acc == null ? 'new' : acc + '%', accW: acc == null ? 0 : acc, accCls: 'acc' + (flag ? ' ' + flag : ''), flag: flag, rep: rp, hasRep: rp > 0, edited: x.edited, isNew: !!x.isNew, off: x.off,
-        played: x.isNew ? '-' : fmtN(400 + (hashA(x.id) % 9000)), cls: 'qrow' + (x.off ? ' off' : '') + (S.qsel === x.id ? ' on' : ''), swCls: 'sw sw-s' + (x.off ? '' : ' on'), pressed: x.off ? 'false' : 'true',
+        played: x.isNew ? '-' : LIVE ? fmtN((QSTAT[x.id] || {}).plays || 0) : fmtN(400 + (hashA(x.id) % 9000)), cls: 'qrow' + (x.off ? ' off' : '') + (S.qsel === x.id ? ' on' : ''), swCls: 'sw sw-s' + (x.off ? '' : ' on'), pressed: x.off ? 'false' : 'true',
         chkLabel: chk ? (stale ? 'Check again · last ' : 'Checked ') + fmtD(chk) : 'Not checked yet', chkCls: 'qchk' + (chk && stale ? ' stale' : ''), open: function () { self.openQ(x.id); }, toggle: function () { self.toggleQ(x.id); }, show: S.qfilter === 'all' || (S.qfilter === 'off' ? x.off : S.qfilter === 'reported' ? rp > 0 : S.qfilter === 'dup' ? dps.length > 0 : S.qfilter === 'stale' ? stale : flag === S.qfilter) }; }).filter(function (x) { return x.show; });
     V.qCount = qrows.filter(function (x) { return !x.off; }).length + ' live of ' + qrows.length;
     var lv = { 1: 0, 2: 0, 3: 0 }; qrows.forEach(function (x) { if (!x.off) lv[Math.min(3, Math.max(1, x.d || 2))]++; }); var rnd = D.rules.rounds || 7, n1 = Math.round(rnd * 2 / 7), n3 = n1, need = { 1: n1, 2: rnd - n1 - n3, 3: n3 };
@@ -1535,11 +1726,11 @@ class Component extends React.Component {
     V.qf = { types: QTYPES.map(function (t) { return { label: t[1], cls: 'sg' + (qty === t[0] ? ' on' : ''), on: qty === t[0], pick: function () { self.qfSet('type', t[0]); } }; }), isText: qty === 'text', hasPhoto: qty !== 'text', needsQ: qty !== 'photo', img: QF.img ? imgUrlA(QF.img) : '', hasImg: !!QF.img, noImg: !QF.img, imgBg: QF.img ? "url('" + imgUrlA(QF.img) + "')" : 'none', alt: QF.alt || '', imgUrl: QF.imgUrl || '',
       onAlt: function (e) { self.qfSet('alt', String(e.target.value).slice(0, 120)); }, onImgUrl: function (e) { self.qfSet('imgUrl', String(e.target.value).slice(0, 400)); }, clearImg: function () { self.qfSet('img', ''); },
       cq: counter(String(QF.q || '').trim().length, qideal, qmax), ca: cA(QF.a), cw1: cA(QF.w1), cw2: cA(QF.w2), cw3: cA(QF.w3), qHint: qty === 'photo_text' ? 'Keep it short: the photo takes the space. Best under ' + LIM.qPhotoIdeal + ' characters.' : 'Best under ' + LIM.qIdeal + ' characters (3 lines on a phone).',
-      qtext: QF.q || "", a: QF.a, w1: QF.w1, w2: QF.w2, w3: QF.w3, err: qerr, hasErr: !!qerr, canSave: !qerr, cantSave: !!qerr, edited: !!curQ.edited, isNew: !!curQ.isNew, audio: !!curT.audio, id: S.qsel, acc: curQ.isNew ? 'No data yet' : accOf(S.qsel || 'x', curQ.d || 2) + '% answer it right',
+      qtext: QF.q || "", a: QF.a, w1: QF.w1, w2: QF.w2, w3: QF.w3, err: qerr, hasErr: !!qerr, canSave: !qerr, cantSave: !!qerr, edited: !!curQ.edited, isNew: !!curQ.isNew, audio: !!curT.audio, id: S.qsel, acc: curQ.isNew || accOf(S.qsel || 'x', curQ.d || 2) == null ? 'No data yet' : accOf(S.qsel || 'x', curQ.d || 2) + '% answer it right',
       onQ: function (e) { self.qfSet('q', String(e.target.value).slice(0, 140)); }, onA: function (e) { self.qfSet('a', String(e.target.value).slice(0, 60)); }, onW1: function (e) { self.qfSet('w1', String(e.target.value).slice(0, 60)); }, onW2: function (e) { self.qfSet('w2', String(e.target.value).slice(0, 60)); }, onW3: function (e) { self.qfSet('w3', String(e.target.value).slice(0, 60)); },
       diffs: [[1, 'Easy'], [2, 'Medium'], [3, 'Hard']].map(function (d) { return { label: d[1], cls: 'sg' + (QF.d === d[0] ? ' on' : ''), on: QF.d === d[0], pick: function () { self.qfSet('d', d[0]); } }; }), offLabel: curQ.off ? 'Switch on' : 'Switch off', toggle: function () { self.toggleQ(S.qsel); } };
     if (V.hasQ) { var MT = this.qMeta(S.qsel) || { hist: [] }, qd = this.dupsOf(QF.q, QF.a, S.qsel, 0.6);
-      V.qf.chk = MT.checked ? 'Last checked ' + fmtD(MT.checked) + ' by ' + MT.by : 'Never checked in the admin'; V.qf.chkCls = 'note qchk-l' + (!MT.checked || Date.now() - MT.checked > 182 * 864e5 ? ' stale' : '');
+      V.qf.chk = MT.checked ? 'Last checked ' + fmtD(MT.checked) + (MT.by ? ' by ' + MT.by : '') : 'Never checked in the admin'; V.qf.chkCls = 'note qchk-l' + (!MT.checked || Date.now() - MT.checked > 182 * 864e5 ? ' stale' : '');
       V.qf.hist = (MT.hist || []).slice(0, 6).map(function (h) { return { when: fmtD(h.t), who: h.who, what: h.what }; }); V.qf.hasHist = V.qf.hist.length > 0; V.qf.noHist = !V.qf.hasHist;
       V.qf.dups = qd.map(function (d) { return { q: d.q, topic: d.topic, pct: Math.round(d.sc * 100) + '%', open: function () { self.setState({ qt: d.tid }); self.openQ(d.id); } }; }); V.qf.hasDup = qd.length > 0; }
     var IM = S.imp; V.hasImp = !!IM && sec === 'questions';
@@ -1570,6 +1761,8 @@ class Component extends React.Component {
     var openRep = this.reportList().filter(function (x) { return x.status === 'open'; }).length;
     V.repBadge = openRep; V.hasRepBadge = openRep > 0; V.live[3].v = String(openRep);
 
+    if (LIVE) { this.netDash(V); this.netRows(V, D, S); }
+
     // players
     var q = S.q.trim().toLowerCase(), list = this.playerList();
     var filt = list.filter(function (p) { return (!q || p.name.toLowerCase().indexOf(q) >= 0) && (S.filter === 'all' || (S.filter === 'banned' ? p.banned : S.filter === 'reported' ? p.reports > 0 : true)); });
@@ -1579,11 +1772,13 @@ class Component extends React.Component {
     V.players = filt.slice(0, 40).map(function (p) { return { name: p.name, flag: FLAGS[p.cc] || FLAGS.XX, level: 'Lv ' + p.level, league: p.league, coins: fmtN(p.coins), games: fmtN(p.games), last: ago(now - p.last), real: p.real, status: p.banned ? 'Banned' : p.muted ? 'Muted' : 'Active', stCls: 'pill ' + (p.banned ? 'p-ban' : p.muted ? 'p-mute' : 'p-ok'), cls: 'prow' + (S.sel === p.name ? ' on' : ''), open: function () { self.setState({ sel: p.name }); } }; });
     var sp = list.filter(function (p) { return p.name === S.sel; })[0];
     V.hasSel = !!sp;
-    if (sp) V.sel = { name: sp.name, flag: FLAGS[sp.cc] || FLAGS.XX, real: sp.real, realNote: sp.real ? 'This is the profile saved in this browser: granted coins really arrive.' : 'Simulated player.', stats: [{ k: 'Level', v: sp.level }, { k: 'League', v: sp.league }, { k: 'Coins', v: fmtN(sp.coins) }, { k: 'Games', v: fmtN(sp.games) }, { k: 'Wins', v: fmtN(sp.wins) }, { k: 'Reports', v: sp.reports }], joined: 'Joined ' + ago(now - sp.joined), banLabel: sp.banned ? 'Unban' : 'Ban player', banCls: sp.banned ? 'btn b-sec' : 'btn b-danger', muteLabel: sp.muted ? 'Unmute reactions' : 'Mute reactions', canGrant: admin, grant: S.grant };
+    if (sp) V.sel = { name: sp.name, flag: FLAGS[sp.cc] || FLAGS.XX, real: sp.real, realNote: sp.real ? 'This is the profile saved in this browser: granted coins really arrive.' : LIVE ? (sp.bot ? 'Computer player.' : sp.under15 ? 'Real player, under 15.' : 'Real player.') : 'Simulated player.', stats: [{ k: 'Level', v: sp.level }, { k: 'League', v: sp.league }, { k: 'Coins', v: fmtN(sp.coins) }, { k: 'Games', v: fmtN(sp.games) }, { k: 'Wins', v: fmtN(sp.wins) }, { k: 'Reports', v: sp.reports }], joined: 'Joined ' + ago(now - sp.joined), banLabel: sp.banned ? 'Unban' : 'Ban player', banCls: sp.banned ? 'btn b-sec' : 'btn b-danger', muteLabel: sp.muted ? 'Unmute reactions' : 'Mute reactions', canGrant: admin, grant: S.grant };
 
     // reports
-    V.reports = this.reportList().map(function (rp) { var open = rp.status === 'open', tid = rp.qid.replace(/-n?\d+$/, ''); return { q: rp.q, qid: rp.qid, reason: rp.reason, by: rp.by, n: rp.n > 1 ? rp.n + ' players' : '1 player', real: rp.real, when: ago(now - rp.t), open: open, statusLabel: { dismissed: 'Dismissed', fixed: 'Fixed', disabled: 'Switched off' }[rp.status] || 'Open', stCls: 'pill ' + (open ? 'p-open' : 'p-ok'), cls: 'rep' + (open ? '' : ' done'),
+    V.reports = this.reportList().map(function (rp) { var open = rp.status === 'open', tid = rp.tid || rp.qid.replace(/-n?\d+$/, ''); return { q: rp.q, qid: rp.qid, reason: rp.reason, by: rp.by, n: rp.n > 1 ? rp.n + ' players' : '1 player', real: rp.real, when: ago(now - rp.t), open: open, statusLabel: { dismissed: 'Dismissed', fixed: 'Fixed', disabled: 'Switched off' }[rp.status] || 'Open', stCls: 'pill ' + (open ? 'p-open' : 'p-ok'), cls: 'rep' + (open ? '' : ' done'),
       dismiss: function () { self.actReport(rp, 'dismissed'); }, disable: function () { self.actReport(rp, 'disabled'); }, edit: function () { self.actReport(rp, 'fixed'); self.setState({ sec: 'questions', qt: tid }, function () { self.openQ(rp.qid); }); } }; });
+
+    V.noReports = LIVE && !V.reports.length;
 
     // audit
     V.log = this.store.log.slice(0, 60).map(function (l) { return { when: ago(now - l.t), who: l.who, role: l.role === 'admin' ? 'Admin' : l.role === 'mod' ? 'Moderator' : '', what: l.what }; });

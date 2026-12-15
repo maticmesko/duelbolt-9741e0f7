@@ -1035,6 +1035,7 @@ export type Database = {
     }
     Functions: {
       ad_hit: { Args: { _campaign: string; _kind: string }; Returns: undefined }
+      admin_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_players: {
         Args: { _limit?: number; _q?: string }
         Returns: {

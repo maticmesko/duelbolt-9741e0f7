@@ -7,3 +7,7 @@
 - [ ] 6. Admin on Supabase Auth
 - [ ] 7. Launch polish
 
+
+## Step 6 work in progress (admin on the real backend)
+- [ ] Staff sign-in + "No access" screen, live data in every admin section, Bots and Beta sections, audit rows
+- [ ] Grant the admin role to mesko.matic@gmail.com once that account exists under Users

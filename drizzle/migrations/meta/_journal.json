@@ -8,6 +8,13 @@
       "when": 1797344703070,
       "tag": "0000_app_config_read_signed_in_only",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797345195868,
+      "tag": "0001_admin_dashboard",
+      "breakpoints": true
     }
   ]
 }

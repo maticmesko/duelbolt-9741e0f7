@@ -3,6 +3,13 @@ import { lazy, Suspense } from "react";
 
 // The game reads localStorage and the DOM on start-up, so it renders in the browser only.
 const Game = lazy(() => import("../game/Game"));
+// The sample screens (?preview=) also load a small sample question set; live play gets its questions from the server.
+const GameSample = lazy(() =>
+  Promise.all([import("../game/Game"), import("../game/previewBank")]).then(([g, b]) => {
+    g.setSampleBank(b.default);
+    return g;
+  }),
+);
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -31,7 +38,11 @@ function Index() {
   return (
     <ClientOnly fallback={null}>
       <Suspense fallback={null}>
-        <Game key={(preview ?? "live") + (theme ?? "")} preview={preview} theme={theme} />
+        {preview ? (
+          <GameSample key={preview + (theme ?? "")} preview={preview} theme={theme} />
+        ) : (
+          <Game key={"live" + (theme ?? "")} preview={preview} theme={theme} />
+        )}
       </Suspense>
     </ClientOnly>
   );

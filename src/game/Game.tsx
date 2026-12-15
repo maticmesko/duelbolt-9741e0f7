@@ -1221,7 +1221,9 @@ class Component extends React.Component {
   netGo() {
     if (this.went || this.preview) return; this.went = true; var self = this, code = this.props && this.props.challenge;
     this.checkChallenges(true); this.dailyLoad();
-    if (code) { try { window.history.replaceState(null, '', '/'); } catch (e) { } this.setState({ start: false }, function () { self.playChallenge({ id: String(code).toUpperCase(), code: String(code).toUpperCase(), friend: 'Friend', dir: 'in', them: null }); }); }
+    /* the address stays /c/CODE (changing it here would swap the page under the running game); a reload does not open the same link twice */
+    if (code) { try { if (window.sessionStorage.getItem('db-ch-open') === String(code)) code = null; else window.sessionStorage.setItem('db-ch-open', String(code)); } catch (e) { } }
+    if (code) { this.setState({ start: false }, function () { self.playChallenge({ id: String(code).toUpperCase(), code: String(code).toUpperCase(), friend: 'Friend', dir: 'in', them: null }); }); }
     else this.netResume();
   }
   /* realtime hints on player:<profile id> */
@@ -1295,7 +1297,7 @@ class Component extends React.Component {
   isLight() { var t = this.state.theme; if (t === 'light') return true; if (t === 'system') { try { return window.matchMedia('(prefers-color-scheme: light)').matches; } catch (e) { } } return false; }
   componentDidUpdate() {
     var g = this.g;
-    if (!g || this.state.screen !== 'game' || this.frozen) return;
+    if (!g || g.kind || this.state.screen !== 'game' || this.frozen) return; /* g.kind: quiz and floor duels have no card turn timer (a floor duel on your turn crashed here) */
     var mine = g.turn === 0 && g.winner < 0 && !this.result;
     var key = mine ? (g.moves + ':' + (g.pending ? 1 : 0) + ':' + (g.chain ? g.chain.total : 0)) : null;
     if (key !== this.tKey) {
@@ -1744,21 +1746,22 @@ class Component extends React.Component {
 
   /* ---------- lobby (simulated matchmaking) ---------- */
   openLobby(chaos, tid) {
-    this.clearTimers(); this.gid++; this.netLeave(); this.topicPick = tid || this.randomTopic(this.state.mode === 'extreme');
+    this.clearTimers(); this.gid++; this.netLeave(); this.topicPick = tid || null;
     this.frozen = false; this.snd('deal');
     this.chaos = chaos === true; this.shuffleBots();
     var lvl = levelInfo(this.prof.xp).level;
     /* the server finds the opponent: a real player who is waiting, otherwise a world player takes the seat after 1.5–6 s */
     this.lobby = { t0: this.now(), limit: 15000, slots: [null], done: false, full: false, withBots: false, scan: 0, lvl: lvl, plan: [], qid: null, found: null, pollAt: 0, busy: true };
     var self = this, L = this.lobby;
-    this.setState({ screen: 'lobby', v: this.state.v + 1 }, function () { self.later(function () { self.lobbyTick(); }, 200); self.showAd('pre'); });
-    this.netWhenReady(function () {
-      if (self.lobby !== L) return;
+    /* asked once the screen has switched: the mode picked just before (Duel or Floor duel) is in the state by then */
+    this.setState({ screen: 'lobby', v: this.state.v + 1 }, function () { self.later(function () { self.lobbyTick(); }, 200); self.showAd('pre'); if (!self.preview) self.netWhenReady(ask); });
+    var ask = function () {
+      if (self.lobby !== L) return; if (!self.topicPick) self.topicPick = self.randomTopic(self.state.mode === 'extreme');
       net.mm({ action: 'queue', topic_id: self.topicPick, mode: self.state.mode === 'extreme' ? 'floor' : 'duel', speed: self.chaos }).then(function (r) {
         if (self.lobby !== L) { if (r && r.status !== 'found') net.mm({ action: 'cancel' }).catch(function () { }); return; }
         L.busy = false; if (r.status === 'found') self.lobbyFound(r); else { L.qid = r.queue_id; L.pollAt = self.now() + Math.min(1000, r.fill_in_ms || 1000); }
       }, function (e) { if (self.lobby !== L) return; self.lobby = null; self.goHome(); self.netFail(e); });
-    });
+    };
   }
   /* the server seated an opponent: show them in the seat, then the prototype's "found" beat */
   lobbyFound(r) {
@@ -3308,11 +3311,11 @@ class Component extends React.Component {
     // Daily Duel: the same questions for everyone today
     var DI = this.dailyInfo(), PD = P.daily && DI && P.daily.key === DI.key ? P.daily : null, mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dnow = new Date(this.now());
     V.hasDaily = !!DI;
-    if (DI) { var dstreak = PD ? PD.streak : (P.daily && P.daily.key === (function (t) { var d = new Date(t - 864e5); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })(this.now()) ? P.daily.streak : 0);
+    if (DI) { var dstreak = PD ? PD.streak : (P.daily && P.daily.key === (function (t) { var d = new Date(t - 864e5); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); })(this.now()) ? P.daily.streak : 0);
       V.daily = { cls: 'daily tc-' + tColor(DI.tid) + (PD ? ' done' : ''), illu: illuView(DI.tid), kicker: 'Daily Duel', topic: DI.topic, done: !!PD, todo: !PD,
-        title: PD ? '#' + PD.rank.toLocaleString('en-US') + ' of ' + DI.total.toLocaleString('en-US') : DI.topic,
-        sub: PD ? PD.hits + ' right in ' + DI.topic + (PD.won ? '. You beat ' + DI.rival.user + '.' : '. ' + DI.rival.user + ' won.') : 'Same ' + DI.pack.length + ' questions for everyone today. ' + DI.rival.user + ' got ' + DI.gs.h + ' right.',
-        meta: (PD ? 'New questions in ' : 'Ends in ') + DI.leftLabel, players: DI.total.toLocaleString('en-US') + ' playing today', streak: dstreak > 0 ? dstreak + '-day streak' : '', hasStreak: dstreak > 0, cta: 'Play today’s duel' }; }
+        title: PD ? (PD.rank ? '#' + PD.rank.toLocaleString('en-US') + ' of ' + (PD.total || 1).toLocaleString('en-US') : 'Done for today') : DI.topic,
+        sub: PD ? (PD.hits != null ? PD.hits + ' right in ' + DI.topic + (PD.rival ? (PD.won ? '. You beat ' + PD.rival + '.' : '. ' + PD.rival + ' won.') : '.') : 'Played today.') : 'Same ' + DI.n + ' questions for everyone today.' + (DI.top ? ' ' + DI.top.name + ' got ' + DI.top.hits + ' right.' : ''),
+        meta: (PD ? 'New questions in ' : 'Ends in ') + DI.leftLabel, players: '', streak: dstreak > 0 ? dstreak + '-day streak' : '', hasStreak: dstreak > 0, cta: 'Play today’s duel' }; }
     // Playing now: friends first, then players in your topics (simulated until the server exists)
     var hourK = Math.floor(this.now() / 6e5), favL = (favs.length ? favs : liveT.map(function (t) { return t.id; })).filter(function (id) { return topicById(id) && !topicById(id).audio; }), seenN = {}, liveL = [];
     (P.friends || []).forEach(function (f) { if (self.isOnline(f.name)) liveL.push({ user: f.name, cc: f.cc || 'XX', friend: true }); });
@@ -3339,11 +3342,11 @@ class Component extends React.Component {
     V.spot = live1 || (qEv && qEv.live ? qEv : null) || (floorNew ? floorEv : null) || next1 || qEv; V.hasSpot = !!V.spot;
     // challenges (async, simulated until the server exists)
     var CH = (P.ch || []).filter(function (c) { return topicById(c.tid); }).slice(0, 4);
-    V.chItems = CH.map(function (c) { var tn = topicById(c.tid).name, w = WORLD.filter(function (x) { return x.user === c.friend; })[0], lk = lookFromSeed(c.friend);
+    V.chItems = CH.map(function (c) { var tn = topicById(c.tid).name, w = WORLD.filter(function (x) { return x.user === c.friend; })[0], lk = c.look && Object.keys(c.look).length ? Object.assign({}, newProfile().look, c.look) : lookFromSeed(c.friend);
       var o = { name: c.friend, look: lk, avCls: AVS[lk.bg] || AVS[1], flag: FLAGS[c.cc] || '', hasFlag: !!FLAGS[c.cc], topic: tn, cls: 'chi ch-' + c.state + (c.res ? ' r-' + c.res : ''), go: null, label: '', sub: '', hasGo: false, hasX: c.state === 'done', x: function () { self.chDismiss(c); } };
       if (c.state === 'play') { o.sub = c.dir === 'in' ? 'Challenged you in ' + tn : 'Your turn in ' + tn; o.label = 'Play'; o.hasGo = true; o.go = function () { self.playChallenge(c); }; o.cls += ' turn'; }
-      else if (c.state === 'wait') { o.sub = (c.link ? 'Link sent, ' : 'Waiting for them, ') + 'you got ' + c.me.h + ' right'; }
-      else { o.sub = (c.res === 'won' ? 'You won ' : c.res === 'lost' ? 'They won ' : 'Draw ') + c.me.h + ' : ' + c.them.h + ' in ' + tn; o.label = 'Rematch'; o.hasGo = true; o.go = function () { self.chRematch(c); }; }
+      else if (c.state === 'wait') { o.sub = (c.link ? 'Link sent, ' : 'Waiting for them, ') + 'you got ' + (c.me ? c.me.h : 0) + ' right'; }
+      else { o.sub = (c.res === 'won' ? 'You won ' : c.res === 'lost' ? 'They won ' : 'Draw ') + (c.me ? c.me.h : 0) + ' : ' + (c.them ? c.them.h : 0) + ' in ' + tn; o.label = 'Rematch'; o.hasGo = true; o.go = function () { self.chRematch(c); }; }
       return o; });
     V.hasCh = V.chItems.length > 0; V.chTurn = CH.filter(function (c) { return c.state === 'play'; }).length; V.chTitle = V.chTurn ? 'Your turn' : 'Challenges';
     V.homeTopicsN = V.homeTopics.length;
@@ -3523,15 +3526,15 @@ class Component extends React.Component {
     // cup
     var CU = this.cup;
     if (CU) {
-      var pv2 = function (pr, wins, isW, meRow) { return { name: pr.kind === 'you' ? pr.name + ' (you)' : pr.name, initial: pr.initial, avCls: pr.av, flag: pr.flag, hasFlag: !!pr.flag, wins: wins + ' right', cls: 'cp' + (isW ? ' win' : '') + (meRow ? ' me' : '') }; };
-      var stageTxt = { r1: 'Round 1: 3 quizzes in your group. Most right answers over the 3 quizzes goes to the final.', final: 'You’re in the final! 3 quizzes, most right answers takes the cup.', out: 'Knocked out in your group. The final is being played.', done: CU.champion ? (CU.champion.kind === 'you' ? (CU.live ? 'You are the champion! +500 coins and +300 XP' : 'You won the practice cup! Rewards are for the live Saturday cup.') : CU.champion.name + ' wins the cup.') : '' };
-      V.cup = { liveCls: EV.cupLive ? 'live-tag' : 'cl-badge', liveLabel: EV.cupLive ? 'Live tonight' : 'Practice cup', canStory: CU.stage === 'done' && CU.champion && CU.champion.kind === 'you', status: stageTxt[CU.stage],
+      var pv2 = function (pr, wins, isW, meRow) { return { name: pr.kind === 'you' ? pr.name + ' (you)' : pr.name, initial: pr.initial, avCls: pr.av, flag: pr.flag, hasFlag: !!pr.flag, wins: pr.kind === 'tbd' ? '' : wins + ' right', cls: 'cp' + (pr.kind === 'tbd' ? ' tbd' : '') + (isW ? ' win' : '') + (meRow ? ' me' : '') }; };
+      var stageTxt = { r1: CU.srv ? '3 quizzes at your table. The best total score over the 3 quizzes takes the cup.' : 'Round 1: 3 quizzes in your group. Most right answers over the 3 quizzes goes to the final.', final: 'You’re in the final! 3 quizzes, most right answers takes the cup.', out: 'Knocked out in your group. The final is being played.', done: CU.champion ? (CU.champion.kind === 'you' ? (CU.live ? 'You are the champion! +500 coins and +300 XP' : 'You won the practice cup! Rewards are for the live Saturday cup.') : CU.champion.name + ' wins the cup.') : '' };
+      V.cup = { hasFinal: !CU.srv, liveCls: EV.cupLive ? 'live-tag' : 'cl-badge', liveLabel: EV.cupLive ? 'Live tonight' : 'Practice cup', canStory: CU.stage === 'done' && CU.champion && CU.champion.kind === 'you', status: stageTxt[CU.stage],
         tables: CU.tables.map(function (t, ti) { return { id: t.id, cls: 'ctab' + (ti === 0 ? ' mine' : '') + (t.winner >= 0 ? ' done' : ''), state: t.winner >= 0 ? 'Winner: ' + t.players[t.winner].name : ti === 0 ? 'Game ' + ((t.games || 0) + 1) + ' of 3' : 'Playing…',
           players: t.players.map(function (p, i) { return pv2(p, t.wins[i], t.winner === i, p.kind === 'you'); }) }; }),
         finalCls: 'ctab final' + (CU.stage === 'final' ? ' mine' : '') + (CU.stage === 'done' ? ' done' : ''),
         finalState: CU.stage === 'done' ? 'Champion: ' + CU.champion.name : CU.final ? 'Game ' + ((CU.final.games || 0) + 1) + ' of 3' : 'Waiting for group winners',
         finalPlayers: CU.final ? CU.final.players.map(function (p, i) { return pv2(p, CU.final.wins[i], CU.final.winner === i, p.kind === 'you'); }) : [0, 1, 2, 3].map(function (i) { return { name: 'Winner of group ' + 'ABCD'.charAt(i), initial: '?', avCls: 'av-search', hasFlag: false, wins: '', cls: 'cp tbd' }; }),
-        canPlay: CU.stage === 'r1' || CU.stage === 'final', playLabel: CU.stage === 'final' ? 'Play the final, game ' + ((CU.final.games || 0) + 1) + ' of 3' : 'Play group A, game ' + ((CU.tables[0].games || 0) + 1) + ' of 3',
+        canPlay: CU.stage === 'r1' || CU.stage === 'final', playLabel: CU.stage === 'final' ? 'Play the final, game ' + ((CU.final.games || 0) + 1) + ' of 3' : (CU.srv ? 'Play game ' : 'Play group A, game ') + ((CU.tables[0].games || 0) + 1) + ' of 3',
         canWatch: CU.stage === 'out', isDone: CU.stage === 'done' };
     }
 
@@ -3539,7 +3542,7 @@ class Component extends React.Component {
     var R = S.room, code = R.code, tiles = [];
     for (var ci = 0; ci < code.length; ci++) tiles.push(code[ci] === '-' ? { c: '–', cls: 'tile dash', d: 0 } : { c: code[ci], cls: 'tile ' + TILE_CC[tiles.length % 4], d: ci * 70 });
     var posBy = { 2: ['p-b', 'p-t'], 3: ['p-b', 'p-l', 'p-r'], 4: ['p-b', 'p-l', 'p-t', 'p-r'] }[R.size];
-    V.rm = { host: R.tab === 'host', join: R.tab === 'join', hostCls: 'tab' + (R.tab === 'host' ? ' on' : ''), joinCls: 'tab' + (R.tab === 'join' ? ' on' : ''),
+    V.rm = { demo: !!this.preview, host: R.tab === 'host', join: R.tab === 'join', hostCls: 'tab' + (R.tab === 'host' ? ' on' : ''), joinCls: 'tab' + (R.tab === 'join' ? ' on' : ''),
       tiles: tiles, codeAria: 'Room code: ' + code.split('').join(' '), copyD: R.copied === 'ok' ? IC.check : IC.copy, copyLabel: R.copied === 'ok' ? 'Invite copied' : 'Copy invite',
       copyHint: R.copied === 'fail' ? "Couldn't copy. Send the code to your friend yourself." : 'Send the code to a friend. They join your room with it.',
       seats: posBy.map(function (pz, i) { var gst = (R.guests || [])[i - 1]; if (i > 0 && gst) return { cls: 'rt-seat ' + pz + (gst.status === 'joined' ? ' ready' : ' invited'), empty: false, filled: true, name: gst.name, avCls: AVS[lookFromSeed(gst.name).bg], sub: gst.status === 'joined' ? 'Ready' : gst.status === 'notified' ? 'Notified' : 'Invited' }; return i === 0 ? { cls: 'rt-seat ' + pz + ' ready', empty: false, filled: true, name: mp.name, avCls: mp.av, look: mp.look, sub: 'Host' } : { cls: 'rt-seat empty ' + pz, empty: true, filled: false, name: 'Open seat', sub: 'Waiting for a friend' }; }),
@@ -3622,14 +3625,14 @@ class Component extends React.Component {
       if (this.vs) {
         var vsMe = this.pf(0), vsOp = this.pf(1), vt = topicById(g.tid), vstep = this.vs.step;
         V.vs = { show: true, cls: 'vs-ov step-' + vstep + ' tc-' + tColor(g.tid), artCls: 'vs-art tc-' + tColor(g.tid) + (vstep !== 'vs' ? ' counting' : ''), counting: vstep !== 'vs', topic: vt.name, illu: illuView(g.tid), mode: vstep !== 'vs' ? 'Get ready' : g.kind === 'floor' ? 'Floor duel, 30 s each' : g.audio ? g.qs.length + ' tunes' : g.qs.length + ' questions',
-          me: { name: vsMe.name, avCls: vsMe.av, look: vsMe.look, sub: 'Level ' + levelInfo(this.prof.xp).level }, op: { name: vsOp.name, avCls: vsOp.av, look: vsOp.look, sub: g.pending ? 'Plays the same questions later' : this.asyncCh ? 'Got ' + this.asyncCh.them.h + ' right. Beat it!' : g.n > 2 ? '+' + (g.n - 2) + ' more' : vsOp.kind === 'bot' ? 'Computer' : 'Level ' + (vsOp.level || 1), isBot: vsOp.kind === 'bot', flag: vsOp.flag, hasFlag: !!vsOp.flag },
+          me: { name: vsMe.name, avCls: vsMe.av, look: vsMe.look, sub: 'Level ' + levelInfo(this.prof.xp).level }, op: { name: vsOp.name, avCls: vsOp.av, look: vsOp.look, sub: g.pending ? 'Plays the same questions later' : this.asyncCh && this.asyncCh.them ? 'Got ' + this.asyncCh.them.h + ' right. Beat it!' : g.n > 2 ? '+' + (g.n - 2) + ' more' : vsOp.kind === 'bot' ? 'Computer' : 'Level ' + (vsOp.level || 1), isBot: vsOp.kind === 'bot', flag: vsOp.flag, hasFlag: !!vsOp.flag },
           n3: vstep === 'n' && this.vs.n === 3, n2: vstep === 'n' && this.vs.n === 2, n1: vstep === 'n' && this.vs.n === 1, go: vstep === 'go', tense: this.challengeGame || this.source === 'cup', tag: this.challengeGame ? (this.asyncCh && this.asyncCh.daily ? 'Daily Duel' : 'Challenge') : this.source === 'cup' ? (this.cup && this.cup.stage === 'final' ? 'Cup final' : 'Quiz Cup') : this.source === 'tutorial' ? 'Practice' : '' };
         V.vs.hasTag = !!V.vs.tag;
       }
       if (g.n === 2) { var HH = g.hits || g.rights, rs0 = g.kind === 'floor' ? g.clocks[0] : HH[0] * 1000 + g.scores[0], rs1 = g.kind === 'floor' ? g.clocks[1] : HH[1] * 1000 + g.scores[1], rt = rs0 + rs1; V.race = { show: !g.pending, me: rt ? Math.round(100 * rs0 / rt) : 50, cls: 'race' + (rs0 > rs1 ? ' lead' : rs1 > rs0 ? ' behind' : '') }; }
       V.bolt = g.kind === 'quiz' && g.phase === 'reveal' && !!g.bolt;
       V.gSim = this.source === 'online' || this.source === 'cup';
-      if (this.source === 'cup' && this.cup) { var CT = this.cupTable(); V.gCupTag = true; V.cupTagLabel = (this.cup.stage === 'final' ? 'Final' : 'Group ' + CT.id) + ', game ' + Math.min(3, (CT.games || 0) + 1) + ' of 3'; }
+      if (this.source === 'cup' && this.cup) { var CT = this.cupTable(); V.gCupTag = true; V.cupTagLabel = (this.cup.stage === 'final' ? 'Final' : this.cup.srv ? 'Quiz Cup' : 'Group ' + CT.id) + ', game ' + Math.min(3, (CT.games || 0) + 1) + ' of 3'; }
       V.isQuiz = g.kind === 'quiz'; V.isFloor = g.kind === 'floor';
       var gt = topicById(g.tid);
       V.qPlayers = g.scores.map(function (sc, p) { var pr = self.pf(p), em = self.emo[p], answered = g.kind === 'quiz' && g.phase === 'q' && g.picks[p] != null, rev = g.kind === 'quiz' && g.phase === 'reveal';

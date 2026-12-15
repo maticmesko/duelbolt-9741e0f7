@@ -76,13 +76,15 @@ async function next(db: Db, me: any, id: string, qi: number) {
       if (add.length) await db.from("match_answers").upsert(add, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true });
     }
   }
-  const { data: others } = await db.from("match_answers").select("seat, answered_at").eq("match_id", id).eq("q_index", qi).neq("seat", mySeat);
+  const { data: others } = await db.from("match_answers").select("seat, sent_at, answered_at").eq("match_id", id).eq("q_index", qi).neq("seat", mySeat);
+  // a seat that played this question before I got it (challenges, Daily Duel): its tap lands as long after my question as it took them
+  const landsAt = (o: any) => { const at = Date.parse(o.answered_at); return at < sentAt ? sentAt + Math.max(0, at - Date.parse(o.sent_at)) : at; };
   return {
     q_index: qi, total: m.question_ids.length, sec, double: isLast(m, qi),
     question: questionView(q, round.option_order),
     sent_at: sentAt, deadline: sentAt + sec * 1000, server_now: Date.now(),
     // when each other seat's tap lands (for the "opponent answered" tick), no choices
-    others: (others || []).map((o: any) => ({ seat: o.seat, lands_at: o.answered_at ? Date.parse(o.answered_at) : null })),
+    others: (others || []).map((o: any) => ({ seat: o.seat, lands_at: o.answered_at ? landsAt(o) : null })),
   };
 }
 
@@ -204,7 +206,13 @@ async function floorNext(db: Db, me: any, id: string) {
   // your turn: the question at F.qi; your clock starts at turnAt
   const { round, q } = await getRound(db, m, F.qi);
   const { data: have } = await db.from("match_answers").select("*").eq("match_id", id).eq("seat", mySeat).eq("q_index", F.qi).maybeSingle();
-  if (!have) await db.from("match_answers").insert({ match_id: id, seat: mySeat, q_index: F.qi, question_id: q.id, sent_at: new Date(Math.max(now, F.turnAt)).toISOString() });
+  if (!have) {
+    // First time this question reaches the player: their clock starts no earlier than now. The lobby and the
+    // VS countdown take longer than the 3 s head start, which used to cost the first player several seconds.
+    const t0 = Date.now();
+    if (t0 > F.turnAt) { F.turnAt = t0; await db.from("matches").update({ floor: F }).eq("id", id); }
+    await db.from("match_answers").insert({ match_id: id, seat: mySeat, q_index: F.qi, question_id: q.id, sent_at: new Date(Math.max(now, F.turnAt)).toISOString() });
+  }
   ({ m, players } = await loadMatch(db, id));
   return { events, floor: m.floor, q_index: F.qi, question: questionView(q, round.option_order), turn_at: F.turnAt, my_clock: F.clocks[mySeat], server_now: Date.now() };
 }

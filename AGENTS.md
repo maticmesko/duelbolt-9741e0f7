@@ -38,3 +38,7 @@ use the editor.
 - `net.ts` opens the player session through one shared promise (getSession → anonymous sign-in → `ensure_profile`); never call `signInAnonymously` anywhere else. Why: two callers at start-up created guest users in pairs.
 - `net.ts` maps every backend error to the game's own short messages (`sayError`); never pass backend error text to a toast or sheet.
 - Prototype updates come as a patch against the original port blobs: three-way merge (`diff3 -m`; `git apply` is not available here), keep the backend wiring and the hand-added views.
+- Matches run on the server: `net.mm` (`matchmaking`), `net.match` (`match`) and `net.listen` (broadcast) feed `this.srv` in `Game.tsx` (`netEnter` → `srvStart`); the client only plays back what the server sends. Why: scores and rewards must not be decided in the browser.
+- The client bundle carries no question texts or answers: `TOPICS` holds topic meta only, counts come from `topic_question_counts` (`qCount`), and `src/game/previewBank.ts` (made-up sample rows, loaded only for `?preview=`) feeds the sample screens. Never import it from the live path.
+- Only `seats[].computer` seats get the BOT tag; world players are drawn like people.
+- A challenge link is the route `/c/$code`; the game must not rewrite the address while it runs (the router would mount a second game).

@@ -72,6 +72,8 @@ var TOPICS = [
   { id: 'chess', name: 'Chess', cat: 'Games', hue: 'violet', ic: 'pad', q: [] },
   { id: 'internet', name: 'Internet & Tech', cat: 'Tech', hue: 'blue', ic: 'bulb', q: [] }
 ];
+/* The question bank is not in the code: live it comes from the database, and the ?preview= screens get a small sample (src/game/previewBank.ts). */
+export function setSampleBank(b) { TOPICS.forEach(function (t) { t.q = (b && b[t.id]) || []; }); }
 /* melodies: note names with octave, beat length (1 = quarter). '-' is a rest */
 var TUNES = {
   ode: 'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2',
@@ -371,7 +373,7 @@ class Component extends React.Component {
       this.state.camp = 0;
     }
     if (this.preview === 'newtopic') { this.state.sec = 'topics'; var cv0 = imgUrlA('cover_sample.png'); this.state.draft.topics.custom = [{ id: 'c-slovenian-rock', name: 'Slovenian Rock', cat: 'Music', color: 'amber', cover: cv0, desc: 'Legends of Slovenian rock' }]; this.state.tf = { id: '', name: 'Ljubljana Nights', cat: 'Culture', color: 'violet', cover: cv0, desc: '' }; }
-    if (this.preview === 'qphoto') { this.state.sec = 'questions'; this.state.qt = 'flags'; this.state.qsel = 'flags-20'; var fq = TOPICS.filter(function (t) { return t.id === 'flags'; })[0].q[20]; this.state.qf = { q: fq[0], a: fq[1], w1: fq[2], w2: fq[3], w3: fq[4], d: fq[5], type: fq[6].type, img: fq[6].img, alt: fq[6].alt, imgUrl: '' }; }
+    if (this.preview === 'qphoto') { this.state.sec = 'questions'; this.state.qt = 'flags'; var fqs = TOPICS.filter(function (t) { return t.id === 'flags'; })[0].q, fqi = 0; fqs.forEach(function (q, i) { if (!fqi && q[6] && q[6].img) fqi = i; }); this.state.qsel = 'flags-' + fqi; var fq = fqs[fqi]; this.state.qf = { q: fq[0], a: fq[1], w1: fq[2], w2: fq[3], w3: fq[4], d: fq[5], type: fq[6].type, img: fq[6].img, alt: fq[6].alt, imgUrl: '' }; }
     if (this.preview === 'qedit') { this.state.sec = 'questions'; this.state.qt = 'movies'; this.state.qsel = 'movies-3'; var oq = TOPICS[7].q[3]; this.state.qf = { q: oq[0], a: oq[1], w1: oq[2], w2: oq[3], w3: oq[4], d: oq[5] };  var dd = Date.now(); this.store.qmeta = { 'movies-3': { checked: dd - 40 * 864e5, by: 'Matic', hist: [{ t: dd - 40 * 864e5, who: 'Matic', what: 'Marked as checked' }, { t: dd - 41 * 864e5, who: 'Moderator', what: 'Edited: question' }, { t: dd - 220 * 864e5, who: 'Matic', what: 'Imported' }] }, 'movies-0': { checked: dd - 3 * 864e5, by: 'Matic', hist: [] }, 'movies-1': { checked: dd - 240 * 864e5, by: 'Matic', hist: [] } }; }
     if (this.preview === 'import') { this.state.sec = 'questions'; this.state.qt = 'movies'; this.state.imp = { similar: false, text: 'question\tright\twrong 1\twrong 2\twrong 3\tlevel\nWho directed the film Jurassic Park?\tSteven Spielberg\tJames Cameron\tRidley Scott\tGeorge Lucas\t1\nWhich film won Best Picture in 1998?\tTitanic\tGladiator\tFargo\tAmistad\t2\nWho voices Woody in Toy Story?\tTom Hanks\tTim Allen\tBilly Crystal\tJohn Goodman\t1\nWhat colour is the Hulk?\tGreen\tRed\tBlue\tGreen\t1\nWhich film features the ship Nostromo?\tAlien\tAliens\tSolaris\tSunshine\t3\nWhich film features the ship Nostromo?\tAlien\tAliens\tSolaris\tSunshine\t3' }; }
     if (this.preview === 'topics') { this.state.draft.topics.sponsor = { pop: { name: 'Radio 1' }, food: { name: 'Pizzeria Foculus' } }; this.state.saved.topics.sponsor = clone(this.state.draft.topics.sponsor); }

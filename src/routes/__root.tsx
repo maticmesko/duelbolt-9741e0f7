@@ -111,10 +111,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const CONSENT_DEFAULTS = `window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', functionality_storage: 'granted', security_storage: 'granted', wait_for_update: 500 });
+gtag('set', 'ads_data_redaction', true);`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        {/* Google Consent Mode v2 defaults: must run before anything else. Nothing from Google loads yet. */}
+        <script dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULTS }} />
         <HeadContent />
       </head>
       <body>

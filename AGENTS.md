@@ -30,3 +30,6 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## DUELBOLT game — `src/game/Game.tsx` and `src/game/Admin.tsx` are 1:1 ports of the prototype JS (`// @ts-nocheck`); `src/game/views.tsx` is generated from the prototype markup; `src/game/main.css` is the prototype stylesheet verbatim. Keep rules, numbers, DOM and class names identical; no refactors or reformatting. Make targeted edits only where a task asks for it. The game and admin render client-only (ClientOnly + lazy) because they read localStorage and the DOM on start-up.
+- Backend calls for the game live in `src/game/net.ts` and are called from the `net*` methods in `Game.tsx`, so the class stays diffable against the prototype.
+- `src/game/views.tsx` carries hand-added pieces that are not in the prototype markup (`BetaView`, `KeepView`, the "Keep your progress" settings rows); re-apply them if the file is regenerated.
+- localStorage (`bb-profile`, `bb-settings`) stays the instant-paint cache; the server wins on boot for the fields already moved to it (see roadmap for which step moved what).

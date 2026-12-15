@@ -3,6 +3,7 @@
 // Game: ported 1:1 from the DUELBOLT prototype (main.js). Same rules and numbers; do not "clean up".
 import * as React from "react";
 import { AppView } from "./views";
+import * as net from "./net";
 
 /* ---------- topics & question bank (sample set for the prototype) ---------- */
 // q: [question, correct, wrong1, wrong2, wrong3, difficulty 1-3]
@@ -1823,7 +1824,7 @@ class Component extends React.Component {
       'openRules', 'closeRules', 'rulesBg', 'goHome', 'newTable', 'drawCard', 'playPending', 'keepPending', 'cancelPick', 'cancelPickBg', 'askExit', 'cancelExit', 'exitBg', 'doExit',
       'roomHostTab', 'roomJoinTab', 'copyRoom', 'newCode', 'onCode', 'tryJoin', 'codeKey', 'pickClassic', 'pickExtreme', 'multiOne', 'multiAll', 'pressTwist', 'catchIt',
       'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
-      'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit'];
+      'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepGoogle', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep'];
     this.H.forEach(function (k) { self[k] = self[k].bind(self); });
     this.timers = []; this.gid = 0; this.lock = false; this.frozen = false; this.queue = []; this.banner = null; this.bannerK = 0;
     this.aiNote = ''; this.note = ''; this.noteK = 0; this.result = null; this.firstSeat = 0; this.pd = null; this.gi = 0; this.g = null; this.aiTimer = null;
@@ -1849,7 +1850,9 @@ class Component extends React.Component {
         if (pr && pr.v === 1) { this.prof = fillProfile(newProfile(), pr); ['favs', 'friends', 'recent', 'ch'].forEach(function (k) { if (!Array.isArray(this.prof[k])) this.prof[k] = []; }, this); if (!this.prof.owned.fx) this.prof.owned.fx = ['confetti']; if (!this.prof.eq.fx) this.prof.eq.fx = 'confetti'; this.prof.friends = this.prof.friends || []; this.prof.recent = this.prof.recent || []; if (!pr.look) { this.prof.look = lookFromSeed(this.prof.name); this.prof.look.bg = this.prof.av || 1; } }
       } catch (e) { }
       if (!st.consentAt) { st.consent = true; st.cs = { age: null, ads: false, ana: false, more: false }; }
-      if (!this.prof.created) { var nk = randomNick(), PP = this.prof, lk = lookFromSeed(nk + Math.random()); PP.name = nk; PP.look = lk; PP.av = lk.bg; PP.cc = guessCC(); PP.created = true; PP.fresh = true; try { this.save(); } catch (e) { } st.start = true; }
+      if (!this.prof.created) { var nk = randomNick(), PP = this.prof, lk = lookFromSeed(nk + Math.random()); PP.name = nk; PP.look = lk; PP.av = lk.bg; PP.cc = guessCC(); PP.created = true; PP.fresh = true; try { this.save(); } catch (e) { } st.start = true; try { window.__dbFresh = nk; } catch (e) { } }
+      /* dev preview builds the component twice on mount: the second pass must still show the start screen for the profile the first pass just made */
+      else { try { if (this.prof.fresh && window.__dbFresh === this.prof.name) st.start = true; } catch (e) { } }
     }
     if (props && props.theme) st.theme = props.theme;
     if (props && props.cb) st.cb = true;
@@ -1859,13 +1862,86 @@ class Component extends React.Component {
     this.applyPreview(pv);
   }
 
-  componentWillUnmount() { this.clearTimers(); this.gid++; try { clearInterval(this.chTimer); } catch (e) { } }
-  componentDidMount() { var self = this; if (!this.preview) { this.chTimer = setInterval(function () { try { self.checkChallenges(); } catch (e) { } }, 4000); this.booting = true; var bootEnd = function () { if (!self.booting) return; self.booting = false; self.bump(); }; try { document.fonts.ready.then(function () { setTimeout(bootEnd, 250); }); } catch (e) { } setTimeout(bootEnd, 1800); } var un = function () { self.audioUnlock(); }; try { document.addEventListener('pointerdown', un, { passive: true }); document.addEventListener('keydown', un); } catch (e) { } if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } }
+  componentWillUnmount() { this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } }
+  componentDidMount() { var self = this; if (!this.preview) { this.chTimer = setInterval(function () { try { self.checkChallenges(); } catch (e) { } }, 4000); this.booting = true; var bootEnd = function () { if (!self.booting) return; self.booting = false; self.bump(); }; try { document.fonts.ready.then(function () { setTimeout(bootEnd, 250); }); } catch (e) { } setTimeout(bootEnd, 1800); } var un = function () { self.audioUnlock(); }; try { document.addEventListener('pointerdown', un, { passive: true }); document.addEventListener('keydown', un); } catch (e) { } if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview) this.netBoot(); }
+  /* ---------- server (net.ts): identity, settings, consent, beta gate, delete account. XP, coins, items, quests and matches stay on the local simulation until steps 4–5. ---------- */
+  netFail(e) { if (e && e.code === 'beta') { this.betaNeed = true; if (!this.state.beta) this.setState({ beta: { code: '', err: '', busy: false } }); return; } this.toast((e && e.message) || 'Something went wrong. Try again.'); }
+  netBoot() { var self = this, k = this.bootK = (this.bootK || 0) + 1; net.boot().then(function (r) { if (k !== self.bootK) return; self.netApply(r); }).catch(function (e) { if (k === self.bootK) self.netFail(e); }); }
+  netApply(r) {
+    var self = this, st = r.state || {}, pf = st.profile || {}, pv = st.private || {}, pr = pv.prefs || {}, P = this.prof, S = {};
+    this.netOn = true; this.acct = r.account || null; this.srvName = pf.username || '';
+    this.betaNeed = !!(r.cfg && r.cfg.beta && r.cfg.beta.inviteOnly) && !pv.beta_ok;
+    if (pf.username) {
+      P.name = pf.username; P.created = true;
+      if (pf.look && typeof pf.look === 'object' && Object.keys(pf.look).length) { P.look = Object.assign({}, newProfile().look, pf.look); P.av = P.look.bg; }
+      if (pf.country && FLAGS[pf.country]) P.cc = pf.country;
+      if (pf.renamed_at) P.renamedAt = Date.parse(pf.renamed_at);
+    }
+    if (Array.isArray(pr.favs)) P.favs = pr.favs.slice();
+    if (typeof pr.tutDone === 'boolean') P.tutDone = pr.tutDone;
+    if (typeof pr.tourDone === 'boolean') P.tourDone = pr.tourDone;
+    ['sound', 'music', 'cb', 'motion', 'haptics'].forEach(function (k) { if (typeof pr[k] === 'boolean') S[k] = pr[k]; });
+    if (pr.theme && !(this.props && this.props.theme)) S.theme = pr.theme;
+    if (pr.mode === 'extreme' || pr.mode === 'classic') S.mode = pr.mode;
+    var push = false;
+    if (pv.consent_at) { S.consent = false; S.consentAt = Date.parse(pv.consent_at); S.under15 = !!pv.under15; S.adsP = !!pv.consent_ads; S.ana = !!pv.consent_analytics; net.consentUpdate(!S.under15, S.adsP, S.ana); }
+    else if (this.state.consentAt) push = true;
+    else { S.consent = true; if (!this.state.cs) S.cs = { age: null, ads: false, ana: false, more: false }; }
+    if (P.tutDone && pf.username) S.start = false;
+    this.setState(S, function () { self.save(); self.saveSettings(); try { self.syncMusic(true); } catch (e) { } if (push) self.netConsent(true); else if (pv.consent_at) self.netAfterConsent(); });
+  }
+  netConsent(after) { var S = this.state, self = this; if (this.preview) return; net.consentUpdate(!S.under15, !!S.adsP, !!S.ana); net.setConsent(!S.under15, !!S.adsP, !!S.ana).then(function () { if (after) self.netAfterConsent(); }, function (e) { self.netFail(e); }); }
+  /* after consent: the invite code while the beta is closed, then the name on the server, then the daily roll-over */
+  netAfterConsent() { if (!this.netOn) return; if (this.betaNeed) { if (!this.state.beta) this.setState({ beta: { code: '', err: '', busy: false } }); return; } this.netName(0); }
+  netName(n) {
+    var self = this, P = this.prof;
+    if (this.srvName) { net.sync().catch(function (e) { self.netFail(e); }); return; }
+    net.saveProfile(P.name, Object.assign({}, P.look), P.cc).then(function (v) {
+      if (v === 'ok') { self.srvName = P.name; self.netName(0); return; }
+      if (n >= 4) return;
+      P.name = randomNick(); self.save(); self.bump(); self.netName(n + 1);
+    }, function (e) { self.netFail(e); });
+  }
+  nameMsg(v) { return v === 'format' ? 'Use 3–16 letters, numbers, _ or .' : v === 'blocked' ? 'Please pick another name. This one is not allowed.' : v === 'taken' ? 'That username is taken.' : ''; }
+  /* live username check while typing: the client list first, then the server */
+  netNameCheck() {
+    var self = this; clearTimeout(this.nameT); if (this.preview || !this.netOn) return;
+    this.nameT = setTimeout(function () {
+      var o = self.state.ob, nm = String(o.name || '').trim(); if (!o.open || !/^[A-Za-z0-9_.]{3,16}$/.test(nm)) return;
+      var err = self.usernameError(nm); if (err) { self.setState({ ob: Object.assign({}, o, { err: err }) }); return; }
+      net.checkUsername(nm).then(function (v) { var o2 = self.state.ob; if (!o2.open || String(o2.name || '').trim() !== nm) return; var m = self.nameMsg(v); if (m) self.setState({ ob: Object.assign({}, o2, { err: m }) }); }, function () { });
+    }, 350);
+  }
+  /* closed beta: one-field invite code sheet */
+  onBetaCode(e) { var b = this.state.beta; if (!b) return; this.setState({ beta: Object.assign({}, b, { err: '', code: String(e && e.target ? e.target.value : '').slice(0, 24) }) }); }
+  betaKey(e) { if (e && e.key === 'Enter') this.betaGo(); }
+  betaGo() {
+    var self = this, b = this.state.beta, bad = 'That code does not work. Check it and try again.'; if (!b || b.busy) return;
+    var code = String(b.code || '').trim(); if (!code) { this.setState({ beta: Object.assign({}, b, { err: bad }) }); this.snd('bad'); return; }
+    this.setState({ beta: Object.assign({}, b, { busy: true, err: '' }) });
+    net.redeemBeta(code).then(function (ok) {
+      if (!ok) { self.setState({ beta: Object.assign({}, self.state.beta, { busy: false, err: bad }) }); self.snd('bad'); return; }
+      self.betaNeed = false; self.sfx('play'); self.setState({ beta: null }, function () { self.netName(0); });
+    }, function (e) { self.setState({ beta: Object.assign({}, self.state.beta, { busy: false, err: (e && e.message) || 'Something went wrong. Try again.' }) }); });
+  }
+  /* Settings › Keep your progress: link Google or an email to the anonymous account */
+  keepGoogle() { var self = this, A = this.acct; if (this.preview || !this.netOn) return; if (A && A.google) { this.toast('Google is linked to this account.'); return; } this.sfx('open'); net.linkGoogle().catch(function (e) { self.netFail(e); }); }
+  keepEmail() { if (this.preview || !this.netOn) return; this.sfx('open'); var A = this.acct || {}; this.setState({ keep: { email: A.pendingEmail || A.email || '', err: '', busy: false } }); }
+  closeKeep() { this.sfx('close'); this.setState({ keep: null }); }
+  onKeepEmail(e) { var k = this.state.keep; if (!k) return; this.setState({ keep: Object.assign({}, k, { err: '', email: String(e && e.target ? e.target.value : '').slice(0, 120) }) }); }
+  keepEmailKey(e) { if (e && e.key === 'Enter') this.keepEmailGo(); }
+  keepEmailGo() {
+    var self = this, k = this.state.keep; if (!k || k.busy) return; var em = String(k.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { this.setState({ keep: Object.assign({}, k, { err: 'Enter a valid email address.' }) }); this.snd('bad'); return; }
+    this.setState({ keep: Object.assign({}, k, { busy: true, err: '' }) });
+    net.linkEmail(em).then(function (a) { self.acct = a; self.setState({ keep: null }); self.toast('Check your inbox and open the link to confirm ' + em + '.'); },
+      function (e) { self.setState({ keep: Object.assign({}, self.state.keep, { busy: false, err: (e && e.message) || 'Something went wrong. Try again.' }) }); });
+  }
   setTheme(t) { var self = this; this.setState({ theme: t }, function () { self.saveSettings(); }); }
   openTerms() { this.sfx('open'); this.setState({ legal: 'terms' }); }
   openPrivacy() { this.sfx('open'); this.setState({ legal: 'privacy' }); }
   closeLegal() { this.sfx('close'); this.setState({ legal: null }); }
-  toggleAdsP() { var self = this; if (this.state.under15) { this.toast('Personalised ads stay off for players under 15.'); return; } this.setState({ adsP: !this.state.adsP }, function () { self.saveSettings(); }); }
+  toggleAdsP() { var self = this; if (this.state.under15) { this.toast('Personalised ads stay off for players under 15.'); return; } this.setState({ adsP: !this.state.adsP }, function () { self.saveSettings(); self.netConsent(); }); }
   /* consent window on first launch: age, ads, analytics. Refusing is one tap, like agreeing. */
   consentAge15() { this.sfx('select'); this.setState({ cs: Object.assign({}, this.state.cs, { age: 'adult' }) }); }
   consentAgeUnder() { this.sfx('select'); this.setState({ cs: Object.assign({}, this.state.cs, { age: 'child', ads: false, ana: false }) }); }
@@ -1873,20 +1949,25 @@ class Component extends React.Component {
   consentToggleAds() { var c = this.state.cs; if (c.age === 'child') return; this.setState({ cs: Object.assign({}, c, { ads: !c.ads }) }); }
   consentToggleAna() { var c = this.state.cs; if (c.age === 'child') return; this.setState({ cs: Object.assign({}, c, { ana: !c.ana }) }); }
   consentDone(ads, ana) { var c = this.state.cs || {}, self = this; if (!c.age) { this.setState({ cs: Object.assign({}, c, { needAge: true }) }); this.snd('bad'); return; } var kid = c.age === 'child';
-    this.setState({ consent: false, adsP: kid ? false : !!ads, ana: kid ? false : !!ana, under15: kid, consentAt: this.now() }, function () { self.saveSettings(); self.sfx('play'); }); }
+    this.setState({ consent: false, adsP: kid ? false : !!ads, ana: kid ? false : !!ana, under15: kid, consentAt: this.now(), beta: this.betaNeed ? { code: '', err: '', busy: false } : null }, function () { self.saveSettings(); self.sfx('play'); self.netConsent(true); }); }
   consentAll() { this.consentDone(true, true); }
   consentNone() { this.consentDone(false, false); }
   consentSave() { var c = this.state.cs || {}; this.consentDone(!!c.ads, !!c.ana); }
   askDelete() { this.sfx('open'); this.setState({ delAsk: true }); }
   cancelDelete() { this.sfx('close'); this.setState({ delAsk: false }); }
   confirmDelete() {
+    var self = this;
+    if (!this.preview && this.netOn && !this.delGo) { if (this.delBusy) return; this.delBusy = true;
+      net.deleteAccount().then(function () { self.delBusy = false; self.netOn = false; self.srvName = ''; self.betaNeed = false; self.acct = null; self.delGo = true; self.confirmDelete(); self.delGo = false; self.netBoot(); },
+        function (e) { self.delBusy = false; self.setState({ delAsk: false }); self.netFail(e); });
+      return; }
     try { ['bb-profile', 'bb-settings', 'bb-reports', 'bb-adstats'].forEach(function (k) { window.localStorage.removeItem(k); }); } catch (e) { }
     this.clearTimers(); this.gid++; this.g = null; this.result = null; this.lobby = null;
     var PP = newProfile(), nk = randomNick(), lk = lookFromSeed(nk + Math.random()); PP.name = nk; PP.look = lk; PP.av = lk.bg; PP.cc = guessCC(); PP.created = true; PP.fresh = true; this.prof = PP; try { this.save(); } catch (e) { }
-    this.setState({ delAsk: false, screen: 'hub', tab: 'play', start: true, consent: true, cs: { age: null, ads: false, ana: false, more: false }, adsP: false, ana: false, under15: false, consentAt: 0 }, function () { });
+    this.setState({ delAsk: false, screen: 'hub', tab: 'play', start: true, consent: true, cs: { age: null, ads: false, ana: false, more: false }, adsP: false, ana: false, under15: false, consentAt: 0, beta: null, keep: null }, function () { });
     this.toast('Your account and its data are deleted.');
   }
-  toggleAna() { var self = this; if (this.state.under15) { this.toast('Analytics stay off for players under 15.'); return; } this.setState({ ana: !this.state.ana }, function () { self.saveSettings(); }); }
+  toggleAna() { var self = this; if (this.state.under15) { this.toast('Analytics stay off for players under 15.'); return; } this.setState({ ana: !this.state.ana }, function () { self.saveSettings(); self.netConsent(); }); }
   load(key, ms) { var self = this; this.busy = this.busy || {}; var tok = Date.now() + Math.random(); this.busy[key] = tok; this.bump(); setTimeout(function () { if (self.busy[key] === tok) { delete self.busy[key]; self.bump(); } }, ms); }
   isBusy(key) { return !!(this.busy && this.busy[key]); }
   toggleCb() { var self = this; this.setState({ cb: !this.state.cb }, function () { self.saveSettings(); }); }
@@ -1924,10 +2005,12 @@ class Component extends React.Component {
   save() {
     if (this.preview) return;
     try { window.localStorage.setItem('bb-profile', JSON.stringify(this.prof)); } catch (e) { }
+    if (this.netOn) net.savePrefs({ favs: (this.prof.favs || []).slice(), tutDone: !!this.prof.tutDone, tourDone: !!this.prof.tourDone });
   }
   saveSettings() {
     if (this.preview) return;
     try { window.localStorage.setItem('bb-settings', JSON.stringify({ sound: this.state.sound, music: this.state.music, theme: this.state.theme, cb: this.state.cb, motion: this.state.motion, haptics: this.state.haptics, mode: this.state.mode, adsP: !!this.state.adsP, ana: !!this.state.ana, under15: !!this.state.under15, consentAt: this.state.consentAt || 0 })); } catch (e) { }
+    if (this.netOn) net.savePrefs({ sound: this.state.sound, music: this.state.music, theme: this.state.theme, cb: this.state.cb, motion: this.state.motion, haptics: this.state.haptics, mode: this.state.mode });
   }
   refreshPeriods() {
     var P = this.prof, t = this.now(), dn = dayNum(t);
@@ -3639,11 +3722,16 @@ class Component extends React.Component {
   saveProfile() {
     var wasNew = !this.prof.created;
     this.afterSave = wasNew;
-    var o = this.state.ob, P = this.prof, nm = String(o.name || '').trim().slice(0, 16) || randomNick();
+    var o = this.state.ob, P = this.prof, nm = this.obNm || String(o.name || '').trim().slice(0, 16) || randomNick();
     var locked = this.renameDaysLeft() > 0 && nm !== P.name;
     if (locked) nm = P.name;
     var err = this.usernameError(nm);
     if (err) { this.setState({ ob: Object.assign({}, o, { err: err }) }); this.snd('bad'); return; }
+    if (!this.preview && this.netOn && !this.obNm) { var self = this; if (this.obBusy) return; this.obBusy = true;
+      net.saveProfile(nm, Object.assign({}, o.look), o.cc).then(function (v) { self.obBusy = false;
+        if (v !== 'ok') { self.setState({ ob: Object.assign({}, self.state.ob, { err: self.nameMsg(v) || 'Something went wrong. Try again.' }) }); self.snd('bad'); return; }
+        self.srvName = nm; self.obNm = nm; self.saveProfile(); self.obNm = ''; }, function (e) { self.obBusy = false; self.netFail(e); });
+      return; }
     if (P.created && nm !== P.name) P.renamedAt = this.now();
     P.name = nm; P.look = Object.assign({}, o.look); P.av = o.look.bg; P.cc = o.cc;
     var first = !P.created;
@@ -3931,7 +4019,7 @@ class Component extends React.Component {
     V.ob = { title: O.edit ? 'Edit profile' : 'Trivia duels in ' + TOPICS.length + ' topics', sub: O.edit ? 'Change how others see you in duels.' : 'Pick a name and a face. Then play 7 quick questions against an opponent. No sign-up needed.', isNew: !O.edit,
       err: O.err || '', hasErr: !!O.err, nameLocked: O.edit && this.renameDaysLeft() > 0, nameHint: O.edit ? (this.renameDaysLeft() > 0 ? 'You can change your username again in ' + this.renameDaysLeft() + ' days.' : 'You can change your username once every 30 days.') : 'This is your username. Friends find you with it.',
       name: O.name, nameShown: String(O.name || '').trim() || 'Your name', initial: obInitial, avCls: AVS[O.look.bg], cta: O.edit ? 'Save' : 'Let’s play', canCancel: !!O.edit,
-      onName: function (e) { if (O.edit && self.renameDaysLeft() > 0) return; self.setState({ ob: Object.assign({}, self.state.ob, { err: '', name: String(e && e.target ? e.target.value : '').replace(/[^A-Za-z0-9_.]/g, '').slice(0, 16) }) }); },
+      onName: function (e) { if (O.edit && self.renameDaysLeft() > 0) return; self.setState({ ob: Object.assign({}, self.state.ob, { err: '', name: String(e && e.target ? e.target.value : '').replace(/[^A-Za-z0-9_.]/g, '').slice(0, 16) }) }, function () { self.netNameCheck(); }); },
       shuffle: function () { self.setState({ ob: Object.assign({}, self.state.ob, { name: randomNick() }) }); },
       save: function () { self.saveProfile(); }, cancel: function () { self.setState({ ob: Object.assign({}, self.state.ob, { open: false }) }); },
       look: O.look, randomize: function () { var lk = lookFromSeed(Math.random()); self.setState({ ob: Object.assign({}, self.state.ob, { look: lk }) }); },
@@ -4052,7 +4140,10 @@ class Component extends React.Component {
       needAge: !!CS.needAge && !CS.age, more: !!CS.more, kid: CS.age === 'child', notKid: CS.age !== 'child', adsCls: 'set-row' + (CS.ads ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), anaCls: 'set-row' + (CS.ana ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), adsOn: CS.ads ? 'true' : 'false', anaOn: CS.ana ? 'true' : 'false',
       allLabel: CS.age === 'child' ? 'Continue' : 'Accept all', moreLabel: CS.more ? 'Hide choices' : 'Choose' };
     V.hasDelAsk = !!S.delAsk; V.under15 = !!S.under15;
-    V.showStart = !!S.start && S.screen === 'hub' && !S.consent; if (V.showStart) { var sids = START_IDS.filter(function (x) { var t = topicById(x); return t && !t.audio; }).slice(0, 9); V.startTiles = sids.map(function (id) { var t = topicById(id); return { name: t.name, illu: illuView(id), cls: 'itile tc-' + tColor(id), pick: function () { self.startPick(id); } }; }); V.startMe = { name: P.name, look: P.look, avCls: AVS[P.look.bg] || AVS[1] }; }
+    var BT = S.beta; V.showBeta = !!BT && !S.consent && !this.preview; V.beta = BT ? { code: BT.code, err: BT.err || '', hasErr: !!BT.err, busy: !!BT.busy } : {};
+    var KP = S.keep, AC = this.acct || {}; V.showKeep = !!KP && !this.preview; V.keep = { email: KP ? KP.email : '', err: KP ? KP.err || '' : '', hasErr: !!(KP && KP.err), busy: !!(KP && KP.busy),
+      googleNote: AC.google ? 'linked' : 'use your account on other devices', emailNote: AC.email ? AC.email : AC.pendingEmail ? 'check your inbox: ' + AC.pendingEmail : 'use your account on other devices' };
+    V.showStart = !!S.start && S.screen === 'hub' && !S.consent && !S.beta; if (V.showStart) { var sids = START_IDS.filter(function (x) { var t = topicById(x); return t && !t.audio; }).slice(0, 9); V.startTiles = sids.map(function (id) { var t = topicById(id); return { name: t.name, illu: illuView(id), cls: 'itile tc-' + tColor(id), pick: function () { self.startPick(id); } }; }); V.startMe = { name: P.name, look: P.look, avCls: AVS[P.look.bg] || AVS[1] }; }
     V.booting = !!this.booting;
     V.busyBoard = this.isBusy('board'); V.busyTBoard = this.isBusy('tboard'); V.busyReport = this.isBusy('report'); V.notBusyReport = !V.busyReport; V.boardCls = 'board' + (V.busyBoard ? ' is-hidden' : ''); V.skel = [1, 2, 3, 4, 5, 6];
     var LG = S.legal && LEGAL[S.legal]; V.hasLegal = !!LG; V.legal = LG ? { title: LG.title, updated: 'Last updated ' + LG.updated, intro: LG.intro, sections: LG.sections.map(function (x, i) { return { h: (i + 1) + '. ' + x.h, p: x.p.map(function (t) { return { t: t }; }) }; }), other: S.legal === 'terms' ? 'Privacy Policy' : 'Terms of Use', isTerms: S.legal === 'terms', isPriv: S.legal !== 'terms' } : {};

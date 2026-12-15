@@ -128,7 +128,8 @@ async function fn<T>(name: string, body: Dict = {}): Promise<T> {
 }
 
 /* ---------- boot ---------- */
-export type Boot = { state: Dict; cfg: Dict; account: Account };
+export type Topics = { rows: Dict[]; counts: Record<string, number> };
+export type Boot = { state: Dict; cfg: Dict; account: Account; topics: Topics | null };
 let booting: Promise<Boot> | null = null;
 // Shared while in flight, so a remount during start-up reuses the same sign-in and state.
 export function boot(): Promise<Boot> {
@@ -137,9 +138,10 @@ export function boot(): Promise<Boot> {
 }
 async function bootOnce(): Promise<Boot> {
   await ensureSession();
-  const [state, cfgRow] = await Promise.all([
+  const [state, cfgRow, tp] = await Promise.all([
     rpc<Dict>("my_state"),
     supabase.from("app_config").select("cfg").eq("id", 1).maybeSingle(),
+    topics().catch(() => null),
   ]);
   if (!state) throw netError("profile", undefined, 409);
   const priv = state["private"] as Dict | undefined;
@@ -148,7 +150,7 @@ async function bootOnce(): Promise<Boot> {
   // Settings changed here and not saved yet win over what the server still has.
   if (priv) priv["prefs"] = { ...prefs, ...sendingPrefs, ...pendingPrefs };
   cacheSet(state);
-  return { state, cfg: ((cfgRow.data?.cfg as Dict | null) || {}) as Dict, account: await account() };
+  return { state, cfg: ((cfgRow.data?.cfg as Dict | null) || {}) as Dict, account: await account(), topics: tp };
 }
 
 // Rolls quests, season, week and streak over on the server. Before the invite code and the
@@ -157,6 +159,61 @@ export async function sync(): Promise<Dict | null> {
   try { return await fn<Dict>("profile-action", { action: "sync", tz: new Date().getTimezoneOffset() }); }
   catch (e) { const c = (e as NetError).code; if (c === "beta" || c === "onboarding") return null; throw e; }
 }
+
+/* ---------- topics: names, colours and how many questions each has (the questions themselves stay on the server) ---------- */
+const TOPICS_KEY = "db-topics";
+export function cachedTopics(): Topics | null {
+  try { return JSON.parse(window.localStorage.getItem(TOPICS_KEY) || "null"); } catch { return null; }
+}
+export async function topics(): Promise<Topics> {
+  const [t, c] = await Promise.all([
+    supabase.from("topics").select("id, name, category, hue, icon, audio, active, sponsor, cover_url, sort").order("sort"),
+    rpc<{ topic_id: string; questions: number }[]>("topic_question_counts"),
+  ]);
+  if (t.error) throw netError(t.error.code || "server", undefined, 500);
+  const counts: Record<string, number> = {};
+  for (const r of c || []) counts[r.topic_id] = Number(r.questions) || 0;
+  const out: Topics = { rows: (t.data || []) as Dict[], counts };
+  try { window.localStorage.setItem(TOPICS_KEY, JSON.stringify(out)); } catch { /* storage full or blocked */ }
+  return out;
+}
+
+/* ---------- matches: every mode runs on the server (edge functions matchmaking and match) ---------- */
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// A lost connection or a server hiccup is retried; a refusal from the game ({error, message}) is final.
+async function call<T>(name: string, body: Dict, tries: number): Promise<T> {
+  for (let n = 0; ; n++) {
+    try { return await fn<T>(name, body); }
+    catch (e) {
+      const er = e as NetError;
+      if (n >= tries - 1 || !(er.status === 0 || er.status >= 500)) throw e;
+      await sleep(600 * (n + 1));
+    }
+  }
+}
+export function mm<T = Dict>(body: Dict, tries = 3) { return call<T>("matchmaking", body, tries); }
+export function match<T = Dict>(body: Dict, tries = 5) { return call<T>("match", body, tries); }
+
+// Realtime broadcast hints from the edge functions (match:<id>, player:<profile id>). Returns the unsubscribe.
+export function listen(topic: string, on: (event: string, payload: Dict) => void): () => void {
+  const ch = supabase.channel(topic);
+  ch.on("broadcast", { event: "*" }, (m: { event: string; payload?: unknown }) => on(m.event, (m.payload || {}) as Dict)).subscribe();
+  return () => { void supabase.removeChannel(ch); };
+}
+
+// The match being played, so a reload can pick it up again while it is still live.
+const MATCH_KEY = "db-match";
+export function matchSaved(): Dict | null {
+  try { return JSON.parse(window.localStorage.getItem(MATCH_KEY) || "null"); } catch { return null; }
+}
+export function matchSave(m: Dict | null) {
+  try { if (m) window.localStorage.setItem(MATCH_KEY, JSON.stringify(m)); else window.localStorage.removeItem(MATCH_KEY); } catch { /* ignore */ }
+}
+
+export function dailyBoard(day: string) {
+  return rpc<Dict[]>("daily_board", { _day: day, _limit: 3 });
+}
+export function searchPlayers(q: string) { return rpc<Dict[]>("search_players", { _q: q }); }
 
 /* ---------- consent ---------- */
 export function consentUpdate(adult: boolean, ads: boolean, analytics: boolean) {
@@ -231,5 +288,5 @@ export async function deleteAccount() {
   clearTimeout(prefsTimer); pendingPrefs = {}; sendingPrefs = {}; knownPrefs = {};
   await supabase.auth.signOut({ scope: "local" });
   slot[SLOT] = null; booting = null; // a boot still in flight belongs to the deleted player
-  cacheClear();
+  cacheClear(); matchSave(null);
 }

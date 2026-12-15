@@ -5,889 +5,71 @@ import * as React from "react";
 import { AppView } from "./views";
 import * as net from "./net";
 
-/* ---------- topics & question bank (sample set for the prototype) ---------- */
-// q: [question, correct, wrong1, wrong2, wrong3, difficulty 1-3]
+/* ---------- topics (meta only: the questions live on the server; n = how many, until the live counts load) ---------- */
 var TOPICS = [
-  { id: 'capitals', name: 'World Capitals', cat: 'Geography', hue: 'blue', ic: 'globe', q: [
-    ['Capital of Australia?', 'Canberra', 'Sydney', 'Melbourne', 'Perth', 1],
-    ['Capital of Canada?', 'Ottawa', 'Toronto', 'Vancouver', 'Montreal', 1],
-    ['Capital of Slovenia?', 'Ljubljana', 'Maribor', 'Bled', 'Koper', 1],
-    ['Capital of Turkey?', 'Ankara', 'Istanbul', 'Izmir', 'Bursa', 1],
-    ['Capital of Brazil?', 'Brasília', 'Rio de Janeiro', 'São Paulo', 'Salvador', 1],
-    ['Capital of Morocco?', 'Rabat', 'Casablanca', 'Marrakesh', 'Fes', 2],
-    ['Capital of New Zealand?', 'Wellington', 'Auckland', 'Christchurch', 'Hamilton', 2],
-    ['Capital of Switzerland (federal city)?', 'Bern', 'Zurich', 'Geneva', 'Basel', 2],
-    ['Capital of Vietnam?', 'Hanoi', 'Ho Chi Minh City', 'Da Nang', 'Hue', 2],
-    ['Capital of Nigeria?', 'Abuja', 'Lagos', 'Kano', 'Ibadan', 2],
-    ['Capital of Kazakhstan?', 'Astana', 'Almaty', 'Shymkent', 'Karaganda', 3],
-    ['Capital of Myanmar?', 'Naypyidaw', 'Yangon', 'Mandalay', 'Bago', 3]
-  ] },
-  { id: 'geo', name: 'Geography', cat: 'Geography', hue: 'mint', ic: 'mountain', q: [
-    ['Longest river in Europe?', 'Volga', 'Danube', 'Rhine', 'Dnieper', 2],
-    ['Highest mountain in the world?', 'Mount Everest', 'K2', 'Kangchenjunga', 'Lhotse', 1],
-    ['Largest ocean?', 'Pacific', 'Atlantic', 'Indian', 'Arctic', 1],
-    ['Largest country by area?', 'Russia', 'Canada', 'China', 'USA', 1],
-    ['Which country has the most islands?', 'Sweden', 'Indonesia', 'Philippines', 'Japan', 3],
-    ['The Atacama Desert is in…', 'Chile', 'Peru', 'Mexico', 'Namibia', 2],
-    ['Highest peak in Slovenia?', 'Triglav', 'Grintovec', 'Stol', 'Mangart', 1],
-    ['Smallest country in the world?', 'Vatican City', 'Monaco', 'San Marino', 'Liechtenstein', 1],
-    ['Lake Titicaca lies on the border of Peru and…', 'Bolivia', 'Chile', 'Ecuador', 'Brazil', 2],
-    ['Which sea has no coastline?', 'Sargasso Sea', 'Coral Sea', 'Tasman Sea', 'Arabian Sea', 3],
-    ['Largest island in the Mediterranean?', 'Sicily', 'Sardinia', 'Cyprus', 'Crete', 2],
-    ['The Danube flows into the…', 'Black Sea', 'Adriatic Sea', 'Baltic Sea', 'Aegean Sea', 2]
-  ] },
-  { id: 'space', name: 'Space', cat: 'Science', hue: 'violet', ic: 'planet', q: [
-    ['Largest planet in our solar system?', 'Jupiter', 'Saturn', 'Neptune', 'Uranus', 1],
-    ['Closest planet to the Sun?', 'Mercury', 'Venus', 'Mars', 'Earth', 1],
-    ['First person to walk on the Moon?', 'Neil Armstrong', 'Buzz Aldrin', 'Yuri Gagarin', 'Michael Collins', 1],
-    ['The Red Planet is…', 'Mars', 'Venus', 'Jupiter', 'Mercury', 1],
-    ['First human in space?', 'Yuri Gagarin', 'Alan Shepard', 'John Glenn', 'Valentina Tereshkova', 1],
-    ['Which planet has the most known moons (2024)?', 'Saturn', 'Jupiter', 'Uranus', 'Neptune', 3],
-    ['Hottest planet in the solar system?', 'Venus', 'Mercury', 'Mars', 'Jupiter', 2],
-    ['Our galaxy is called the…', 'Milky Way', 'Andromeda', 'Triangulum', 'Sombrero', 1],
-    ['Light from the Sun reaches Earth in about…', '8 minutes', '8 seconds', '8 hours', '80 minutes', 2],
-    ['Pluto was reclassified as a dwarf planet in…', '2006', '1996', '2010', '2001', 2],
-    ['Which planet rotates on its side?', 'Uranus', 'Neptune', 'Saturn', 'Venus', 2],
-    ['Space telescope launched in 2021?', 'James Webb', 'Hubble', 'Kepler', 'Spitzer', 2]
-  ] },
-  { id: 'body', name: 'Human Body', cat: 'Science', hue: 'coral', ic: 'heart', q: [
-    ['How many bones in an adult human body?', '206', '186', '226', '256', 2],
-    ['Largest organ of the human body?', 'Skin', 'Liver', 'Brain', 'Lungs', 1],
-    ['Smallest bone is found in the…', 'Ear', 'Toe', 'Finger', 'Nose', 2],
-    ['How many chambers does the heart have?', '4', '2', '3', '6', 1],
-    ['Red blood cells carry oxygen using…', 'Haemoglobin', 'Insulin', 'Keratin', 'Collagen', 2],
-    ['Which organ produces insulin?', 'Pancreas', 'Liver', 'Kidney', 'Spleen', 2],
-    ['Adults usually have how many teeth?', '32', '28', '30', '36', 1],
-    ['The femur is in the…', 'Thigh', 'Arm', 'Skull', 'Chest', 1],
-    ['Which vitamin does sunlight help the body make?', 'Vitamin D', 'Vitamin C', 'Vitamin A', 'Vitamin B12', 1],
-    ['The strongest muscle by force is the…', 'Masseter (jaw)', 'Biceps', 'Heart', 'Tongue', 3],
-    ['Where is the cornea?', 'Eye', 'Ear', 'Knee', 'Throat', 1],
-    ['Blood type known as the universal donor?', 'O negative', 'AB positive', 'A negative', 'B positive', 2]
-  ] },
-  { id: 'animals', name: 'Animals', cat: 'Nature', hue: 'mint', ic: 'paw', q: [
-    ['Fastest land animal?', 'Cheetah', 'Lion', 'Pronghorn', 'Greyhound', 1],
-    ['Largest animal ever known?', 'Blue whale', 'African elephant', 'Megalodon', 'Argentinosaurus', 1],
-    ['A group of crows is called a…', 'Murder', 'Pack', 'Pride', 'School', 2],
-    ['How many hearts does an octopus have?', '3', '1', '2', '8', 2],
-    ['Which mammal can truly fly?', 'Bat', 'Flying squirrel', 'Sugar glider', 'Colugo', 1],
-    ['A baby kangaroo is a…', 'Joey', 'Kit', 'Cub', 'Calf', 1],
-    ['The olm, a cave salamander, is famous in…', 'Slovenia', 'Norway', 'Portugal', 'Greece', 2],
-    ['Which bird lays the largest eggs?', 'Ostrich', 'Emu', 'Albatross', 'Condor', 1],
-    ['Pandas mostly eat…', 'Bamboo', 'Fish', 'Berries', 'Insects', 1],
-    ['How many legs does a spider have?', '8', '6', '10', '12', 1],
-    ['Which animal sleeps standing up?', 'Horse', 'Cat', 'Dog', 'Rabbit', 2],
-    ['A narwhal’s tusk is actually a…', 'Tooth', 'Horn', 'Bone', 'Nose', 2]
-  ] },
-  { id: 'football', name: 'Football', cat: 'Sport', hue: 'mint', ic: 'ball', q: [
-    ['Country with the most World Cup titles?', 'Brazil', 'Germany', 'Italy', 'Argentina', 1],
-    ['Who won the 2022 World Cup?', 'Argentina', 'France', 'Croatia', 'Brazil', 1],
-    ['How many players per team on the pitch?', '11', '10', '12', '9', 1],
-    ['Which club plays at Anfield?', 'Liverpool', 'Everton', 'Man United', 'Chelsea', 1],
-    ['Slovenian goalkeeper who long played for Atlético Madrid?', 'Jan Oblak', 'Samir Handanović', 'Vid Belec', 'Klemen Lavrič', 1],
-    ['A “hat-trick” means scoring…', '3 goals', '2 goals', '4 goals', 'From a corner', 1],
-    ['Where was the first World Cup held (1930)?', 'Uruguay', 'Brazil', 'Italy', 'England', 2],
-    ['Club with the most Champions League/European Cup titles?', 'Real Madrid', 'AC Milan', 'Bayern Munich', 'Liverpool', 1],
-    ['Euro 2016 winner?', 'Portugal', 'France', 'Germany', 'Spain', 2],
-    ['Length of a regular match (without extra time)?', '90 minutes', '80 minutes', '100 minutes', '120 minutes', 1],
-    ['Which country hosted the 2018 World Cup?', 'Russia', 'Qatar', 'Brazil', 'Germany', 1],
-    ['VAR stands for…', 'Video Assistant Referee', 'Visual Action Review', 'Video Action Replay', 'Verified Assist Rule', 1]
-  ] },
-  { id: 'olympics', name: 'Olympics', cat: 'Sport', hue: 'amber', ic: 'rings', q: [
-    ['How many rings in the Olympic logo?', '5', '4', '6', '7', 1],
-    ['Most Olympic medals ever (individual)?', 'Michael Phelps', 'Usain Bolt', 'Larisa Latynina', 'Carl Lewis', 1],
-    ['City of the 2024 Summer Olympics?', 'Paris', 'Los Angeles', 'Tokyo', 'Brisbane', 1],
-    ['Ancient Olympics began in…', 'Greece', 'Italy', 'Egypt', 'Turkey', 1],
-    ['Usain Bolt’s 100 m world record?', '9.58 s', '9.63 s', '9.69 s', '9.72 s', 2],
-    ['The 2020 Summer Games were held in…', 'Tokyo', 'Beijing', 'Seoul', 'Rio', 1],
-    ['Slovenian ski jumper with Olympic gold in 2018 (team) & 2022?', 'Ursa Bogataj', 'Peter Prevc', 'Tina Maze', 'Nika Križnar', 3],
-    ['Which sport debuted at Tokyo 2020?', 'Skateboarding', 'Golf', 'Rugby sevens', 'Triathlon', 2],
-    ['Winter Olympics 2026 host?', 'Milan–Cortina', 'Salt Lake City', 'Sapporo', 'Innsbruck', 2],
-    ['The marathon distance is about…', '42.2 km', '40 km', '45 km', '38.5 km', 1],
-    ['Olympic flame is lit at…', 'Olympia', 'Athens', 'Sparta', 'Delphi', 2],
-    ['Gold medals are mostly made of…', 'Silver', 'Gold', 'Bronze', 'Copper', 3]
-  ] },
-  { id: 'movies', name: 'Movies', cat: 'Film & TV', hue: 'coral', ic: 'film', q: [
-    ['Director of “Jurassic Park”?', 'Steven Spielberg', 'James Cameron', 'George Lucas', 'Ridley Scott', 1],
-    ['Highest-grossing film of all time (not adjusted)?', 'Avatar', 'Avengers: Endgame', 'Titanic', 'Star Wars: The Force Awakens', 2],
-    ['“I’ll be back” is said by…', 'The Terminator', 'Rambo', 'Rocky', 'RoboCop', 1],
-    ['Which film won Best Picture for 2023 (Oscars 2024)?', 'Oppenheimer', 'Barbie', 'Poor Things', 'Killers of the Flower Moon', 2],
-    ['Hogwarts appears in which series?', 'Harry Potter', 'Narnia', 'Lord of the Rings', 'Percy Jackson', 1],
-    ['Toy Story was made by…', 'Pixar', 'DreamWorks', 'Illumination', 'Blue Sky', 1],
-    ['The ship in “Titanic” sank in…', '1912', '1905', '1921', '1898', 1],
-    ['Who plays Jack Sparrow?', 'Johnny Depp', 'Orlando Bloom', 'Brad Pitt', 'Jude Law', 1],
-    ['“Parasite” (Best Picture) is from…', 'South Korea', 'Japan', 'China', 'Thailand', 2],
-    ['Fictional metal in Wakanda?', 'Vibranium', 'Adamantium', 'Mithril', 'Unobtanium', 2],
-    ['Composer of the “Star Wars” score?', 'John Williams', 'Hans Zimmer', 'Howard Shore', 'Danny Elfman', 2],
-    ['First feature-length animated film by Disney?', 'Snow White', 'Pinocchio', 'Bambi', 'Fantasia', 2]
-  ] },
-  { id: 'tv', name: 'TV Series', cat: 'Film & TV', hue: 'violet', ic: 'tv', q: [
-    ['Coffee shop in “Friends”?', 'Central Perk', 'Monk’s Café', 'Luke’s Diner', 'The Max', 1],
-    ['Walter White is the lead in…', 'Breaking Bad', 'Ozark', 'Narcos', 'Dexter', 1],
-    ['Westeros is the setting of…', 'Game of Thrones', 'The Witcher', 'Vikings', 'The Last Kingdom', 1],
-    ['Town in “Stranger Things”?', 'Hawkins', 'Riverdale', 'Twin Peaks', 'Sunnydale', 1],
-    ['Paper company in the US “The Office”?', 'Dunder Mifflin', 'Wernham Hogg', 'Initech', 'Vandelay', 1],
-    ['How many Friends are main characters?', '6', '5', '7', '4', 1],
-    ['“Squid Game” is from…', 'South Korea', 'Japan', 'China', 'Taiwan', 1],
-    ['Sherlock (2010) starred…', 'Benedict Cumberbatch', 'Tom Hiddleston', 'Matt Smith', 'David Tennant', 1],
-    ['Family name in “Succession”?', 'Roy', 'Crawley', 'Dutton', 'Byrde', 2],
-    ['Show with the Upside Down?', 'Stranger Things', 'Dark', 'Lost', 'The OA', 1],
-    ['Doctor Who travels in the…', 'TARDIS', 'DeLorean', 'Enterprise', 'Millennium Falcon', 1],
-    ['“Winter is coming” is the motto of House…', 'Stark', 'Lannister', 'Targaryen', 'Baratheon', 2]
-  ] },
-  { id: 'pop', name: 'Pop Music', cat: 'Music', hue: 'pink', ic: 'mic', q: [
-    ['“Bad Guy” singer?', 'Billie Eilish', 'Dua Lipa', 'Ariana Grande', 'Lorde', 1],
-    ['“Shape of You” singer?', 'Ed Sheeran', 'Sam Smith', 'Shawn Mendes', 'Harry Styles', 1],
-    ['Queen’s lead singer?', 'Freddie Mercury', 'David Bowie', 'Elton John', 'Brian May', 1],
-    ['“Blinding Lights” is by…', 'The Weeknd', 'Drake', 'Bruno Mars', 'Post Malone', 1],
-    ['Taylor Swift’s 2014 album named after a year?', '1989', '1999', '1979', '2001', 2],
-    ['Eurovision 2024 winner?', 'Nemo (Switzerland)', 'Baby Lasagna (Croatia)', 'Loreen (Sweden)', 'Måneskin (Italy)', 2],
-    ['ABBA won Eurovision with…', 'Waterloo', 'Dancing Queen', 'Mamma Mia', 'SOS', 1],
-    ['Beyoncé was in which group?', 'Destiny’s Child', 'TLC', 'Spice Girls', 'En Vogue', 1],
-    ['“Rolling in the Deep” singer?', 'Adele', 'Amy Winehouse', 'Duffy', 'Florence Welch', 1],
-    ['K-pop group behind “Dynamite”?', 'BTS', 'BLACKPINK', 'EXO', 'TWICE', 1],
-    ['Lady Gaga’s debut single?', 'Just Dance', 'Poker Face', 'Bad Romance', 'Paparazzi', 3],
-    ['How many members in The Beatles?', '4', '5', '3', '6', 1]
-  ] },
-  { id: 'retro', name: '80s & 90s', cat: 'Music', hue: 'amber', ic: 'cassette', q: [
-    ['“Thriller” is by…', 'Michael Jackson', 'Prince', 'Madonna', 'Lionel Richie', 1],
-    ['Nirvana’s singer?', 'Kurt Cobain', 'Eddie Vedder', 'Chris Cornell', 'Layne Staley', 1],
-    ['“Wannabe” (1996) is by…', 'Spice Girls', 'All Saints', 'B*Witched', 'Bananarama', 1],
-    ['Year the Berlin Wall fell?', '1989', '1987', '1991', '1985', 1],
-    ['Handheld console Nintendo launched in 1989?', 'Game Boy', 'Game Gear', 'Lynx', 'Virtual Boy', 1],
-    ['“Like a Prayer” singer?', 'Madonna', 'Cyndi Lauper', 'Whitney Houston', 'Janet Jackson', 1],
-    ['“Smells Like Teen Spirit” year?', '1991', '1993', '1989', '1995', 2],
-    ['Sitcom “The Fresh Prince of Bel-Air” starred…', 'Will Smith', 'Eddie Murphy', 'Chris Rock', 'Martin Lawrence', 1],
-    ['Toy craze of 1996 that needed feeding?', 'Tamagotchi', 'Furby', 'Pokémon cards', 'Beanie Babies', 2],
-    ['Band behind “Take On Me”?', 'a-ha', 'Duran Duran', 'Europe', 'Roxette', 1],
-    ['Slovenia became independent in…', '1991', '1989', '1992', '1995', 1],
-    ['Film with “Hasta la vista, baby” (1991)?', 'Terminator 2', 'Total Recall', 'Predator', 'RoboCop', 2]
-  ] },
-  { id: 'history', name: 'History', cat: 'History', hue: 'amber', ic: 'column', q: [
-    ['First President of the USA?', 'George Washington', 'Thomas Jefferson', 'Abraham Lincoln', 'John Adams', 1],
-    ['World War II ended in…', '1945', '1944', '1946', '1939', 1],
-    ['Who built Machu Picchu?', 'The Inca', 'The Maya', 'The Aztecs', 'The Olmecs', 1],
-    ['The Magna Carta was signed in…', '1215', '1066', '1415', '1314', 2],
-    ['Ancient wonder in Alexandria?', 'The Lighthouse', 'The Colossus', 'The Hanging Gardens', 'The Mausoleum', 2],
-    ['First woman to win a Nobel Prize?', 'Marie Curie', 'Ada Lovelace', 'Rosalind Franklin', 'Florence Nightingale', 1],
-    ['Year of the French Revolution’s start?', '1789', '1776', '1799', '1815', 1],
-    ['Roman emperor who made Christianity legal?', 'Constantine', 'Nero', 'Augustus', 'Caligula', 2],
-    ['Napoleon was finally defeated at…', 'Waterloo', 'Austerlitz', 'Leipzig', 'Trafalgar', 1],
-    ['The Titanic’s maiden voyage started in…', 'Southampton', 'Liverpool', 'Belfast', 'New York', 2],
-    ['Slovenia joined the EU in…', '2004', '2007', '2001', '1995', 1],
-    ['Who painted the Sistine Chapel ceiling?', 'Michelangelo', 'Raphael', 'Leonardo', 'Donatello', 1]
-  ] },
-  { id: 'inventions', name: 'Inventions', cat: 'Science', hue: 'blue', ic: 'bulb', q: [
-    ['Who invented the telephone (patent 1876)?', 'Alexander Graham Bell', 'Thomas Edison', 'Nikola Tesla', 'Guglielmo Marconi', 1],
-    ['The World Wide Web was invented by…', 'Tim Berners-Lee', 'Bill Gates', 'Steve Jobs', 'Vint Cerf', 1],
-    ['Penicillin was discovered by…', 'Alexander Fleming', 'Louis Pasteur', 'Robert Koch', 'Joseph Lister', 1],
-    ['First iPhone came out in…', '2007', '2005', '2008', '2010', 1],
-    ['Printing press inventor (c. 1440)?', 'Johannes Gutenberg', 'Leonardo da Vinci', 'Galileo', 'Martin Luther', 1],
-    ['The Wright brothers flew in…', '1903', '1899', '1910', '1914', 2],
-    ['Dynamite was invented by…', 'Alfred Nobel', 'Marie Curie', 'James Watt', 'Henry Ford', 1],
-    ['Slovenian-born engineer of the rotating space station concept?', 'Herman Potočnik Noordung', 'Jurij Vega', 'Janez Puh', 'Jožef Stefan', 3],
-    ['QWERTY first appeared on…', 'Typewriters', 'Computers', 'Telegraphs', 'Phones', 2],
-    ['Who is known for the alternating current system?', 'Nikola Tesla', 'Thomas Edison', 'Michael Faraday', 'Ohm', 1],
-    ['The first programmable computer pioneer (Analytical Engine notes)?', 'Ada Lovelace', 'Grace Hopper', 'Alan Turing', 'Hedy Lamarr', 2],
-    ['Velcro was inspired by…', 'Burrs', 'Spider silk', 'Geckos', 'Seashells', 2]
-  ] },
-  { id: 'food', name: 'Food & Drink', cat: 'Lifestyle', hue: 'coral', ic: 'cup', q: [
-    ['Main ingredient of guacamole?', 'Avocado', 'Tomato', 'Lime', 'Pepper', 1],
-    ['Sushi originally comes from…', 'Japan', 'China', 'Korea', 'Thailand', 1],
-    ['Most expensive spice by weight?', 'Saffron', 'Vanilla', 'Cardamom', 'Cinnamon', 1],
-    ['Potica is a traditional cake from…', 'Slovenia', 'Poland', 'Austria', 'Hungary', 1],
-    ['Espresso + steamed milk + foam =', 'Cappuccino', 'Americano', 'Ristretto', 'Affogato', 1],
-    ['Feta cheese is from…', 'Greece', 'Italy', 'Turkey', 'France', 1],
-    ['Paella is a dish from…', 'Spain', 'Portugal', 'Mexico', 'Italy', 1],
-    ['Which nut is used in marzipan?', 'Almond', 'Hazelnut', 'Walnut', 'Pistachio', 1],
-    ['Champagne must come from…', 'France', 'Italy', 'Spain', 'Any country', 1],
-    ['Kimchi is mainly fermented…', 'Cabbage', 'Rice', 'Soy beans', 'Fish', 1],
-    ['Hottest of these peppers?', 'Carolina Reaper', 'Jalapeño', 'Habanero', 'Cayenne', 2],
-    ['Tiramisu contains…', 'Mascarpone', 'Ricotta', 'Feta', 'Brie', 2]
-  ] },
-  { id: 'art', name: 'Art', cat: 'Culture', hue: 'pink', ic: 'brush', q: [
-    ['Who painted the Mona Lisa?', 'Leonardo da Vinci', 'Michelangelo', 'Raphael', 'Botticelli', 1],
-    ['“The Starry Night” is by…', 'Vincent van Gogh', 'Claude Monet', 'Paul Cézanne', 'Edvard Munch', 1],
-    ['“The Scream” is by…', 'Edvard Munch', 'Gustav Klimt', 'Egon Schiele', 'Francis Bacon', 1],
-    ['Where is the Mona Lisa displayed?', 'The Louvre', 'Uffizi', 'Prado', 'Rijksmuseum', 1],
-    ['Picasso co-founded which movement?', 'Cubism', 'Impressionism', 'Surrealism', 'Pop Art', 1],
-    ['“The Persistence of Memory” (melting clocks)?', 'Salvador Dalí', 'René Magritte', 'Joan Miró', 'Max Ernst', 1],
-    ['Andy Warhol painted cans of…', 'Soup', 'Beans', 'Paint', 'Cola', 1],
-    ['“Girl with a Pearl Earring” painter?', 'Johannes Vermeer', 'Rembrandt', 'Rubens', 'Van Eyck', 2],
-    ['Slovenian architect of the Ljubljana Triple Bridge?', 'Jože Plečnik', 'Max Fabiani', 'Ivan Vurnik', 'Edvard Ravnikar', 2],
-    ['Monet is linked to which movement?', 'Impressionism', 'Baroque', 'Cubism', 'Dada', 1],
-    ['“The Kiss” (gold leaf) is by…', 'Gustav Klimt', 'Auguste Rodin', 'Egon Schiele', 'Alphonse Mucha', 2],
-    ['Statue of David sculptor?', 'Michelangelo', 'Bernini', 'Donatello', 'Canova', 1]
-  ] },
-  { id: 'books', name: 'Literature', cat: 'Culture', hue: 'blue', ic: 'book', q: [
-    ['Who wrote “1984”?', 'George Orwell', 'Aldous Huxley', 'Ray Bradbury', 'H. G. Wells', 1],
-    ['“Romeo and Juliet” author?', 'William Shakespeare', 'Christopher Marlowe', 'Charles Dickens', 'John Milton', 1],
-    ['Sherlock Holmes was created by…', 'Arthur Conan Doyle', 'Agatha Christie', 'Edgar Allan Poe', 'Wilkie Collins', 1],
-    ['“Pride and Prejudice” author?', 'Jane Austen', 'Charlotte Brontë', 'Emily Brontë', 'George Eliot', 1],
-    ['Slovenia’s national poet?', 'France Prešeren', 'Ivan Cankar', 'Srečko Kosovel', 'Oton Župančič', 1],
-    ['“One Hundred Years of Solitude” author?', 'Gabriel García Márquez', 'Jorge Luis Borges', 'Pablo Neruda', 'Isabel Allende', 2],
-    ['The Hobbit’s hero?', 'Bilbo Baggins', 'Frodo Baggins', 'Samwise Gamgee', 'Gandalf', 1],
-    ['“Don Quixote” author?', 'Miguel de Cervantes', 'Lope de Vega', 'Federico García Lorca', 'Dante', 1],
-    ['Who wrote “The Little Prince”?', 'Antoine de Saint-Exupéry', 'Jules Verne', 'Victor Hugo', 'Albert Camus', 1],
-    ['“Moby-Dick” is a…', 'Whale', 'Shark', 'Ship', 'Captain', 1],
-    ['“War and Peace” author?', 'Leo Tolstoy', 'Fyodor Dostoevsky', 'Anton Chekhov', 'Ivan Turgenev', 1],
-    ['Hercule Poirot is from…', 'Belgium', 'France', 'Switzerland', 'Luxembourg', 2]
-  ] },
-  { id: 'games', name: 'Video Games', cat: 'Games', hue: 'violet', ic: 'pad', q: [
-    ['Mario’s brother?', 'Luigi', 'Wario', 'Toad', 'Yoshi', 1],
-    ['Best-selling game of all time?', 'Minecraft', 'Tetris', 'GTA V', 'Wii Sports', 2],
-    ['Link is the hero of…', 'The Legend of Zelda', 'Final Fantasy', 'Metroid', 'Kingdom Hearts', 1],
-    ['Company behind PlayStation?', 'Sony', 'Nintendo', 'Microsoft', 'Sega', 1],
-    ['Sonic is a…', 'Hedgehog', 'Fox', 'Echidna', 'Armadillo', 1],
-    ['Pac-Man first released in…', '1980', '1985', '1978', '1983', 2],
-    ['“Victory Royale” is from…', 'Fortnite', 'PUBG', 'Apex Legends', 'Warzone', 1],
-    ['Creeper is an enemy in…', 'Minecraft', 'Terraria', 'Roblox', 'Fortnite', 1],
-    ['Tetris was created in the…', 'Soviet Union', 'Japan', 'USA', 'UK', 2],
-    ['Pikachu’s type?', 'Electric', 'Fire', 'Normal', 'Psychic', 1],
-    ['Nintendo console released 2017?', 'Switch', 'Wii U', 'GameCube', '3DS', 1],
-    ['Lara Croft’s series?', 'Tomb Raider', 'Uncharted', 'Prince of Persia', 'Hitman', 1]
-  ] },
-  { id: 'science', name: 'Science', cat: 'Science', hue: 'mint', ic: 'atom', q: [
-    ['Chemical symbol for gold?', 'Au', 'Ag', 'Gd', 'Go', 1],
-    ['Water boils at sea level at…', '100 °C', '90 °C', '110 °C', '120 °C', 1],
-    ['H₂O is…', 'Water', 'Hydrogen peroxide', 'Salt', 'Ozone', 1],
-    ['Speed of light is about…', '300,000 km/s', '30,000 km/s', '3,000 km/s', '3 million km/s', 2],
-    ['Most abundant gas in Earth’s air?', 'Nitrogen', 'Oxygen', 'Carbon dioxide', 'Argon', 1],
-    ['Who proposed the theory of relativity?', 'Albert Einstein', 'Isaac Newton', 'Niels Bohr', 'Stephen Hawking', 1],
-    ['pH of pure water?', '7', '0', '14', '5', 1],
-    ['Lightest element?', 'Hydrogen', 'Helium', 'Lithium', 'Carbon', 1],
-    ['Slovenian physicist of the Stefan–Boltzmann law?', 'Jožef Stefan', 'Jurij Vega', 'Friderik Pregl', 'Herman Potočnik', 2],
-    ['DNA shape?', 'Double helix', 'Single strand', 'Triple ring', 'Square lattice', 1],
-    ['Which planet’s gravity is strongest?', 'Jupiter', 'Saturn', 'Earth', 'Neptune', 2],
-    ['Absolute zero in Celsius?', '−273.15 °C', '−100 °C', '−459.67 °C', '−200 °C', 2]
-  ] },
-  { id: 'words', name: 'Words & Languages', cat: 'Culture', hue: 'amber', ic: 'abc', q: [
-    ['“Hello” in Spanish?', 'Hola', 'Bonjour', 'Ciao', 'Hallo', 1],
-    ['Most spoken native language?', 'Mandarin Chinese', 'English', 'Spanish', 'Hindi', 1],
-    ['How many letters in the English alphabet?', '26', '24', '28', '25', 1],
-    ['“Merci” means…', 'Thank you', 'Please', 'Sorry', 'Goodbye', 1],
-    ['Slovene has a grammatical number called…', 'Dual', 'Trial', 'Paucal', 'Collective', 2],
-    ['Opposite of “ancient”?', 'Modern', 'Old', 'Antique', 'Historic', 1],
-    ['Which language has the word “Kindergarten”?', 'German', 'Dutch', 'Danish', 'Swedish', 1],
-    ['A word that reads the same backwards is a…', 'Palindrome', 'Anagram', 'Homonym', 'Acronym', 1],
-    ['“Arigatō” is Japanese for…', 'Thank you', 'Hello', 'Goodbye', 'Yes', 1],
-    ['Official languages of Switzerland?', '4', '2', '3', '5', 2],
-    ['“Laser” is originally an…', 'Acronym', 'Onomatopoeia', 'Loanword', 'Brand name', 2],
-    ['Esperanto was created by…', 'L. L. Zamenhof', 'J. R. R. Tolkien', 'Noam Chomsky', 'Johann Schleyer', 3]
-  ] },
-  { id: 'europe', name: 'Europe', cat: 'Geography', hue: 'blue', ic: 'flag', q: [
-    ['Currency of Slovenia?', 'Euro', 'Tolar', 'Kuna', 'Forint', 1],
-    ['Which country is NOT in the EU?', 'Norway', 'Austria', 'Croatia', 'Finland', 1],
-    ['EU Parliament seat (official)?', 'Strasbourg', 'Brussels', 'Luxembourg', 'Geneva', 2],
-    ['Lake Bled is in…', 'Slovenia', 'Austria', 'Switzerland', 'Italy', 1],
-    ['Country shaped like a boot?', 'Italy', 'Greece', 'Portugal', 'Croatia', 1],
-    ['How many countries border Slovenia?', '4', '3', '5', '6', 1],
-    ['Capital of Croatia?', 'Zagreb', 'Split', 'Rijeka', 'Zadar', 1],
-    ['Which city has the Atomium?', 'Brussels', 'Amsterdam', 'Vienna', 'Copenhagen', 2],
-    ['Most populous EU country?', 'Germany', 'France', 'Italy', 'Spain', 1],
-    ['The Postojna Cave is in…', 'Slovenia', 'Croatia', 'Bosnia', 'Montenegro', 1],
-    ['Which country has the most UNESCO sites?', 'Italy', 'France', 'Spain', 'Germany', 2],
-    ['Language of Malta besides English?', 'Maltese', 'Italian', 'Arabic', 'Greek', 2]
-  ] },
+  { id: 'capitals', name: 'World Capitals', cat: 'Geography', hue: 'blue', ic: 'globe', n: 12 },
+  { id: 'geo', name: 'Geography', cat: 'Geography', hue: 'mint', ic: 'mountain', n: 12 },
+  { id: 'space', name: 'Space', cat: 'Science', hue: 'violet', ic: 'planet', n: 12 },
+  { id: 'body', name: 'Human Body', cat: 'Science', hue: 'coral', ic: 'heart', n: 12 },
+  { id: 'animals', name: 'Animals', cat: 'Nature', hue: 'mint', ic: 'paw', n: 12 },
+  { id: 'football', name: 'Football', cat: 'Sport', hue: 'mint', ic: 'ball', n: 12 },
+  { id: 'olympics', name: 'Olympics', cat: 'Sport', hue: 'amber', ic: 'rings', n: 12 },
+  { id: 'movies', name: 'Movies', cat: 'Film & TV', hue: 'coral', ic: 'film', n: 12 },
+  { id: 'tv', name: 'TV Series', cat: 'Film & TV', hue: 'violet', ic: 'tv', n: 12 },
+  { id: 'pop', name: 'Pop Music', cat: 'Music', hue: 'pink', ic: 'mic', n: 12 },
+  { id: 'retro', name: '80s & 90s', cat: 'Music', hue: 'amber', ic: 'cassette', n: 12 },
+  { id: 'history', name: 'History', cat: 'History', hue: 'amber', ic: 'column', n: 12 },
+  { id: 'inventions', name: 'Inventions', cat: 'Science', hue: 'blue', ic: 'bulb', n: 12 },
+  { id: 'food', name: 'Food & Drink', cat: 'Lifestyle', hue: 'coral', ic: 'cup', n: 12 },
+  { id: 'art', name: 'Art', cat: 'Culture', hue: 'pink', ic: 'brush', n: 12 },
+  { id: 'books', name: 'Literature', cat: 'Culture', hue: 'blue', ic: 'book', n: 12 },
+  { id: 'games', name: 'Video Games', cat: 'Games', hue: 'violet', ic: 'pad', n: 12 },
+  { id: 'science', name: 'Science', cat: 'Science', hue: 'mint', ic: 'atom', n: 12 },
+  { id: 'words', name: 'Words & Languages', cat: 'Culture', hue: 'amber', ic: 'abc', n: 12 },
+  { id: 'europe', name: 'Europe', cat: 'Geography', hue: 'blue', ic: 'flag', n: 12 },
   /* audio topics: tunes are synthesised in the browser (public-domain melodies) */
-  { id: 'classical', name: 'Classical Tunes', cat: 'Music', hue: 'pink', ic: 'note', audio: true, q: [
-    ['Name the piece', 'Ode to Joy', 'Für Elise', 'Canon in D', 'Swan Lake', 1, 'ode'],
-    ['Name the piece', 'Für Elise', 'Moonlight Sonata', 'Turkish March', 'Ode to Joy', 1, 'elise'],
-    ['Name the piece', 'In the Hall of the Mountain King', 'Morning Mood', 'Ride of the Valkyries', 'Danse Macabre', 2, 'hall'],
-    ['Name the piece', 'Eine kleine Nachtmusik', 'The Four Seasons', 'Turkish March', 'Radetzky March', 2, 'nacht'],
-    ['Name the piece', 'Can-can (Infernal Galop)', 'William Tell Overture', 'Radetzky March', 'Blue Danube', 2, 'cancan'],
-    ['Name the piece', 'Morning Mood', 'Swan Lake', 'Clair de lune', 'Gymnopédie No. 1', 2, 'morning'],
-    ['Name the piece', 'Habanera (Carmen)', 'Toreador Song', 'La donna è mobile', 'Nessun dorma', 3, 'habanera'],
-    ['Name the piece', 'Brahms’ Lullaby', 'Silent Night', 'Ave Maria', 'Greensleeves', 1, 'lullaby'],
-    ['Name the piece', 'Wedding March (Mendelssohn)', 'Bridal Chorus', 'Pomp and Circumstance', 'Hallelujah', 2, 'wedding'],
-    ['Name the piece', 'Turkish March (Mozart)', 'Für Elise', 'Minuet in G', 'Hungarian Dance No. 5', 2, 'turkish']
-  ] },
-  { id: 'folk', name: 'Folk Tunes', cat: 'Music', hue: 'amber', ic: 'note', audio: true, q: [
-    ['Name the tune', 'Twinkle, Twinkle, Little Star', 'Mary Had a Little Lamb', 'Baa, Baa, Black Sheep', 'Frère Jacques', 1, 'twinkle'],
-    ['Name the tune', 'Jingle Bells', 'Deck the Halls', 'We Wish You a Merry Christmas', 'Silent Night', 1, 'jingle'],
-    ['Name the tune', 'Frère Jacques', 'London Bridge', 'Row, Row, Row Your Boat', 'Old MacDonald', 1, 'jacques'],
-    ['Name the tune', 'Happy Birthday', 'For He’s a Jolly Good Fellow', 'Auld Lang Syne', 'Twinkle, Twinkle', 1, 'bday'],
-    ['Name the tune', 'Greensleeves', 'Scarborough Fair', 'Danny Boy', 'Amazing Grace', 2, 'green'],
-    ['Name the tune', 'Mary Had a Little Lamb', 'Hot Cross Buns', 'Twinkle, Twinkle', 'Three Blind Mice', 1, 'mary'],
-    ['Name the tune', 'Oh! Susanna', 'Yankee Doodle', 'Camptown Races', 'Clementine', 3, 'susanna'],
-    ['Name the tune', 'Silent Night', 'O Holy Night', 'Jingle Bells', 'Away in a Manger', 1, 'silent'],
-    ['Name the tune', 'Amazing Grace', 'Danny Boy', 'Auld Lang Syne', 'Greensleeves', 2, 'grace'],
-    ['Name the tune', 'Row, Row, Row Your Boat', 'Frère Jacques', 'London Bridge', 'Pop Goes the Weasel', 1, 'row']
-  ] },
-  { id: 'flags', name: 'Flags of the World', cat: 'Geography', hue: 'coral', ic: 'flag', q: [
-    ['Which country’s flag has a red maple leaf?', 'Canada', 'United States', 'Austria', 'Switzerland', 1],
-    ['Which country has a square national flag (besides Vatican City)?', 'Switzerland', 'Austria', 'Denmark', 'Japan', 2],
-    ['A red circle on a white background is the flag of…', 'Japan', 'China', 'South Korea', 'Bangladesh', 1],
-    ['Which flag shows a cedar tree?', 'Lebanon', 'Cyprus', 'Canada', 'Israel', 2],
-    ['How many stars are on the flag of the United States?', '50', '48', '13', '52', 1],
-    ['Which country’s flag is not a rectangle?', 'Nepal', 'Bhutan', 'Sri Lanka', 'Vietnam', 2],
-    ['The Union Jack appears in the flag of…', 'Australia', 'Canada', 'South Africa', 'India', 1],
-    ['Germany’s flag, top to bottom?', 'Black, red, gold', 'Red, white, black', 'Black, gold, red', 'Gold, red, black', 2],
-    ['Which country’s national flag shows a dragon?', 'Bhutan', 'China', 'Vietnam', 'Mongolia', 2],
-    ['Which flag shows an eagle eating a snake?', 'Mexico', 'Albania', 'Egypt', 'Ecuador', 2],
-    ['Blue over yellow, two equal stripes: whose flag?', 'Ukraine', 'Sweden', 'Romania', 'Kazakhstan', 1],
-    ['Which flag has Mount Triglav in its coat of arms?', 'Slovenia', 'Slovakia', 'Croatia', 'Serbia', 1],
-    /* photo questions: q[6] = { type: 'photo' (image only) | 'photo_text' (image + question), img: key or URL, alt } */
-    ['', 'Japan', 'South Korea', 'Bangladesh', 'China', 1, { type: 'photo', img: 'flag_jp', alt: 'White flag with a red circle' }],
-    ['', 'Ireland', 'Italy', 'Ivory Coast', 'India', 2, { type: 'photo', img: 'flag_ie', alt: 'Green, white and orange vertical stripes' }],
-    ['', 'Belgium', 'Germany', 'Romania', 'Chad', 2, { type: 'photo', img: 'flag_be', alt: 'Black, yellow and red vertical stripes' }],
-    ['', 'Sweden', 'Norway', 'Finland', 'Denmark', 1, { type: 'photo', img: 'flag_se', alt: 'Yellow cross on blue' }],
-    ['', 'Norway', 'Iceland', 'Denmark', 'Sweden', 2, { type: 'photo', img: 'flag_no', alt: 'Blue cross edged in white on red' }],
-    ['', 'Poland', 'Indonesia', 'Monaco', 'Austria', 2, { type: 'photo', img: 'flag_pl', alt: 'White over red' }],
-    ['', 'Netherlands', 'Luxembourg', 'France', 'Russia', 2, { type: 'photo', img: 'flag_nl', alt: 'Red, white and blue horizontal stripes' }],
-    ['', 'Greece', 'Uruguay', 'Israel', 'Cyprus', 1, { type: 'photo', img: 'flag_gr', alt: 'Blue and white stripes with a white cross' }],
-    ['On which continent is this country?', 'Africa', 'South America', 'Asia', 'Europe', 2, { type: 'photo_text', img: 'flag_ng', alt: 'Green, white, green vertical stripes' }],
-    ['Which language is spoken here?', 'Portuguese', 'Spanish', 'French', 'Italian', 1, { type: 'photo_text', img: 'flag_br', alt: 'Green flag with a yellow diamond and blue globe' }],
-    ['What is this country’s capital?', 'Rome', 'Milan', 'Naples', 'Turin', 1, { type: 'photo_text', img: 'flag_it', alt: 'Green, white and red vertical stripes' }],
-    ['Which sea borders this country?', 'Black Sea', 'Baltic Sea', 'Caspian Sea', 'Adriatic Sea', 2, { type: 'photo_text', img: 'flag_ua', alt: 'Blue over yellow' }],
-    ['What is this country’s capital?', 'Berlin', 'Munich', 'Hamburg', 'Frankfurt', 1, { type: 'photo_text', img: 'flag_de', alt: 'Black, red and gold horizontal stripes' }],
-    ['Which country is its eastern neighbour?', 'Russia', 'Sweden', 'Estonia', 'Norway', 2, { type: 'photo_text', img: 'flag_fi', alt: 'Blue cross on white' }]
-  ] },
-  { id: 'rivers', name: 'Rivers & Lakes', cat: 'Geography', hue: 'blue', ic: 'globe', q: [
-    ['Longest river in Africa?', 'Nile', 'Congo', 'Niger', 'Zambezi', 1],
-    ['Which river flows through Paris?', 'Seine', 'Loire', 'Rhône', 'Thames', 1],
-    ['Deepest lake in the world?', 'Lake Baikal', 'Lake Tanganyika', 'Caspian Sea', 'Lake Superior', 2],
-    ['Which river carries the most water?', 'Amazon', 'Nile', 'Yangtze', 'Mississippi', 1],
-    ['Lake Bled is in…', 'Slovenia', 'Austria', 'Switzerland', 'Italy', 1],
-    ['Which river flows through Vienna, Budapest and Belgrade?', 'Danube', 'Rhine', 'Elbe', 'Sava', 1],
-    ['Largest freshwater lake by surface area?', 'Lake Superior', 'Lake Victoria', 'Lake Baikal', 'Lake Huron', 2],
-    ['Victoria Falls lie on which river?', 'Zambezi', 'Nile', 'Congo', 'Limpopo', 2],
-    ['Which river runs through London?', 'Thames', 'Severn', 'Avon', 'Mersey', 1],
-    ['Lake Titicaca lies between Peru and…', 'Bolivia', 'Chile', 'Ecuador', 'Argentina', 2],
-    ['The Ganges is sacred in…', 'Hinduism', 'Buddhism', 'Sikhism', 'Jainism', 1],
-    ['Longest river in Europe?', 'Volga', 'Danube', 'Rhine', 'Dnieper', 2]
-  ] },
-  { id: 'islands', name: 'Islands', cat: 'Geography', hue: 'mint', ic: 'globe', q: [
-    ['Largest island in the world (not a continent)?', 'Greenland', 'New Guinea', 'Borneo', 'Madagascar', 1],
-    ['Sicily belongs to…', 'Italy', 'Greece', 'Malta', 'Spain', 1],
-    ['Which large island lies off the southeast coast of Africa?', 'Madagascar', 'Sri Lanka', 'Borneo', 'Cuba', 1],
-    ['Bali is part of…', 'Indonesia', 'Thailand', 'Philippines', 'Malaysia', 1],
-    ['Corsica belongs to…', 'France', 'Italy', 'Spain', 'Greece', 1],
-    ['Honolulu is on which Hawaiian island?', 'Oʻahu', 'Maui', 'Kauaʻi', 'The Big Island', 2],
-    ['Largest Croatian island?', 'Krk', 'Hvar', 'Brač', 'Korčula', 3],
-    ['Tasmania is a state of…', 'Australia', 'New Zealand', 'Indonesia', 'Papua New Guinea', 1],
-    ['The Galápagos Islands belong to…', 'Ecuador', 'Peru', 'Chile', 'Colombia', 2],
-    ['Which island country is called the land of fire and ice?', 'Iceland', 'Japan', 'New Zealand', 'Greenland', 1],
-    ['Capital of Cuba?', 'Havana', 'Santiago de Cuba', 'Varadero', 'Kingston', 1],
-    ['How many main islands make up Japan?', '4', '3', '6', '9', 2]
-  ] },
-  { id: 'mountains', name: 'Mountains', cat: 'Geography', hue: 'violet', ic: 'mountain', q: [
-    ['Highest mountain in the world?', 'Mount Everest', 'K2', 'Kangchenjunga', 'Lhotse', 1],
-    ['Highest mountain in Slovenia?', 'Triglav', 'Grintovec', 'Stol', 'Mangart', 1],
-    ['Highest mountain in Africa?', 'Kilimanjaro', 'Mount Kenya', 'Mount Elbrus', 'Ras Dashen', 1],
-    ['The Matterhorn sits on the border of Switzerland and…', 'Italy', 'France', 'Austria', 'Germany', 2],
-    ['Highest peak in the Alps?', 'Mont Blanc', 'Matterhorn', 'Monte Rosa', 'Grossglockner', 1],
-    ['Which range is the traditional border between Europe and Asia?', 'Ural Mountains', 'Carpathians', 'Alps', 'Pyrenees', 1],
-    ['Mount Fuji is on which island?', 'Honshu', 'Hokkaido', 'Kyushu', 'Shikoku', 2],
-    ['Highest mountain in South America?', 'Aconcagua', 'Chimborazo', 'Huascarán', 'Ojos del Salado', 2],
-    ['K2 lies on the border of Pakistan and…', 'China', 'India', 'Nepal', 'Afghanistan', 2],
-    ['Highest mountain in North America?', 'Denali', 'Mount Logan', 'Mount Whitney', 'Mount Rainier', 2],
-    ['The Pyrenees separate France and…', 'Spain', 'Italy', 'Portugal', 'Switzerland', 1],
-    ['Mount Olympus, home of the Greek gods, is in…', 'Greece', 'Turkey', 'Cyprus', 'Italy', 1]
-  ] },
-  { id: 'usstates', name: 'US States', cat: 'Geography', hue: 'coral', ic: 'flag', q: [
-    ['Largest US state by area?', 'Alaska', 'Texas', 'California', 'Montana', 1],
-    ['Which state is the Sunshine State?', 'Florida', 'California', 'Hawaii', 'Arizona', 1],
-    ['Capital of California?', 'Sacramento', 'Los Angeles', 'San Francisco', 'San Diego', 2],
-    ['Which is the Lone Star State?', 'Texas', 'Nevada', 'Arizona', 'Oklahoma', 1],
-    ['Las Vegas is in…', 'Nevada', 'Arizona', 'Utah', 'California', 1],
-    ['Which state joined last, in 1959?', 'Hawaii', 'Alaska', 'Arizona', 'New Mexico', 2],
-    ['Capital of New York State?', 'Albany', 'New York City', 'Buffalo', 'Syracuse', 2],
-    ['Mount Rushmore is in…', 'South Dakota', 'North Dakota', 'Wyoming', 'Montana', 2],
-    ['Which state has the most people?', 'California', 'Texas', 'Florida', 'New York', 1],
-    ['The Grand Canyon is mainly in…', 'Arizona', 'Utah', 'Colorado', 'Nevada', 1],
-    ['How many US states are there?', '50', '48', '51', '52', 1],
-    ['Which state is famous for potatoes?', 'Idaho', 'Iowa', 'Ohio', 'Maine', 2]
-  ] },
-  { id: 'landmarks', name: 'Famous Landmarks', cat: 'Geography', hue: 'amber', ic: 'column', q: [
-    ['The Eiffel Tower is in…', 'Paris', 'Lyon', 'Brussels', 'Marseille', 1],
-    ['Machu Picchu is in…', 'Peru', 'Bolivia', 'Ecuador', 'Mexico', 1],
-    ['The Taj Mahal was built as a…', 'Tomb', 'Palace', 'Temple', 'Fortress', 2],
-    ['Where is the Colosseum?', 'Rome', 'Athens', 'Naples', 'Istanbul', 1],
-    ['Christ the Redeemer overlooks…', 'Rio de Janeiro', 'São Paulo', 'Lisbon', 'Buenos Aires', 1],
-    ['The Sagrada Família is in…', 'Barcelona', 'Madrid', 'Seville', 'Valencia', 1],
-    ['Petra, the rose-red city, is in…', 'Jordan', 'Egypt', 'Israel', 'Lebanon', 2],
-    ['The Acropolis stands above…', 'Athens', 'Rome', 'Thessaloniki', 'Sparta', 1],
-    ['Angkor Wat is in…', 'Cambodia', 'Thailand', 'Laos', 'Vietnam', 2],
-    ['Which landmark was a gift from France to the USA?', 'Statue of Liberty', 'Golden Gate Bridge', 'Liberty Bell', 'Washington Monument', 1],
-    ['Neuschwanstein Castle is in…', 'Germany', 'Austria', 'Switzerland', 'Czechia', 2],
-    ['Who designed Ljubljana’s Triple Bridge?', 'Jože Plečnik', 'Max Fabiani', 'Ivan Vurnik', 'Ivan Grohar', 2]
-  ] },
-  { id: 'chemistry', name: 'Chemistry', cat: 'Science', hue: 'mint', ic: 'atom', q: [
-    ['Chemical symbol for gold?', 'Au', 'Ag', 'Gd', 'Go', 1],
-    ['H₂O is…', 'Water', 'Hydrogen peroxide', 'Salt', 'Oxygen', 1],
-    ['Most abundant gas in Earth’s air?', 'Nitrogen', 'Oxygen', 'Carbon dioxide', 'Argon', 1],
-    ['The symbol Fe stands for…', 'Iron', 'Fluorine', 'Lead', 'Tin', 1],
-    ['pH of pure water?', '7', '0', '5', '14', 1],
-    ['Which element has atomic number 1?', 'Hydrogen', 'Helium', 'Oxygen', 'Carbon', 1],
-    ['Table salt is sodium and…', 'Chlorine', 'Calcium', 'Carbon', 'Potassium', 1],
-    ['Which gas do plants take from the air?', 'Carbon dioxide', 'Oxygen', 'Nitrogen', 'Hydrogen', 1],
-    ['Who published the periodic table in 1869?', 'Dmitri Mendeleev', 'Marie Curie', 'Antoine Lavoisier', 'John Dalton', 2],
-    ['Only metal that is liquid at room temperature?', 'Mercury', 'Gallium', 'Lead', 'Sodium', 2],
-    ['Diamonds are made of…', 'Carbon', 'Silicon', 'Quartz', 'Calcium', 1],
-    ['Noble gas that glows red-orange in signs?', 'Neon', 'Argon', 'Helium', 'Xenon', 2]
-  ] },
-  { id: 'physics', name: 'Physics', cat: 'Science', hue: 'blue', ic: 'atom', q: [
-    ['Unit of electrical resistance?', 'Ohm', 'Volt', 'Ampere', 'Watt', 1],
-    ['Speed of light, roughly, in km per second?', '300,000', '30,000', '3,000,000', '150,000', 2],
-    ['Who developed the theory of relativity?', 'Albert Einstein', 'Isaac Newton', 'Niels Bohr', 'Max Planck', 1],
-    ['Unit of force?', 'Newton', 'Joule', 'Pascal', 'Watt', 1],
-    ['Sound cannot travel through…', 'A vacuum', 'Water', 'Steel', 'Air', 1],
-    ['A prism splits white light into…', 'A spectrum of colours', 'Heat', 'Sound waves', 'Shadows', 1],
-    ['Absolute zero is about…', '−273 °C', '−100 °C', '−459 °C', '0 °C', 2],
-    ['Which visible colour has the longest wavelength?', 'Red', 'Violet', 'Green', 'Blue', 2],
-    ['In E = mc², c stands for…', 'The speed of light', 'Charge', 'Constant mass', 'Current', 2],
-    ['Unit of power?', 'Watt', 'Joule', 'Volt', 'Hertz', 1],
-    ['Who described gravity after, legend says, a falling apple?', 'Isaac Newton', 'Galileo Galilei', 'Johannes Kepler', 'Nikola Tesla', 1],
-    ['Nikola Tesla championed which kind of current?', 'Alternating current', 'Direct current', 'Static electricity', 'Magnetic current', 2]
-  ] },
-  { id: 'dinosaurs', name: 'Dinosaurs', cat: 'Science', hue: 'mint', ic: 'paw', q: [
-    ['Which name means “tyrant lizard king”?', 'Tyrannosaurus rex', 'Velociraptor', 'Allosaurus', 'Spinosaurus', 1],
-    ['Which dinosaur had three horns on its face?', 'Triceratops', 'Stegosaurus', 'Ankylosaurus', 'Brachiosaurus', 1],
-    ['Which dinosaur had large plates along its back?', 'Stegosaurus', 'Triceratops', 'Diplodocus', 'Iguanodon', 1],
-    ['The age of the dinosaurs is the…', 'Mesozoic', 'Paleozoic', 'Cenozoic', 'Precambrian', 2],
-    ['Non-bird dinosaurs died out about how long ago?', '66 million years', '6 million years', '650 million years', '1 million years', 1],
-    ['Which living animals are dinosaurs?', 'Birds', 'Crocodiles', 'Lizards', 'Turtles', 2],
-    ['The Jurassic comes right after the…', 'Triassic', 'Cretaceous', 'Permian', 'Devonian', 2],
-    ['Which long-necked dinosaur was one of the tallest?', 'Brachiosaurus', 'Velociraptor', 'Pachycephalosaurus', 'Parasaurolophus', 2],
-    ['Pterosaurs like Pteranodon were…', 'Flying reptiles, not dinosaurs', 'Early birds', 'Swimming dinosaurs', 'Mammals', 3],
-    ['Scientists who study fossils are…', 'Palaeontologists', 'Archaeologists', 'Geologists', 'Zoologists', 1],
-    ['Most likely cause of the dinosaur extinction?', 'An asteroid impact', 'A global flood', 'Disease', 'Overhunting', 1],
-    ['Which dinosaur had a club on its tail?', 'Ankylosaurus', 'Stegosaurus', 'Triceratops', 'Iguanodon', 2]
-  ] },
-  { id: 'weather', name: 'Weather & Climate', cat: 'Science', hue: 'blue', ic: 'globe', q: [
-    ['Instrument that measures air pressure?', 'Barometer', 'Thermometer', 'Anemometer', 'Hygrometer', 1],
-    ['An anemometer measures…', 'Wind speed', 'Rainfall', 'Humidity', 'Temperature', 2],
-    ['A strong Atlantic tropical storm is called a…', 'Hurricane', 'Typhoon', 'Monsoon', 'Tornado', 2],
-    ['Fluffy “cotton ball” clouds are…', 'Cumulus', 'Cirrus', 'Stratus', 'Nimbostratus', 2],
-    ['Highest air temperature officially recorded on Earth?', 'Death Valley, USA', 'Sahara, Libya', 'Lut Desert, Iran', 'Outback, Australia', 3],
-    ['Which layer of the atmosphere do we live in?', 'Troposphere', 'Stratosphere', 'Mesosphere', 'Thermosphere', 2],
-    ['What makes the sound of thunder?', 'Air heated by lightning expanding', 'Clouds colliding', 'Raindrops freezing', 'Wind hitting mountains', 2],
-    ['Main greenhouse gas from burning fossil fuels?', 'Carbon dioxide', 'Oxygen', 'Nitrogen', 'Helium', 1],
-    ['Coldest continent?', 'Antarctica', 'Asia', 'Europe', 'North America', 1],
-    ['A rainbow forms when sunlight passes through…', 'Raindrops', 'Clouds', 'Snowflakes', 'Dust', 1],
-    ['Scale used to rate tornadoes?', 'Enhanced Fujita scale', 'Richter scale', 'Beaufort scale', 'Saffir–Simpson scale', 3],
-    ['Scale that describes wind force from 0 to 12?', 'Beaufort scale', 'Richter scale', 'Kelvin scale', 'Mercalli scale', 2]
-  ] },
-  { id: 'math', name: 'Numbers & Math', cat: 'Science', hue: 'violet', ic: 'abc', q: [
-    ['7 × 8 = ?', '56', '54', '48', '64', 1],
-    ['Square root of 144?', '12', '14', '11', '16', 1],
-    ['Angles in a triangle add up to…', '180°', '360°', '90°', '270°', 1],
-    ['π is approximately…', '3.14', '2.72', '1.62', '3.41', 1],
-    ['15% of 200?', '30', '15', '20', '35', 1],
-    ['A polygon with 8 sides is an…', 'Octagon', 'Hexagon', 'Heptagon', 'Decagon', 1],
-    ['Next prime number after 7?', '11', '9', '13', '10', 1],
-    ['2 to the power of 10?', '1,024', '1,000', '512', '2,048', 2],
-    ['Roman numeral for 50?', 'L', 'C', 'D', 'V', 1],
-    ['How many zeros in one million?', '6', '5', '7', '9', 1],
-    ['A quarter of 1 is…', '0.25', '0.4', '0.75', '0.14', 1],
-    ['Which number is both a square and a cube?', '64', '16', '27', '81', 3]
-  ] },
-  { id: 'oceans', name: 'Oceans & Sea Life', cat: 'Nature', hue: 'blue', ic: 'paw', q: [
-    ['Largest ocean?', 'Pacific', 'Atlantic', 'Indian', 'Arctic', 1],
-    ['Largest animal known to have lived?', 'Blue whale', 'Megalodon', 'Whale shark', 'Sperm whale', 1],
-    ['Deepest point in the ocean?', 'Mariana Trench', 'Puerto Rico Trench', 'Java Trench', 'Tonga Trench', 1],
-    ['How many arms does an octopus have?', '8', '6', '10', '12', 1],
-    ['Largest fish?', 'Whale shark', 'Great white shark', 'Basking shark', 'Manta ray', 2],
-    ['The Great Barrier Reef lies off…', 'Australia', 'Indonesia', 'Philippines', 'Fiji', 1],
-    ['Dolphins breathe through a…', 'Blowhole', 'Gills', 'Fin', 'Skin', 1],
-    ['A group of fish swimming together is a…', 'School', 'Pack', 'Herd', 'Flock', 1],
-    ['Which seahorse parent carries the babies?', 'The father', 'The mother', 'Both', 'Neither', 2],
-    ['The ocean covers about how much of Earth?', '71%', '50%', '61%', '85%', 2],
-    ['Very salty “sea” where you float easily?', 'Dead Sea', 'Red Sea', 'Black Sea', 'North Sea', 1],
-    ['Which ocean lies between Africa and Australia?', 'Indian Ocean', 'Atlantic Ocean', 'Pacific Ocean', 'Southern Ocean', 1]
-  ] },
-  { id: 'birds', name: 'Birds', cat: 'Nature', hue: 'amber', ic: 'paw', q: [
-    ['Fastest bird in a dive?', 'Peregrine falcon', 'Golden eagle', 'Common swift', 'Albatross', 2],
-    ['Largest living bird?', 'Ostrich', 'Emu', 'Albatross', 'Condor', 1],
-    ['Which bird is a symbol of peace?', 'Dove', 'Swan', 'Robin', 'Owl', 1],
-    ['Flightless bird from New Zealand?', 'Kiwi', 'Emu', 'Dodo', 'Cassowary', 1],
-    ['Which bird can fly backwards?', 'Hummingbird', 'Swallow', 'Sparrow', 'Kingfisher', 1],
-    ['Penguins live mostly in the…', 'Southern Hemisphere', 'Arctic', 'Northern Hemisphere', 'Sahara', 2],
-    ['Bird with the largest wingspan?', 'Wandering albatross', 'Andean condor', 'Bald eagle', 'Pelican', 2],
-    ['A baby swan is a…', 'Cygnet', 'Gosling', 'Duckling', 'Eaglet', 2],
-    ['National bird of the USA?', 'Bald eagle', 'Turkey', 'Golden eagle', 'Red-tailed hawk', 1],
-    ['Which bird lays its eggs in other birds’ nests?', 'Cuckoo', 'Magpie', 'Starling', 'Woodpecker', 2],
-    ['Extinct flightless bird from Mauritius?', 'Dodo', 'Moa', 'Great auk', 'Kiwi', 1],
-    ['An owl can turn its head about…', '270°', '90°', '180°', '360°', 2]
-  ] },
-  { id: 'plants', name: 'Plants & Trees', cat: 'Nature', hue: 'mint', ic: 'paw', q: [
-    ['How do plants make food from sunlight?', 'Photosynthesis', 'Respiration', 'Fermentation', 'Osmosis', 1],
-    ['Green pigment in leaves?', 'Chlorophyll', 'Carotene', 'Melanin', 'Haemoglobin', 1],
-    ['Tallest tree species?', 'Coast redwood', 'Giant sequoia', 'Douglas fir', 'Baobab', 2],
-    ['Which tree grows acorns?', 'Oak', 'Beech', 'Maple', 'Chestnut', 1],
-    ['Vanilla comes from a type of…', 'Orchid', 'Bean plant', 'Lily', 'Palm', 2],
-    ['Bamboo is a…', 'Grass', 'Tree', 'Fern', 'Shrub', 2],
-    ['Which flower is the Netherlands famous for?', 'Tulip', 'Rose', 'Daffodil', 'Lily', 1],
-    ['Cacti store water mainly in their…', 'Stems', 'Spines', 'Flowers', 'Seeds', 2],
-    ['Which plant catches insects?', 'Venus flytrap', 'Aloe vera', 'Ivy', 'Fern', 1],
-    ['Maple syrup is made from maple…', 'Sap', 'Leaves', 'Seeds', 'Bark', 1],
-    ['Coffee beans are the seeds of a…', 'Berry', 'Nut', 'Pod', 'Root', 2],
-    ['Edelweiss grows in the…', 'Alps', 'Sahara', 'Amazon', 'Arctic tundra', 1]
-  ] },
-  { id: 'pets', name: 'Cats & Dogs', cat: 'Nature', hue: 'coral', ic: 'paw', q: [
-    ['Smallest dog breed?', 'Chihuahua', 'Pomeranian', 'Yorkshire Terrier', 'Pug', 1],
-    ['Sheepdog breed famous on British farms?', 'Border Collie', 'Beagle', 'Dachshund', 'Poodle', 2],
-    ['Cats sleep about how many hours a day?', '12–16', '4–6', '8–9', '20–22', 2],
-    ['Dalmatian puppies are born…', 'White', 'With black spots', 'Brown', 'Grey', 2],
-    ['Which breed has a blue-black tongue?', 'Chow Chow', 'Husky', 'Labrador', 'Boxer', 2],
-    ['A cat’s whiskers mainly help it…', 'Sense the space around it', 'Smell', 'Taste', 'Hear', 1],
-    ['Which breed was made to hunt badgers?', 'Dachshund', 'Greyhound', 'Bulldog', 'Corgi', 2],
-    ['Fastest dog breed?', 'Greyhound', 'Whippet', 'Saluki', 'Border Collie', 1],
-    ['Sphynx cats are known for being…', 'Hairless', 'Tailless', 'Huge', 'Blue-eyed', 1],
-    ['Ancient Egypt’s cat goddess?', 'Bastet', 'Isis', 'Hathor', 'Nut', 2],
-    ['A young cat is a…', 'Kitten', 'Kit', 'Cub', 'Pup', 1],
-    ['Which dog breed is famous for its wrinkles?', 'Shar Pei', 'Whippet', 'Collie', 'Samoyed', 1]
-  ] },
-  { id: 'tennis', name: 'Tennis', cat: 'Sport', hue: 'mint', ic: 'ball', q: [
-    ['Which Grand Slam is played on grass?', 'Wimbledon', 'French Open', 'US Open', 'Australian Open', 1],
-    ['Which Grand Slam is played on clay?', 'French Open', 'Wimbledon', 'US Open', 'Australian Open', 1],
-    ['Zero in tennis is called…', 'Love', 'Nil', 'Zip', 'Duck', 1],
-    ['Most French Open men’s singles titles?', 'Rafael Nadal', 'Roger Federer', 'Novak Djokovic', 'Björn Borg', 1],
-    ['40–40 is called…', 'Deuce', 'Advantage', 'Tie', 'Love all', 1],
-    ['Most Davis Cup titles?', 'United States', 'Australia', 'France', 'Spain', 2],
-    ['Serena Williams’ champion sister?', 'Venus', 'Vanessa', 'Victoria', 'Valerie', 1],
-    ['A standard tiebreak is won at…', '7 points, 2 clear', '5 points', '10 points', '6 points', 2],
-    ['First man to win 20 Grand Slam singles titles?', 'Roger Federer', 'Rafael Nadal', 'Pete Sampras', 'Novak Djokovic', 2],
-    ['The US Open is played in…', 'New York', 'Los Angeles', 'Miami', 'Washington', 1],
-    ['At Wimbledon, players must wear almost all…', 'White', 'Green', 'Black', 'Purple', 1],
-    ['First Grand Slam of the year?', 'Australian Open', 'French Open', 'Wimbledon', 'US Open', 1]
-  ] },
-  { id: 'basketball', name: 'Basketball', cat: 'Sport', hue: 'coral', ic: 'ball', q: [
-    ['Players per team on court?', '5', '6', '7', '4', 1],
-    ['A shot from beyond the arc is worth…', '3 points', '2 points', '4 points', '1 point', 1],
-    ['Who invented basketball?', 'James Naismith', 'Abner Doubleday', 'Walter Camp', 'Phil Knight', 2],
-    ['Slovenian NBA Rookie of the Year 2019?', 'Luka Dončić', 'Goran Dragić', 'Beno Udrih', 'Zoran Dragić', 1],
-    ['NBA team with the most championships?', 'Boston Celtics', 'Chicago Bulls', 'Golden State Warriors', 'Miami Heat', 2],
-    ['Michael Jordan won six titles with the…', 'Chicago Bulls', 'Washington Wizards', 'Detroit Pistons', 'Boston Celtics', 1],
-    ['Height of the hoop?', '3.05 m', '2.75 m', '3.35 m', '2.95 m', 2],
-    ['Who won EuroBasket 2017?', 'Slovenia', 'Serbia', 'Spain', 'Lithuania', 1],
-    ['A free throw is worth…', '1 point', '2 points', '3 points', 'Half a point', 1],
-    ['Length of an NBA quarter?', '12 minutes', '10 minutes', '15 minutes', '20 minutes', 2],
-    ['Walking with the ball without dribbling is…', 'Travelling', 'Charging', 'Goaltending', 'Double dribble', 1],
-    ['NBA all-time leading scorer?', 'LeBron James', 'Kareem Abdul-Jabbar', 'Michael Jordan', 'Kobe Bryant', 2]
-  ] },
-  { id: 'f1', name: 'Formula 1', cat: 'Sport', hue: 'coral', ic: 'flag', q: [
-    ['Most F1 world titles (shared record)?', 'Schumacher and Hamilton', 'Senna and Prost', 'Vettel and Verstappen', 'Fangio and Lauda', 2],
-    ['Which team races in red?', 'Ferrari', 'McLaren', 'Williams', 'Alpine', 1],
-    ['The Monaco Grand Prix is raced on…', 'City streets', 'A desert circuit', 'An oval', 'Gravel', 1],
-    ['Flag that ends the race?', 'Chequered flag', 'Red flag', 'Green flag', 'Blue flag', 1],
-    ['Ayrton Senna came from…', 'Brazil', 'Argentina', 'Portugal', 'Italy', 1],
-    ['How many tyres change in a normal pit stop?', '4', '2', '3', '6', 1],
-    ['Which flag tells a driver to let a faster car pass?', 'Blue flag', 'Yellow flag', 'White flag', 'Black flag', 2],
-    ['Max Verstappen’s nationality?', 'Dutch', 'Belgian', 'German', 'Austrian', 1],
-    ['DRS helps cars to…', 'Overtake on straights', 'Brake later', 'Start faster', 'Save fuel', 2],
-    ['Points for a race win?', '25', '10', '20', '30', 2],
-    ['The British Grand Prix is held at…', 'Silverstone', 'Monza', 'Spa', 'Imola', 1],
-    ['Which Italian track is the “Temple of Speed”?', 'Monza', 'Imola', 'Mugello', 'Misano', 2]
-  ] },
-  { id: 'winter', name: 'Winter Sports', cat: 'Sport', hue: 'blue', ic: 'mountain', q: [
-    ['Slovenian ski flying hill famous for world records?', 'Planica', 'Bled', 'Pokljuka', 'Rogla', 1],
-    ['Biathlon combines skiing and…', 'Shooting', 'Skating', 'Archery', 'Snowboarding', 1],
-    ['Ice hockey players per team on the ice?', '6', '5', '7', '11', 1],
-    ['Curling stones slide on…', 'Ice', 'Snow', 'Wood', 'Grass', 1],
-    ['Most Winter Olympic medals ever?', 'Norway', 'USA', 'Germany', 'Canada', 1],
-    ['Slovenian skier with Olympic gold and an overall World Cup title?', 'Tina Maze', 'Ilka Štuhec', 'Petra Majdič', 'Mateja Svet', 1],
-    ['Bobsleigh, luge and skeleton race on…', 'An ice track', 'A ski slope', 'A ski jump', 'A frozen lake', 1],
-    ['Skating jump named after Axel Paulsen?', 'Axel', 'Lutz', 'Salchow', 'Toe loop', 2],
-    ['Slalom skiers race through…', 'Gates', 'Hoops', 'Tunnels', 'Jumps', 1],
-    ['Snowboarding joined the Olympics in…', '1998', '1988', '2002', '2006', 3],
-    ['Slovenian overall ski jumping World Cup winner 2015/16?', 'Peter Prevc', 'Robert Kranjec', 'Jernej Damjan', 'Anže Lanišek', 2],
-    ['Nordic combined mixes cross-country skiing and…', 'Ski jumping', 'Biathlon', 'Slalom', 'Speed skating', 2]
-  ] },
-  { id: 'cycling', name: 'Cycling', cat: 'Sport', hue: 'amber', ic: 'ball', q: [
-    ['Leader’s jersey in the Tour de France?', 'Yellow', 'Pink', 'Green', 'Red', 1],
-    ['Leader’s jersey in the Giro d’Italia?', 'Pink', 'Yellow', 'Red', 'Blue', 1],
-    ['Slovenian who won the 2020 Tour de France?', 'Tadej Pogačar', 'Primož Roglič', 'Matej Mohorič', 'Jan Tratnik', 1],
-    ['Primož Roglič’s first Grand Tour win was the…', 'Vuelta a España', 'Tour de France', 'Giro d’Italia', 'Tour of Slovenia', 2],
-    ['The polka-dot jersey is for the best…', 'Climber', 'Sprinter', 'Young rider', 'Team', 1],
-    ['The Tour de France usually ends in…', 'Paris', 'Nice', 'Lyon', 'Marseille', 1],
-    ['The green jersey is for…', 'Points', 'Climbing', 'Youngest rider', 'Best team', 1],
-    ['A velodrome is built for…', 'Track cycling', 'BMX', 'Mountain biking', 'Road racing', 1],
-    ['The red jersey belongs to the leader of the…', 'Vuelta a España', 'Giro d’Italia', 'Tour de France', 'Tour de Suisse', 2],
-    ['Eddy Merckx came from…', 'Belgium', 'France', 'Netherlands', 'Italy', 1],
-    ['Which one-day race is the “Hell of the North”?', 'Paris–Roubaix', 'Milan–San Remo', 'Tour of Flanders', 'Il Lombardia', 2],
-    ['A Grand Tour lasts about…', '3 weeks', '1 week', '2 weeks', '4 weeks', 1]
-  ] },
-  { id: 'animated', name: 'Animated Films', cat: 'Film & TV', hue: 'amber', ic: 'film', q: [
-    ['Which studio made Toy Story?', 'Pixar', 'DreamWorks', 'Illumination', 'Blue Sky', 1],
-    ['Shrek is an…', 'Ogre', 'Troll', 'Giant', 'Goblin', 1],
-    ['In Finding Nemo, Nemo is a…', 'Clownfish', 'Goldfish', 'Pufferfish', 'Angelfish', 1],
-    ['Studio Ghibli is from…', 'Japan', 'South Korea', 'China', 'France', 1],
-    ['Which film has a rat who dreams of cooking?', 'Ratatouille', 'Flushed Away', 'The Rescuers', 'Stuart Little', 1],
-    ['Elsa’s sister in Frozen?', 'Anna', 'Ariel', 'Belle', 'Moana', 1],
-    ['Which Ghibli film won the Oscar in 2003?', 'Spirited Away', 'Princess Mononoke', 'My Neighbor Totoro', 'Howl’s Moving Castle', 2],
-    ['The Lion King is set in…', 'Africa', 'India', 'South America', 'Australia', 1],
-    ['In Up, the house is lifted by…', 'Balloons', 'A rocket', 'A storm', 'Birds', 1],
-    ['Who voices Woody in Toy Story?', 'Tom Hanks', 'Tim Allen', 'Billy Crystal', 'Robin Williams', 2],
-    ['The Minions first appeared in…', 'Despicable Me', 'Shrek', 'Madagascar', 'Ice Age', 1],
-    ['Coco is built around Mexico’s…', 'Day of the Dead', 'Independence Day', 'Carnival', 'Christmas', 1]
-  ] },
-  { id: 'heroes', name: 'Superheroes', cat: 'Film & TV', hue: 'violet', ic: 'film', q: [
-    ['Superman’s home planet?', 'Krypton', 'Mars', 'Asgard', 'Oa', 1],
-    ['Bruce Wayne is…', 'Batman', 'Iron Man', 'Superman', 'Green Arrow', 1],
-    ['Which hero carries a round shield with a star?', 'Captain America', 'Thor', 'Wonder Woman', 'Hawkeye', 1],
-    ['Peter Parker got his powers from a…', 'Spider bite', 'Radiation leak', 'Alien ring', 'Magic hammer', 1],
-    ['Thor’s hammer is called…', 'Mjölnir', 'Gungnir', 'Excalibur', 'Durandal', 1],
-    ['Wonder Woman’s home island?', 'Themyscira', 'Atlantis', 'Krakoa', 'Genosha', 2],
-    ['Tony Stark’s hero name?', 'Iron Man', 'Ant-Man', 'War Machine', 'Vision', 1],
-    ['Wolverine is one of the…', 'X-Men', 'Avengers', 'Justice League', 'Fantastic Four', 1],
-    ['Black Panther rules which nation?', 'Wakanda', 'Latveria', 'Genosha', 'Sokovia', 1],
-    ['Which villain wields the Infinity Gauntlet?', 'Thanos', 'Loki', 'Ultron', 'Darkseid', 1],
-    ['The Flash’s main power?', 'Super speed', 'Flight', 'Invisibility', 'Super strength', 1],
-    ['Who co-created Spider-Man with Steve Ditko?', 'Stan Lee', 'Jack Kirby', 'Bob Kane', 'Frank Miller', 2]
-  ] },
-  { id: 'sitcoms', name: 'Sitcoms', cat: 'Film & TV', hue: 'pink', ic: 'tv', q: [
-    ['Central Perk is the café in…', 'Friends', 'Seinfeld', 'How I Met Your Mother', 'The Office', 1],
-    ['Sheldon Cooper first appeared in…', 'The Big Bang Theory', 'Silicon Valley', 'The IT Crowd', 'Community', 1],
-    ['Michael Scott’s Dunder Mifflin branch is in…', 'Scranton', 'Stamford', 'Pittsburgh', 'Albany', 2],
-    ['How many main friends are in Friends?', '6', '5', '7', '4', 1],
-    ['Ted tells his kids a very long story in…', 'How I Met Your Mother', 'Friends', 'New Girl', 'Scrubs', 1],
-    ['Seinfeld is set in…', 'New York', 'Los Angeles', 'Chicago', 'Boston', 1],
-    ['Ross insists: “We were on a…”', 'Break!', 'Date!', 'Holiday!', 'Roll!', 1],
-    ['The bar in Cheers is in…', 'Boston', 'New York', 'Chicago', 'Seattle', 2],
-    ['Which sitcom follows the Dunphys and the Pritchetts?', 'Modern Family', 'Arrested Development', 'Malcolm in the Middle', 'The Middle', 1],
-    ['Mr. Bean is played by…', 'Rowan Atkinson', 'Hugh Laurie', 'Ricky Gervais', 'John Cleese', 1],
-    ['Brooklyn Nine-Nine is set in a…', 'Police precinct', 'Hospital', 'School', 'Restaurant', 1],
-    ['Joey Tribbiani’s job?', 'Actor', 'Chef', 'Palaeontologist', 'Masseur', 1]
-  ] },
-  { id: 'rock', name: 'Rock Legends', cat: 'Music', hue: 'coral', ic: 'mic', q: [
-    ['Freddie Mercury sang for…', 'Queen', 'The Rolling Stones', 'Led Zeppelin', 'The Who', 1],
-    ['Who recorded “Stairway to Heaven”?', 'Led Zeppelin', 'Pink Floyd', 'Deep Purple', 'Black Sabbath', 1],
-    ['Nirvana’s singer?', 'Kurt Cobain', 'Dave Grohl', 'Eddie Vedder', 'Chris Cornell', 1],
-    ['The Beatles came from…', 'Liverpool', 'London', 'Manchester', 'Birmingham', 1],
-    ['AC/DC formed in…', 'Australia', 'UK', 'USA', 'Canada', 1],
-    ['Pink Floyd album with a prism on the cover?', 'The Dark Side of the Moon', 'The Wall', 'Wish You Were Here', 'Animals', 1],
-    ['Mick Jagger fronts…', 'The Rolling Stones', 'The Kinks', 'The Doors', 'Aerosmith', 1],
-    ['Jimi Hendrix was a legend on…', 'Guitar', 'Drums', 'Bass', 'Piano', 1],
-    ['“Smoke on the Water” is by…', 'Deep Purple', 'Black Sabbath', 'Uriah Heep', 'Rainbow', 2],
-    ['Bono sings for…', 'U2', 'Coldplay', 'The Police', 'Simple Minds', 1],
-    ['Ozzy Osbourne was the voice of…', 'Black Sabbath', 'Iron Maiden', 'Judas Priest', 'Metallica', 1],
-    ['Slovenian band known for industrial music and art?', 'Laibach', 'Siddharta', 'Pankrti', 'Avsenik', 1]
-  ] },
-  { id: 'hiphop', name: 'Hip-Hop', cat: 'Music', hue: 'violet', ic: 'mic', q: [
-    ['Eminem’s alter ego?', 'Slim Shady', 'Ziggy Stardust', 'Sasha Fierce', 'Yeezy', 1],
-    ['Hip-hop was born in which New York borough?', 'The Bronx', 'Brooklyn', 'Queens', 'Manhattan', 2],
-    ['Who released “The Marshall Mathers LP”?', 'Eminem', 'Dr. Dre', '50 Cent', 'Jay-Z', 1],
-    ['Tupac is linked with which coast?', 'West Coast', 'East Coast', 'Midwest', 'Gulf Coast', 1],
-    ['Which rapper is married to Beyoncé?', 'Jay-Z', 'Kanye West', 'Drake', 'Nas', 1],
-    ['Kendrick Lamar’s Pulitzer-winning album?', 'DAMN.', 'good kid, m.A.A.d city', 'To Pimp a Butterfly', 'Mr. Morale', 2],
-    ['Drake comes from…', 'Canada', 'USA', 'UK', 'Jamaica', 1],
-    ['Moving a record back and forth for sound is…', 'Scratching', 'Sampling', 'Looping', 'Beatboxing', 1],
-    ['Who produced Snoop Dogg’s debut album?', 'Dr. Dre', 'Kanye West', 'Pharrell', 'Timbaland', 2],
-    ['Who made “Rapper’s Delight” (1979)?', 'The Sugarhill Gang', 'Run-DMC', 'Public Enemy', 'N.W.A', 2],
-    ['The Notorious B.I.G. was also known as…', 'Biggie', 'Pac', 'Puff', 'Nas', 1],
-    ['Run-DMC remade “Walk This Way” with…', 'Aerosmith', 'Queen', 'Kiss', 'Bon Jovi', 2]
-  ] },
-  { id: 'eurovision', name: 'Eurovision', cat: 'Music', hue: 'pink', ic: 'mic', q: [
-    ['ABBA won Eurovision with…', 'Waterloo', 'Dancing Queen', 'Mamma Mia', 'SOS', 1],
-    ['Countries with the most wins (7 each)?', 'Ireland and Sweden', 'Norway and UK', 'France and Italy', 'Netherlands and Israel', 2],
-    ['Who won for Switzerland in 1988?', 'Céline Dion', 'Lara Fabian', 'Mireille Mathieu', 'Patricia Kaas', 2],
-    ['Lordi, the 2006 monster-rock winners, came from…', 'Finland', 'Norway', 'Sweden', 'Iceland', 1],
-    ['Måneskin won in 2021 for…', 'Italy', 'Spain', 'Malta', 'San Marino', 1],
-    ['Top score from one jury?', '12 points', '10 points', '15 points', '20 points', 1],
-    ['Which non-European country competes every year?', 'Australia', 'Canada', 'USA', 'Japan', 1],
-    ['Who won for Sweden in 2023 with “Tattoo”?', 'Loreen', 'Måns Zelmerlöw', 'Carola', 'Cornelia Jakobs', 1],
-    ['“Nul points” means a song got…', 'Zero points', 'Top marks', 'Disqualified', 'A tie', 1],
-    ['Slovenia’s Eurovision selection show?', 'EMA', 'Melodifestivalen', 'Sanremo', 'Dora', 2],
-    ['Who won in 2022?', 'Ukraine', 'Sweden', 'Italy', 'UK', 1],
-    ['The first Eurovision took place in…', '1956', '1946', '1966', '1972', 2]
-  ] },
-  { id: 'instruments', name: 'Instruments', cat: 'Music', hue: 'amber', ic: 'note', q: [
-    ['Keys on a standard piano?', '88', '76', '92', '100', 1],
-    ['Strings on a standard guitar?', '6', '4', '7', '12', 1],
-    ['Largest string instrument in an orchestra?', 'Double bass', 'Cello', 'Viola', 'Harp', 1],
-    ['The didgeridoo comes from…', 'Australia', 'Africa', 'India', 'Peru', 1],
-    ['Which instrument has 47 strings and seven pedals?', 'Concert harp', 'Piano', 'Cello', 'Zither', 2],
-    ['Saxophones are made of brass but count as…', 'Woodwinds', 'Brass', 'Percussion', 'Strings', 2],
-    ['An accordion makes sound with…', 'Bellows', 'A bow', 'Hammers', 'Mallets', 1],
-    ['Stradivari is famous for making…', 'Violins', 'Pianos', 'Trumpets', 'Guitars', 1],
-    ['A xylophone is a…', 'Percussion instrument', 'String instrument', 'Woodwind', 'Brass instrument', 1],
-    ['Bagpipes are strongly linked to…', 'Scotland', 'Norway', 'Spain', 'Poland', 1],
-    ['Which instrument gives the orchestra its tuning A?', 'Oboe', 'Violin', 'Flute', 'Trumpet', 3],
-    ['The Slovenian “frajtonarica” is a…', 'Button accordion', 'Harmonica', 'Zither', 'Bagpipe', 2]
-  ] },
-  { id: 'egypt', name: 'Ancient Egypt', cat: 'History', hue: 'amber', ic: 'column', q: [
-    ['Egyptian kings were called…', 'Pharaohs', 'Emperors', 'Sultans', 'Khans', 1],
-    ['Boy king whose tomb was found in 1922?', 'Tutankhamun', 'Ramesses II', 'Khufu', 'Akhenaten', 1],
-    ['The Great Pyramid of Giza was built for…', 'Khufu', 'Tutankhamun', 'Cleopatra', 'Ramesses II', 2],
-    ['Paper-like material made from reeds?', 'Papyrus', 'Parchment', 'Vellum', 'Rice paper', 1],
-    ['Stone that unlocked hieroglyphs?', 'Rosetta Stone', 'Moonstone', 'Black Stone', 'Stone of Scone', 1],
-    ['Egypt’s great river?', 'Nile', 'Euphrates', 'Tigris', 'Jordan', 1],
-    ['God with the head of a jackal?', 'Anubis', 'Horus', 'Thoth', 'Osiris', 2],
-    ['Last active ruler of Ptolemaic Egypt?', 'Cleopatra VII', 'Nefertiti', 'Hatshepsut', 'Nefertari', 2],
-    ['Preserved Egyptian bodies are…', 'Mummies', 'Statues', 'Relics', 'Fossils', 1],
-    ['Female pharaoh with a famous temple at Deir el-Bahari?', 'Hatshepsut', 'Cleopatra', 'Nefertiti', 'Ankhesenamun', 3],
-    ['The Great Sphinx has the body of a…', 'Lion', 'Bull', 'Falcon', 'Jackal', 1],
-    ['Writing system of ancient Egypt?', 'Hieroglyphs', 'Cuneiform', 'Runes', 'Glagolitic', 1]
-  ] },
-  { id: 'rome', name: 'Greece & Rome', cat: 'History', hue: 'coral', ic: 'column', q: [
-    ['First Roman emperor?', 'Augustus', 'Julius Caesar', 'Nero', 'Caligula', 2],
-    ['Who was killed on the Ides of March?', 'Julius Caesar', 'Augustus', 'Mark Antony', 'Caligula', 1],
-    ['The ancient Olympic Games were held at…', 'Olympia', 'Athens', 'Sparta', 'Delphi', 1],
-    ['Which volcano buried Pompeii?', 'Vesuvius', 'Etna', 'Stromboli', 'Olympus', 1],
-    ['300 Spartans fought the Persians at…', 'Thermopylae', 'Marathon', 'Troy', 'Actium', 2],
-    ['Who taught Alexander the Great?', 'Aristotle', 'Plato', 'Socrates', 'Pythagoras', 2],
-    ['Roman name for Ljubljana?', 'Emona', 'Celeia', 'Poetovio', 'Aquileia', 2],
-    ['Language of ancient Rome?', 'Latin', 'Greek', 'Etruscan', 'Italian', 1],
-    ['Hannibal crossed the Alps with…', 'Elephants', 'Camels', 'Chariots', 'Boats', 1],
-    ['Rome’s legendary founders, raised by a wolf?', 'Romulus and Remus', 'Castor and Pollux', 'Cain and Abel', 'Jason and Medea', 1],
-    ['Ancient Athens is the birthplace of…', 'Democracy', 'Monarchy', 'Empire', 'Feudalism', 1],
-    ['The Western Roman Empire fell in…', '476 AD', '1453 AD', '44 BC', '800 AD', 2]
-  ] },
-  { id: 'ww2', name: 'World War II', cat: 'History', hue: 'blue', ic: 'column', q: [
-    ['WWII began in Europe in…', '1939', '1914', '1941', '1936', 1],
-    ['The D-Day landings were in…', 'Normandy', 'Brittany', 'Calais', 'Sicily', 1],
-    ['British prime minister for most of the war?', 'Winston Churchill', 'Neville Chamberlain', 'Clement Attlee', 'Anthony Eden', 1],
-    ['Which attack brought the USA into the war?', 'Pearl Harbor', 'Midway', 'Dunkirk', 'Stalingrad', 1],
-    ['Enigma was cracked at…', 'Bletchley Park', 'Los Alamos', 'Oxford', 'The Pentagon', 2],
-    ['Battle seen as the turning point in the east?', 'Stalingrad', 'Kursk', 'Berlin', 'Leningrad', 2],
-    ['The war in Europe ended in May…', '1945', '1944', '1946', '1943', 1],
-    ['Soviet leader during the war?', 'Joseph Stalin', 'Vladimir Lenin', 'Nikita Khrushchev', 'Leon Trotsky', 1],
-    ['The 1940 evacuation of Allied troops from France?', 'Dunkirk', 'Normandy', 'Gallipoli', 'Arnhem', 2],
-    ['Anne Frank hid in…', 'Amsterdam', 'Berlin', 'Brussels', 'Paris', 1],
-    ['Code name of the D-Day invasion?', 'Operation Overlord', 'Operation Barbarossa', 'Operation Market Garden', 'Operation Torch', 2],
-    ['Resistance movement in occupied Slovenia?', 'The Partisans', 'The Maquis', 'The Home Army', 'The White Rose', 2]
-  ] },
-  { id: 'explorers', name: 'Explorers', cat: 'History', hue: 'mint', ic: 'globe', q: [
-    ['Columbus reached the Americas in…', '1492', '1498', '1519', '1607', 1],
-    ['Who led the first voyage around the world?', 'Ferdinand Magellan', 'Vasco da Gama', 'James Cook', 'Francis Drake', 2],
-    ['First to reach the South Pole, in 1911?', 'Roald Amundsen', 'Robert Scott', 'Ernest Shackleton', 'Edmund Hillary', 1],
-    ['First confirmed on Everest’s summit, 1953?', 'Hillary and Tenzing', 'Mallory and Irvine', 'Messner and Habeler', 'Amundsen and Scott', 1],
-    ['Marco Polo travelled to…', 'China', 'India', 'America', 'Australia', 1],
-    ['Vasco da Gama found a sea route from Europe to…', 'India', 'China', 'Brazil', 'Japan', 1],
-    ['First person on the Moon?', 'Neil Armstrong', 'Buzz Aldrin', 'Yuri Gagarin', 'Michael Collins', 1],
-    ['James Cook charted the east coast of…', 'Australia', 'Antarctica', 'Greenland', 'Brazil', 2],
-    ['Lewis and Clark explored the…', 'American West', 'Arctic', 'Amazon', 'Sahara', 2],
-    ['Shackleton’s ship crushed by Antarctic ice?', 'Endurance', 'Endeavour', 'Fram', 'Victoria', 2],
-    ['First human in space?', 'Yuri Gagarin', 'Neil Armstrong', 'Alan Shepard', 'Valentina Tereshkova', 1],
-    ['Ibn Battuta set out from…', 'Morocco', 'Egypt', 'Persia', 'India', 2]
-  ] },
-  { id: 'coffee', name: 'Coffee & Tea', cat: 'Lifestyle', hue: 'amber', ic: 'cup', q: [
-    ['Espresso topped with milk foam is a…', 'Cappuccino', 'Americano', 'Ristretto', 'Lungo', 1],
-    ['By legend, coffee was discovered in…', 'Ethiopia', 'Brazil', 'Colombia', 'Italy', 1],
-    ['Biggest coffee producer?', 'Brazil', 'Colombia', 'Vietnam', 'Ethiopia', 1],
-    ['Matcha is powdered…', 'Green tea', 'Black tea', 'Coffee', 'Cocoa', 1],
-    ['Earl Grey is flavoured with…', 'Bergamot', 'Lemon', 'Vanilla', 'Jasmine', 2],
-    ['Most tea drunk per person?', 'Turkey', 'UK', 'China', 'India', 2],
-    ['An affogato is espresso poured over…', 'Ice cream', 'Milk', 'Whipped cream', 'Chocolate', 1],
-    ['Turkish coffee is brewed in a…', 'Cezve', 'Moka pot', 'French press', 'Chemex', 1],
-    ['Masala chai comes from…', 'India', 'Japan', 'Morocco', 'Argentina', 1],
-    ['The two main coffee species are Arabica and…', 'Robusta', 'Liberica', 'Excelsa', 'Kona', 2],
-    ['Yerba mate is a favourite in…', 'Argentina', 'Japan', 'Kenya', 'Turkey', 1],
-    ['Decaf coffee has most of its… removed', 'Caffeine', 'Sugar', 'Milk', 'Acidity', 1]
-  ] },
-  { id: 'cars', name: 'Cars', cat: 'Lifestyle', hue: 'blue', ic: 'flag', q: [
-    ['Which company makes the 911?', 'Porsche', 'BMW', 'Ferrari', 'Audi', 1],
-    ['The Beetle was made by…', 'Volkswagen', 'Fiat', 'Renault', 'Mini', 1],
-    ['Volvo is from…', 'Sweden', 'Norway', 'Germany', 'Finland', 1],
-    ['Lamborghini’s badge animal?', 'Bull', 'Horse', 'Lion', 'Jaguar', 1],
-    ['Ferrari is from…', 'Italy', 'Spain', 'France', 'Germany', 1],
-    ['Who popularised the moving assembly line for cars?', 'Henry Ford', 'Karl Benz', 'Enzo Ferrari', 'Ferdinand Porsche', 1],
-    ['The Revoz car plant in Novo mesto belongs to…', 'Renault', 'Volkswagen', 'Fiat', 'Peugeot', 1],
-    ['Toyota is from…', 'Japan', 'South Korea', 'China', 'Taiwan', 1],
-    ['Tesla mainly makes…', 'Electric cars', 'Diesel trucks', 'Motorbikes', 'Buses', 1],
-    ['BMW stands for…', 'Bayerische Motoren Werke', 'Berlin Motor Works', 'British Motor Wagon', 'Bavarian Mobile Works', 2],
-    ['Rolls-Royce cars are from…', 'United Kingdom', 'Germany', 'USA', 'Italy', 1],
-    ['A tachometer shows…', 'Engine speed', 'Road speed', 'Fuel level', 'Oil pressure', 2]
-  ] },
-  { id: 'fashion', name: 'Fashion', cat: 'Lifestyle', hue: 'pink', ic: 'brush', q: [
-    ['Coco Chanel made famous the…', 'Little black dress', 'Miniskirt', 'Bikini', 'Trench coat', 1],
-    ['Fashion capitals: Paris, London, New York and…', 'Milan', 'Berlin', 'Madrid', 'Vienna', 1],
-    ['Denim jeans were made popular by…', 'Levi Strauss', 'Calvin Klein', 'Ralph Lauren', 'Tommy Hilfiger', 1],
-    ['Mary Quant popularised the…', 'Miniskirt', 'Little black dress', 'Bikini', 'Platform shoe', 2],
-    ['The beret is traditionally linked to the…', 'Basque Country', 'Scottish Highlands', 'Alps', 'Russian steppe', 2],
-    ['Which fabric comes from silkworms?', 'Silk', 'Wool', 'Linen', 'Cotton', 1],
-    ['Haute couture literally means…', 'High sewing', 'Hot fashion', 'Street style', 'Fast fashion', 2],
-    ['Whose logo is two interlocking Cs?', 'Chanel', 'Gucci', 'Celine', 'Coach', 1],
-    ['Linen is made from…', 'Flax', 'Cotton', 'Hemp', 'Bamboo', 2],
-    ['The trench coat was made for soldiers in…', 'World War I', 'The Napoleonic Wars', 'World War II', 'The Crimean War', 2],
-    ['Tartan is a pattern linked to…', 'Scotland', 'Ireland', 'Norway', 'Wales', 1],
-    ['A stiletto is a kind of…', 'High heel', 'Hat', 'Scarf', 'Belt', 1]
-  ] },
-  { id: 'desserts', name: 'Desserts', cat: 'Lifestyle', hue: 'coral', ic: 'cup', q: [
-    ['Tiramisu comes from…', 'Italy', 'France', 'Austria', 'Spain', 1],
-    ['Layered pastry from Prekmurje?', 'Prekmurska gibanica', 'Potica', 'Kremšnita', 'Štruklji', 1],
-    ['Lake Bled is famous for its…', 'Cream cake', 'Strudel', 'Doughnuts', 'Pancakes', 1],
-    ['Baklava is made with layers of…', 'Filo pastry', 'Puff pastry', 'Shortcrust', 'Sponge', 2],
-    ['Crème brûlée has a top of…', 'Burnt sugar', 'Chocolate', 'Meringue', 'Whipped cream', 1],
-    ['Sachertorte is a chocolate cake from…', 'Vienna', 'Salzburg', 'Munich', 'Budapest', 1],
-    ['Pavlova is named after a…', 'Ballerina', 'Singer', 'Queen', 'Scientist', 2],
-    ['French macarons are made with…', 'Almond flour', 'Rice flour', 'Coconut', 'Oats', 2],
-    ['Churros come from…', 'Spain', 'Italy', 'Greece', 'Germany', 1],
-    ['Potica is usually filled with…', 'Walnuts', 'Apples', 'Cherries', 'Rice', 1],
-    ['Mochi is a sweet from…', 'Japan', 'Thailand', 'India', 'Vietnam', 1],
-    ['Black Forest cake is made with…', 'Cherries', 'Strawberries', 'Apricots', 'Bananas', 1]
-  ] },
-  { id: 'myth', name: 'Mythology', cat: 'Culture', hue: 'violet', ic: 'book', q: [
-    ['King of the Greek gods?', 'Zeus', 'Poseidon', 'Hades', 'Apollo', 1],
-    ['Norse god of thunder?', 'Thor', 'Odin', 'Loki', 'Freyr', 1],
-    ['Greek hero of the twelve labours?', 'Heracles', 'Achilles', 'Perseus', 'Theseus', 1],
-    ['Medusa turned people to stone when they…', 'Looked at her', 'Touched her', 'Heard her', 'Followed her', 1],
-    ['Roman name for Aphrodite?', 'Venus', 'Juno', 'Minerva', 'Diana', 1],
-    ['The Norse world tree?', 'Yggdrasil', 'Valhalla', 'Bifröst', 'Asgard', 2],
-    ['Who flew too close to the sun?', 'Icarus', 'Daedalus', 'Orpheus', 'Jason', 1],
-    ['Egyptian sun god?', 'Ra', 'Osiris', 'Set', 'Anubis', 1],
-    ['Achilles’ only weak spot?', 'His heel', 'His shoulder', 'His eye', 'His knee', 1],
-    ['Hall of fallen warriors in Norse myth?', 'Valhalla', 'Midgard', 'Hel', 'Olympus', 1],
-    ['Slavic god of thunder?', 'Perun', 'Veles', 'Svarog', 'Svetovid', 2],
-    ['The horse that got the Greeks into Troy was made of…', 'Wood', 'Bronze', 'Stone', 'Iron', 1]
-  ] },
-  { id: 'architecture', name: 'Architecture', cat: 'Culture', hue: 'blue', ic: 'column', q: [
-    ['The Burj Khalifa is in…', 'Dubai', 'Abu Dhabi', 'Doha', 'Riyadh', 1],
-    ['The leaning tower is in…', 'Pisa', 'Rome', 'Florence', 'Venice', 1],
-    ['Architect of the Sagrada Família?', 'Antoni Gaudí', 'Le Corbusier', 'Frank Gehry', 'Zaha Hadid', 1],
-    ['Pointed arches and flying buttresses mean…', 'Gothic', 'Romanesque', 'Baroque', 'Art Deco', 2],
-    ['Frank Gehry’s titanium Guggenheim is in…', 'Bilbao', 'New York', 'Venice', 'Abu Dhabi', 2],
-    ['Who designed Fallingwater?', 'Frank Lloyd Wright', 'Mies van der Rohe', 'Louis Kahn', 'I. M. Pei', 2],
-    ['Who designed the Louvre’s glass pyramid?', 'I. M. Pei', 'Norman Foster', 'Renzo Piano', 'Jean Nouvel', 2],
-    ['The Sydney Opera House roof looks like…', 'Sails', 'Leaves', 'Clouds', 'Wings', 1],
-    ['Columns topped with scrolls are…', 'Ionic', 'Doric', 'Corinthian', 'Tuscan', 3],
-    ['The Bauhaus school was founded in…', 'Germany', 'France', 'Netherlands', 'Austria', 2],
-    ['Which Chinese structure stretches for thousands of kilometres?', 'The Great Wall', 'The Forbidden City', 'The Grand Canal Bridge', 'The Terracotta Army', 1],
-    ['Igloos are built from…', 'Blocks of snow', 'Ice cubes', 'Wood', 'Animal hides', 1]
-  ] },
-  { id: 'boardgames', name: 'Board Games', cat: 'Games', hue: 'mint', ic: 'pad', q: [
-    ['In Monopoly you collect money when you pass…', 'GO', 'Jail', 'Free Parking', 'Chance', 1],
-    ['Scrabble tiles show a letter and its…', 'Points', 'Colour', 'Moves', 'Picture', 1],
-    ['Game where you buy streets and build hotels?', 'Monopoly', 'Risk', 'Catan', 'Cluedo', 1],
-    ['In Catan you build…', 'Settlements and roads', 'Castles', 'Railways', 'Space stations', 1],
-    ['Risk is a game of…', 'World conquest', 'Trading', 'Racing', 'Detectives', 1],
-    ['Dice used in Yahtzee?', '5', '2', '3', '6', 1],
-    ['In Cluedo you find the culprit, the weapon and the…', 'Room', 'Motive', 'Time', 'Witness', 1],
-    ['Which game has snakes and ladders?', 'Snakes and Ladders', 'Ludo', 'Parcheesi', 'Backgammon', 1],
-    ['Checkers per player in backgammon?', '15', '12', '16', '20', 2],
-    ['Go is played with black and white…', 'Stones', 'Cards', 'Dice', 'Pawns', 1],
-    ['In which country is Ludo called “Človek, ne jezi se”?', 'Slovenia', 'Hungary', 'Italy', 'Austria', 1],
-    ['Mahjong comes from…', 'China', 'Japan', 'Korea', 'Vietnam', 1]
-  ] },
-  { id: 'chess', name: 'Chess', cat: 'Games', hue: 'violet', ic: 'pad', q: [
-    ['Squares on a chessboard?', '64', '81', '49', '100', 1],
-    ['Only piece that can jump over others?', 'Knight', 'Bishop', 'Rook', 'Queen', 1],
-    ['Most powerful piece?', 'Queen', 'King', 'Rook', 'Bishop', 1],
-    ['The special king-and-rook move?', 'Castling', 'En passant', 'Promotion', 'Fork', 1],
-    ['A pawn that reaches the last rank is…', 'Promoted', 'Removed', 'Frozen', 'Doubled', 1],
-    ['World champion from 2013 to 2023?', 'Magnus Carlsen', 'Viswanathan Anand', 'Garry Kasparov', 'Ding Liren', 1],
-    ['Pieces each player starts with?', '16', '12', '14', '18', 1],
-    ['Which piece only moves diagonally?', 'Bishop', 'Rook', 'Knight', 'King', 1],
-    ['Deep Blue beat which world champion in 1997?', 'Garry Kasparov', 'Anatoly Karpov', 'Bobby Fischer', 'Magnus Carlsen', 2],
-    ['Checkmate means the king…', 'Is attacked and cannot escape', 'Is captured', 'Has reached the last rank', 'Has moved twice', 1],
-    ['Bobby Fischer was from…', 'USA', 'Russia', 'Iceland', 'Hungary', 2],
-    ['No legal move but not in check is…', 'Stalemate', 'Checkmate', 'Zugzwang', 'Perpetual check', 2]
-  ] },
-  { id: 'internet', name: 'Internet & Tech', cat: 'Tech', hue: 'blue', ic: 'bulb', q: [
-    ['WWW stands for…', 'World Wide Web', 'World Web Wide', 'Wide World Web', 'Web World Wide', 1],
-    ['Who invented the World Wide Web?', 'Tim Berners-Lee', 'Bill Gates', 'Vint Cerf', 'Steve Jobs', 1],
-    ['Android is owned by…', 'Google', 'Apple', 'Microsoft', 'Samsung', 1],
-    ['CPU stands for…', 'Central Processing Unit', 'Computer Power Unit', 'Central Program Utility', 'Core Processing Upload', 1],
-    ['One byte is…', '8 bits', '4 bits', '10 bits', '16 bits', 1],
-    ['The first iPhone came out in…', '2007', '2005', '2009', '2010', 2],
-    ['Which programming language shares its name with an island?', 'Java', 'Python', 'Ruby', 'Swift', 2],
-    ['HTTP is mainly used to…', 'Load web pages', 'Print files', 'Charge batteries', 'Store passwords', 1],
-    ['AI stands for…', 'Artificial intelligence', 'Automatic internet', 'Applied information', 'Advanced interface', 1],
-    ['In an email address, @ separates the name and the…', 'Domain', 'Password', 'Subject', 'Port', 1],
-    ['Google’s founders met at…', 'Stanford', 'Harvard', 'MIT', 'Berkeley', 2],
-    ['QR in QR code stands for…', 'Quick Response', 'Quality Record', 'Quick Reader', 'Query Result', 2]
-  ] }
+  { id: 'classical', name: 'Classical Tunes', cat: 'Music', hue: 'pink', ic: 'note', audio: true, n: 10 },
+  { id: 'folk', name: 'Folk Tunes', cat: 'Music', hue: 'amber', ic: 'note', audio: true, n: 10 },
+  { id: 'flags', name: 'Flags of the World', cat: 'Geography', hue: 'coral', ic: 'flag', n: 26 },
+  { id: 'rivers', name: 'Rivers & Lakes', cat: 'Geography', hue: 'blue', ic: 'globe', n: 12 },
+  { id: 'islands', name: 'Islands', cat: 'Geography', hue: 'mint', ic: 'globe', n: 12 },
+  { id: 'mountains', name: 'Mountains', cat: 'Geography', hue: 'violet', ic: 'mountain', n: 12 },
+  { id: 'usstates', name: 'US States', cat: 'Geography', hue: 'coral', ic: 'flag', n: 12 },
+  { id: 'landmarks', name: 'Famous Landmarks', cat: 'Geography', hue: 'amber', ic: 'column', n: 12 },
+  { id: 'chemistry', name: 'Chemistry', cat: 'Science', hue: 'mint', ic: 'atom', n: 12 },
+  { id: 'physics', name: 'Physics', cat: 'Science', hue: 'blue', ic: 'atom', n: 12 },
+  { id: 'dinosaurs', name: 'Dinosaurs', cat: 'Science', hue: 'mint', ic: 'paw', n: 12 },
+  { id: 'weather', name: 'Weather & Climate', cat: 'Science', hue: 'blue', ic: 'globe', n: 12 },
+  { id: 'math', name: 'Numbers & Math', cat: 'Science', hue: 'violet', ic: 'abc', n: 12 },
+  { id: 'oceans', name: 'Oceans & Sea Life', cat: 'Nature', hue: 'blue', ic: 'paw', n: 12 },
+  { id: 'birds', name: 'Birds', cat: 'Nature', hue: 'amber', ic: 'paw', n: 12 },
+  { id: 'plants', name: 'Plants & Trees', cat: 'Nature', hue: 'mint', ic: 'paw', n: 12 },
+  { id: 'pets', name: 'Cats & Dogs', cat: 'Nature', hue: 'coral', ic: 'paw', n: 12 },
+  { id: 'tennis', name: 'Tennis', cat: 'Sport', hue: 'mint', ic: 'ball', n: 12 },
+  { id: 'basketball', name: 'Basketball', cat: 'Sport', hue: 'coral', ic: 'ball', n: 12 },
+  { id: 'f1', name: 'Formula 1', cat: 'Sport', hue: 'coral', ic: 'flag', n: 12 },
+  { id: 'winter', name: 'Winter Sports', cat: 'Sport', hue: 'blue', ic: 'mountain', n: 12 },
+  { id: 'cycling', name: 'Cycling', cat: 'Sport', hue: 'amber', ic: 'ball', n: 12 },
+  { id: 'animated', name: 'Animated Films', cat: 'Film & TV', hue: 'amber', ic: 'film', n: 12 },
+  { id: 'heroes', name: 'Superheroes', cat: 'Film & TV', hue: 'violet', ic: 'film', n: 12 },
+  { id: 'sitcoms', name: 'Sitcoms', cat: 'Film & TV', hue: 'pink', ic: 'tv', n: 12 },
+  { id: 'rock', name: 'Rock Legends', cat: 'Music', hue: 'coral', ic: 'mic', n: 12 },
+  { id: 'hiphop', name: 'Hip-Hop', cat: 'Music', hue: 'violet', ic: 'mic', n: 12 },
+  { id: 'eurovision', name: 'Eurovision', cat: 'Music', hue: 'pink', ic: 'mic', n: 12 },
+  { id: 'instruments', name: 'Instruments', cat: 'Music', hue: 'amber', ic: 'note', n: 12 },
+  { id: 'egypt', name: 'Ancient Egypt', cat: 'History', hue: 'amber', ic: 'column', n: 12 },
+  { id: 'rome', name: 'Greece & Rome', cat: 'History', hue: 'coral', ic: 'column', n: 12 },
+  { id: 'ww2', name: 'World War II', cat: 'History', hue: 'blue', ic: 'column', n: 12 },
+  { id: 'explorers', name: 'Explorers', cat: 'History', hue: 'mint', ic: 'globe', n: 12 },
+  { id: 'coffee', name: 'Coffee & Tea', cat: 'Lifestyle', hue: 'amber', ic: 'cup', n: 12 },
+  { id: 'cars', name: 'Cars', cat: 'Lifestyle', hue: 'blue', ic: 'flag', n: 12 },
+  { id: 'fashion', name: 'Fashion', cat: 'Lifestyle', hue: 'pink', ic: 'brush', n: 12 },
+  { id: 'desserts', name: 'Desserts', cat: 'Lifestyle', hue: 'coral', ic: 'cup', n: 12 },
+  { id: 'myth', name: 'Mythology', cat: 'Culture', hue: 'violet', ic: 'book', n: 12 },
+  { id: 'architecture', name: 'Architecture', cat: 'Culture', hue: 'blue', ic: 'column', n: 12 },
+  { id: 'boardgames', name: 'Board Games', cat: 'Games', hue: 'mint', ic: 'pad', n: 12 },
+  { id: 'chess', name: 'Chess', cat: 'Games', hue: 'violet', ic: 'pad', n: 12 },
+  { id: 'internet', name: 'Internet & Tech', cat: 'Tech', hue: 'blue', ic: 'bulb', n: 12 }
 ];
 /* melodies: note names with octave, beat length (1 = quarter). '-' is a rest */
 var TUNES = {
@@ -1652,8 +834,10 @@ function pickAd(cfg, place, ctx) {
   return null;
 }
 var CFG = deepMerge(CFG_DEFAULTS, null);
-function loadCfg() {
-  try { var raw = JSON.parse(window.localStorage.getItem('bb-admin') || 'null'); if (raw && raw.cfg) CFG = deepMerge(CFG_DEFAULTS, raw.cfg); } catch (e) { }
+function loadCfg(srv) {
+  /* srv: app_config.cfg from the server (the admin's live settings); without it the last local copy or the defaults */
+  if (srv) { try { CFG = deepMerge(CFG_DEFAULTS, srv); } catch (e) { } }
+  else { try { var raw = JSON.parse(window.localStorage.getItem('bb-admin') || 'null'); if (raw && raw.cfg) CFG = deepMerge(CFG_DEFAULTS, raw.cfg); } catch (e) { } }
   try { applyCustomTopics(CFG); } catch (e) { }
   var A = CFG.ads; AD_PRE_S = A.preSec; AD_POST_S = A.postSec; AD_REWARD_S = A.rewardSec; REWARD_COINS = A.rewardCoins; REWARD_PER_DAY = A.rewardPerDay;
   var L = CFG.leagues; LEAGUES[1].min = L.silver; LEAGUES[2].min = L.gold; LEAGUES[3].min = L.diamond; LEAGUES[4].min = L.twist;
@@ -1700,12 +884,31 @@ function guessCC() { try { var l = (navigator.language || 'en-SI').split('-')[1]
 var EDITOR_PICKS = ['flags', 'dinosaurs', 'heroes', 'chess', 'eurovision', 'coffee', 'space', 'egypt', 'internet', 'myth', 'oceans', 'sitcoms', 'f1', 'landmarks'];
 var START_IDS = ['movies', 'animals', 'capitals', 'football', 'space', 'pop', 'food', 'history', 'games', 'flags', 'dinosaurs', 'heroes'];
 function topicById(id) { for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].id === id) return TOPICS[i]; return null; }
+/* The questions and right answers live on the server (edge functions matchmaking and match). The client only knows
+   how many questions a topic has: QN from rpc topic_question_counts, or the topic's own n before that has loaded.
+   SAMPLE is a small sample bank that only the ?preview= screens get (src/game/previewBank.ts). */
+var QN = null, SAMPLE = null;
+export function setSampleBank(b) { SAMPLE = b || null; }
+function qCount(tid) { var t = topicById(tid); return !t ? 0 : QN ? (QN[tid] || 0) : (t.n || 0); }
 function bankFor(cfg, tid) {
-  var t = topicById(tid); if (!t) return [];
-  var Q = cfg.questions, out = [];
-  t.q.forEach(function (q, i) { var id = tid + '-' + i; if (Q.off[id]) return; var e = Q.edit[id], m0 = q[6] && typeof q[6] === 'object' ? q[6] : null, m = (e && e[6]) || m0; out.push({ id: id, q: e ? e[0] : q[0], a: e ? e[1] : q[1], w: e ? [e[2], e[3], e[4]] : [q[2], q[3], q[4]], d: e ? e[5] || q[5] : q[5], tune: m0 ? undefined : q[6], img: m && m.img ? imgUrl(m.img) : '', qt: m && m.img ? m.type || 'photo_text' : 'text', alt: (m && m.alt) || '' }); });
-  (Q.add[tid] || []).forEach(function (q, i) { if (q.off) return; out.push({ id: tid + '-n' + i, q: q.q || '', a: q.a, w: [q.w1, q.w2, q.w3], d: q.d || 2, img: q.img ? imgUrl(q.img) : '', qt: q.img ? q.type || 'photo_text' : 'text', alt: q.alt || '' }); });
+  var out = []; if (!SAMPLE) return out;
+  (SAMPLE[tid] || []).forEach(function (q, i) { var m = q[6] && typeof q[6] === 'object' ? q[6] : null; out.push({ id: tid + '-' + i, q: q[0], a: q[1], w: [q[2], q[3], q[4]], d: q[5], tune: m ? undefined : q[6], img: m && m.img ? imgUrl(m.img) : '', qt: m && m.img ? m.type || 'photo_text' : 'text', alt: (m && m.alt) || '' }); });
   return out;
+}
+/* topics from the database (topics table): names, categories, colours and order; the art stays keyed by topic id */
+function applyTopics(T) {
+  if (!T || !T.rows || !T.rows.length) return;
+  var byId = {}, next = []; TOPICS.forEach(function (t) { byId[t.id] = t; });
+  T.rows.forEach(function (r) {
+    if (!r || !r.id || r.active === false) return; var t = byId[r.id] || { id: r.id, custom: true, n: 0 };
+    t.name = r.name || t.name || r.id; t.cat = r.category || t.cat || 'Culture'; t.hue = r.hue || t.hue || 'coral'; t.ic = r.icon || t.ic || 'bulb';
+    if (r.audio) t.audio = true; else delete t.audio;
+    if (r.cover_url) t.cover = imgUrl(r.cover_url);
+    if (t.custom && !t.color) t.color = r.hue || '';
+    if (t.cat && CAT_INFO[t.cat] == null) CAT_INFO[t.cat] = '';
+    next.push(t);
+  });
+  TOPICS.length = 0; next.forEach(function (t) { TOPICS.push(t); }); QN = T.counts || {};
 }
 /* question picking: easy to hard, fresh for everyone at the table first */
 function levelPlan(n) { if (n <= 3) return [1, 1, 2].slice(0, n); var n1 = Math.round(n * 2 / 7), n3 = Math.round(n * 2 / 7), n2 = n - n1 - n3, out = []; for (var i = 0; i < n1; i++) out.push(1); for (i = 0; i < n2; i++) out.push(2); for (i = 0; i < n3; i++) out.push(3); return out; }
@@ -1845,7 +1048,7 @@ class Component extends React.Component {
       emoteOpen: false, board: 'world', shopTab: 'table', cpu: { open: false, n: 2, lvl: 'normal' }, ob: { open: false, edit: false, name: '', look: newProfile().look, cc: 'SI' },
       room: { tab: 'host', guests: [], code: this.makeCode(), size: 2, copied: '', joinCode: '', joinMsg: '', k: 0 }, inviteCopied: '', shareMsg: '' };
     var pv = props && props.preview;
-    if (!pv || pv === 'live') loadCfg();
+    if (!pv || pv === 'live') { loadCfg(); try { applyTopics(net.cachedTopics()); } catch (e) { } }
     this.prof = newProfile();
     this.prof.coins = CFG.econ.startCoins;
     if (!pv || pv === 'live') {
@@ -1868,7 +1071,7 @@ class Component extends React.Component {
     this.applyPreview(pv);
   }
 
-  componentWillUnmount() { this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } }
+  componentWillUnmount() { try { if (this.srv && this.srv.un) this.srv.un(); if (this.plUn) this.plUn(); this.plUn = null; this.roomDrop(); } catch (e) { } this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } }
   componentDidMount() { var self = this; if (!this.preview) { this.chTimer = setInterval(function () { try { self.checkChallenges(); } catch (e) { } }, 4000); this.booting = true; var bootEnd = function () { if (!self.booting) return; self.booting = false; self.bump(); }; try { document.fonts.ready.then(function () { setTimeout(bootEnd, 250); }); } catch (e) { } setTimeout(bootEnd, 1800); } var un = function () { self.audioUnlock(); }; try { document.addEventListener('pointerdown', un, { passive: true }); document.addEventListener('keydown', un); } catch (e) { } if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview) this.netBoot(); }
   /* ---------- server (net.ts): identity, settings, consent, beta gate, delete account. XP, coins, items, quests and matches stay on the local simulation until steps 4–5. ---------- */
   netFail(e) { if (e && e.code === 'beta') { this.betaNeed = true; if (!this.state.beta) this.setState({ beta: { code: '', err: '', busy: false } }); return; } this.toast((e && e.message) || 'Something went wrong. Try again.'); }
@@ -1878,7 +1081,10 @@ class Component extends React.Component {
   netApply(r) {
     var self = this, st = r.state || {}, pf = st.profile || {}, pv = st.private || {}, pr = net.mergePrefs(pv.prefs || {}, this.prefs0 || {}, this.prefs0 ? this.prefsNow() : {}), P = this.prof, S = {};
     this.prefs0 = null;
-    this.netOn = true; this.acct = r.account || null; this.srvName = pf.username || '';
+    this.netOn = true; this.acct = r.account || null; this.srvName = pf.username || ''; this.myPid = pf.id || null;
+    if (r.cfg && r.cfg.rules) { try { loadCfg(r.cfg); } catch (e) { } }
+    try { applyTopics(r.topics); } catch (e) { }
+    if (this.myPid && !this.plUn) this.plUn = net.listen('player:' + this.myPid, function (ev, p) { self.plHint(ev, p || {}); });
     this.betaNeed = !!(r.cfg && r.cfg.beta && r.cfg.beta.inviteOnly) && !pv.beta_ok;
     if (pf.username) {
       P.name = pf.username; P.created = true;
@@ -1904,7 +1110,7 @@ class Component extends React.Component {
   netAfterConsent() { if (!this.netOn) return; if (this.betaNeed) { if (!this.state.beta) this.setState({ beta: { code: '', err: '', busy: false } }); return; } this.netName(0); }
   netName(n) {
     var self = this, P = this.prof;
-    if (this.srvName) { net.sync().catch(function (e) { self.netFail(e); }); return; }
+    if (this.srvName) { net.sync().catch(function (e) { self.netFail(e); }); this.netGo(); return; }
     net.saveProfile(P.name, Object.assign({}, P.look), P.cc).then(function (v) {
       if (v === 'ok') { self.srvName = P.name; self.netName(0); return; }
       if (n >= 4) return;
@@ -1920,6 +1126,112 @@ class Component extends React.Component {
       var err = self.usernameError(nm); if (err) { self.setState({ ob: Object.assign({}, o, { err: err }) }); return; }
       net.checkUsername(nm).then(function (v) { var o2 = self.state.ob; if (!o2.open || String(o2.name || '').trim() !== nm) return; var m = self.nameMsg(v); if (m) self.setState({ ob: Object.assign({}, o2, { err: m }) }); }, function () { });
     }, 350);
+  }
+  /* ---------- server matches (net.ts): the server creates every match, picks the questions, keeps the clock and the score ---------- */
+  netReady() { return !!this.netOn && !!this.srvName && !this.betaNeed; }
+  /* a match needs the player to exist on the server (consent, invite code, name): give start-up a moment */
+  netWhenReady(fn, n) {
+    var self = this; if (this.preview) return; if (this.netReady()) { fn(); return; } n = n || 0;
+    if (n > 40) { this.toast(this.betaNeed ? 'Enter your invite code first.' : 'No connection. Try again.'); if (this.state.screen === 'lobby') { this.lobby = null; this.goHome(); } return; }
+    setTimeout(function () { self.netWhenReady(fn, n + 1); }, 250);
+  }
+  /* a seat from the server as a table profile. World players look like people; only computer seats (vs Computer, room filler) are kind 'bot' and carry the BOT tag */
+  srvProfile(s) {
+    s = s || {}; var has = s.look && typeof s.look === 'object' && Object.keys(s.look).length, nm = s.username || (s.empty ? 'Link challenge' : 'Player');
+    if (s.computer) { var per = PERSONAS.filter(function (x) { return x.name === nm; })[0] || PERSONAS[0], lookC = has ? Object.assign({}, newProfile().look, s.look) : PERSONA_LOOK[per.id]; return { id: s.profile_id, name: nm, f: true, initial: nm.charAt(0), av: AVS[lookC.bg] || AVS[1], look: lookC, persona: per, kind: 'bot', flag: '', country: '', lvl: this.botLevel || 'normal' }; }
+    var lk = has ? Object.assign({}, newProfile().look, s.look) : lookFromSeed(nm);
+    return { id: s.profile_id, name: nm, f: false, initial: nm.charAt(0).toUpperCase(), av: AVS[lk.bg] || AVS[1], look: lk, kind: 'human', flag: FLAGS[s.country] || FLAGS.XX, country: CC_NAME[s.country] || '', cc: s.country || 'XX', gx: 50, gy: 50, level: s.level || 1 };
+  }
+  /* a question as the server sends it: the four options in shown order, never which one is right */
+  srvQ(q) { q = q || {}; var img = q.photo_url ? imgUrl(q.photo_url) : '', solo = q.photo_type === 'photo'; return { id: q.id, q: (solo || !q.text) && img ? 'Photo question' + (q.photo_alt ? ': ' + q.photo_alt : '') : q.text, txt: solo ? '' : q.text, img: img, qt: img ? q.photo_type || 'photo_text' : 'text', alt: q.photo_alt || '', a: '', opts: (q.options || []).slice(), right: -1, d: q.level || 2, tune: q.tune }; }
+  /* a match the server created: read its state (topic, seats, rules), then run the prototype's game flow on it */
+  netEnter(r, source, opt) {
+    var self = this, k = this.enterK = (this.enterK || 0) + 1;
+    net.match({ action: 'state', match_id: r.match_id }).then(function (st) { if (self.enterK !== k) return; self.srvStart(st, source, opt || {}); },
+      function (e) { if (self.enterK !== k) return; if (self.state.screen === 'lobby') { self.lobby = null; self.goHome(); } self.netFail(e); });
+  }
+  srvStart(st, source, opt) {
+    var self = this, mine = st.my_seat, bySeat = {}, order = [mine];
+    (st.seats || []).forEach(function (s) { bySeat[s.seat] = s; if (s.seat !== mine && (!s.empty || st.mode === 'challenge')) order.push(s.seat); });
+    this.netLeave(); this.roomDrop();
+    if (opt.level) this.botLevel = opt.level;
+    var profiles = order.map(function (seat, p) { return p === 0 ? self.meProfile() : self.srvProfile(bySeat[seat]); });
+    var SV = this.srv = { id: st.match_id, mode: st.mode, tid: st.topic_id, total: st.total, rules: st.rules || {}, order: order, pOf: {}, off: (st.server_now || Date.now()) - Date.now(), floor: st.floor, totals: opt.resume ? st.totals : null, resume: !!opt.resume, resumed: !!opt.resume, i0: opt.resume ? (opt.i || 0) : 0, pending: !!opt.pending };
+    order.forEach(function (seat, p) { SV.pOf[seat] = p; });
+    net.matchSave({ id: SV.id, i: SV.i0, source: source });
+    SV.un = net.listen('match:' + SV.id, function (ev, p) { self.srvHint(SV, ev, p || {}); });
+    if (source === 'cup') this.cupSeat(profiles, opt.cup || {});
+    this.chaos = !!SV.rules.speed; this.lobby = null;
+    this.startGame(profiles.length, source, profiles, st.mode === 'floor' ? 'extreme' : 'classic');
+    if (opt.after) opt.after();
+  }
+  /* stop following the match (and tell the server when the player walks out of a live one) */
+  netLeave(forfeit) {
+    var SV = this.srv; this.srv = null; this.enterK = (this.enterK || 0) + 1; if (!SV) return null;
+    try { if (SV.un) SV.un(); } catch (e) { } net.matchSave(null);
+    return forfeit ? net.match({ action: 'forfeit', match_id: SV.id }, 3) : null;
+  }
+  /* realtime hints on match:<id>; the calls stay the source of truth, so a lost hint only waits for the next poll */
+  srvHint(SV, ev, p) {
+    var g = this.g; if (this.srv !== SV || !g || g.phase === 'over') return; var pl = SV.pOf[p.seat];
+    if (ev === 'answered' && g.kind === 'quiz') { if (!pl || p.q_index !== g.i) return; if (g.phase === 'q' && g.picks[pl] == null) { g.picks[pl] = -2; this.sfx('opp'); this.bump(); } if (g.sent && (g.phase === 'q' || g.phase === 'wait')) this.srvPoll(g, g.i, 0); }
+    else if (ev === 'floor' && g.kind === 'floor') { if (pl === 1 && g.turn === 1 && g.phase === 'q') this.floorNext(); }
+    else if (ev === 'left' && pl !== 0) this.srvCheckDone(false, pl);
+  }
+  /* the match ended outside the normal flow (the other player left, or we lost track): take the result from the server */
+  srvCheckDone(retry, who) {
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.phase === 'over' || g.checking) return; g.checking = true;
+    net.match({ action: 'state', match_id: SV.id }).then(function (st) {
+      g.checking = false; if (self.g !== g || self.srv !== SV || g.phase === 'over') return;
+      if (!st.my_result) { if (retry) self.later(function () { self.srvCheckDone(true); }, 1500); return; }
+      if (g.kind === 'quiz') SV.order.forEach(function (seat, p) { var T = (st.totals || {})[seat]; if (!T) return; g.scores[p] = T.score || 0; if (g.hits) g.hits[p] = T.hits || 0; g.rights[p] = T.rights || 0; });
+      g.fin = { result: st.my_result.result, rewards: st.my_result.rewards, pending: st.mode === 'challenge' && !st.my_result.result };
+      if (who != null && who > 0) self.toast(self.pf(who).name + ' left the match.');
+      if (g.kind === 'floor') { self.floorSync(st.floor); self.floorOver(st.my_result.result === 'win' ? 1 : 0); } else { self.stopTune(); self.quizOver(); }
+    }, function (e) { g.checking = false; if (retry && self.g === g) { self.g.phase = 'over'; self.netMatchFail(e, true); } });
+  }
+  /* a match call failed for good: an ended match shows its result; anything else goes back Home (a live match is picked up again after a reload) */
+  netMatchFail(e, hard) {
+    var g = this.g; if (!g || this.result || (g.phase === 'over' && !hard)) return;
+    if (!hard && e && (e.code === 'status' || e.code === 'over')) { this.srvCheckDone(true); return; }
+    var SV = this.srv; this.srv = null; if (SV) { try { if (SV.un) SV.un(); } catch (x) { } if (!(e && e.status === 0)) net.matchSave(null); }
+    this.stopTune(); if (this.source === 'tutorial') { this.tut = null; this.tut2 = null; }
+    if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup', exit: false }); } else this.goHome();
+    this.netFail(e);
+  }
+  /* left a live match: the server counted it; mirror what it paid out */
+  srvQuit(r, src) {
+    var rw = r && r.finished && r.finished.rewards, P = this.prof; if (!rw) return;
+    P.coins += rw.coins || 0; if (rw.xp) this.addXp(rw.xp); if (rw.lp) P.season.lp = Math.max(0, (P.season.lp || 0) + rw.lp); P.stats.games++;
+    if (src === 'cup' && rw.cup) this.cupStep(rw.cup, null);
+    this.save(); this.bump();
+  }
+  /* a reload during a match: pick it up where the server has it */
+  netResume() {
+    var M = net.matchSaved(), self = this; if (!M || !M.id || this.g || this.state.screen !== 'hub') return;
+    net.match({ action: 'state', match_id: M.id }, 2).then(function (st) {
+      if (self.g || self.state.screen !== 'hub' || st.status !== 'live' || st.my_result) { net.matchSave(null); return; }
+      if (M.source === 'tutorial') { net.matchSave(null); net.match({ action: 'forfeit', match_id: M.id }, 1).catch(function () { }); return; }
+      self.setState({ start: false }); self.srvStart(st, M.source || 'online', { resume: true, i: M.i || 0 });
+      if (st.mode === 'daily') { self.asyncCh = { id: 'daily-' + self.dailyKey(), daily: true, dir: 'in', them: null }; self.challengeGame = true; }
+      else if (st.mode === 'challenge') { self.asyncCh = { id: 'c', dir: 'in', them: null }; self.challengeGame = true; }
+    }, function () { net.matchSave(null); });
+  }
+  /* once the player exists on the server: challenges, today's Daily Duel board, a challenge link (/c/CODE), a match to resume */
+  netGo() {
+    if (this.went || this.preview) return; this.went = true; var self = this, code = this.props && this.props.challenge;
+    this.checkChallenges(true); this.dailyLoad();
+    if (code) { try { window.history.replaceState(null, '', '/'); } catch (e) { } this.setState({ start: false }, function () { self.playChallenge({ id: String(code).toUpperCase(), code: String(code).toUpperCase(), friend: 'Friend', dir: 'in', them: null }); }); }
+    else this.netResume();
+  }
+  /* realtime hints on player:<profile id> */
+  plHint(ev, p) {
+    if (ev === 'matched') { if (this.lobby) this.lobby.pollAt = 0; }
+    else if (ev === 'challenged') { if (this.state.screen === 'hub') { this.sfx('ding'); this.toast((p.from || 'A player') + ' challenged you. Play it from Home.'); } this.checkChallenges(true); }
+  }
+  dailyLoad() {
+    var self = this, key = this.dailyKey(); if (this.preview || !this.netReady()) return;
+    net.dailyBoard(key).then(function (rows) { var top = (rows || []).filter(function (x) { return !x.is_me; })[0]; self.dailyTop = top ? { key: key, name: top.username, hits: top.hits } : null; self.bump(); }, function () { });
   }
   /* closed beta: one-field invite code sheet */
   onBetaCode(e) { var b = this.state.beta; if (!b) return; this.setState({ beta: Object.assign({}, b, { err: '', code: String(e && e.target ? e.target.value : '').slice(0, 24) }) }); }
@@ -1967,7 +1279,7 @@ class Component extends React.Component {
     var self = this;
     /* also while the boot is still running: a local-only delete would be undone by the server state arriving a moment later */
     if (!this.preview && !this.delGo) { if (this.delBusy) return; this.delBusy = true; this.bootK = (this.bootK || 0) + 1;
-      net.deleteAccount().then(function () { self.delBusy = false; self.netOn = false; self.srvName = ''; self.betaNeed = false; self.acct = null; self.delGo = true; self.confirmDelete(); self.delGo = false; self.netBoot(); },
+      net.deleteAccount().then(function () { self.delBusy = false; self.netOn = false; self.srvName = ''; self.betaNeed = false; self.acct = null; self.went = false; self.myPid = null; self.netLeave(); self.roomDrop(); try { if (self.plUn) self.plUn(); } catch (e) { } self.plUn = null; self.delGo = true; self.confirmDelete(); self.delGo = false; self.netBoot(); },
         function (e) { self.delBusy = false; self.setState({ delAsk: false }); self.netFail(e); });
       return; }
     try { ['bb-profile', 'bb-settings', 'bb-reports', 'bb-adstats'].forEach(function (k) { window.localStorage.removeItem(k); }); } catch (e) { }
@@ -2432,86 +1744,85 @@ class Component extends React.Component {
 
   /* ---------- lobby (simulated matchmaking) ---------- */
   openLobby(chaos, tid) {
-    this.clearTimers(); this.gid++; this.topicPick = tid || null;
+    this.clearTimers(); this.gid++; this.netLeave(); this.topicPick = tid || this.randomTopic(this.state.mode === 'extreme');
     this.frozen = false; this.snd('deal');
     this.chaos = chaos === true; this.shuffleBots();
-    var pool = shuffled(WORLD), used = {}, picks = [], lvl = levelInfo(this.prof.xp).level;
-    for (var i = 0; i < pool.length && picks.length < 1; i++) { if (!used[pool[i].cc]) { used[pool[i].cc] = 1; picks.push(pool[i]); } }
-    var k = 1, times = [];
-    for (var j = 0; j < k; j++) times.push(1500 + Math.random() * 4500);
-    times.sort(function (a, b) { return a - b; });
-    this.lobby = { t0: this.now(), limit: 15000, slots: [null], done: false, full: false, withBots: false, scan: 0, lvl: lvl,
-      plan: times.map(function (t, i) { return { at: t, w: picks[i], joined: false }; }) };
-    var self = this;
+    var lvl = levelInfo(this.prof.xp).level;
+    /* the server finds the opponent: a real player who is waiting, otherwise a world player takes the seat after 1.5–6 s */
+    this.lobby = { t0: this.now(), limit: 15000, slots: [null], done: false, full: false, withBots: false, scan: 0, lvl: lvl, plan: [], qid: null, found: null, pollAt: 0, busy: true };
+    var self = this, L = this.lobby;
     this.setState({ screen: 'lobby', v: this.state.v + 1 }, function () { self.later(function () { self.lobbyTick(); }, 200); self.showAd('pre'); });
+    this.netWhenReady(function () {
+      if (self.lobby !== L) return;
+      net.mm({ action: 'queue', topic_id: self.topicPick, mode: self.state.mode === 'extreme' ? 'floor' : 'duel', speed: self.chaos }).then(function (r) {
+        if (self.lobby !== L) { if (r && r.status !== 'found') net.mm({ action: 'cancel' }).catch(function () { }); return; }
+        L.busy = false; if (r.status === 'found') self.lobbyFound(r); else { L.qid = r.queue_id; L.pollAt = self.now() + Math.min(1000, r.fill_in_ms || 1000); }
+      }, function (e) { if (self.lobby !== L) return; self.lobby = null; self.goHome(); self.netFail(e); });
+    });
+  }
+  /* the server seated an opponent: show them in the seat, then the prototype's "found" beat */
+  lobbyFound(r) {
+    var L = this.lobby, self = this; if (!L || L.done) return;
+    L.found = r; var mine = null; (r.seats || []).forEach(function (s) { if (s.profile_id && self.myPid && s.profile_id === self.myPid) mine = s.seat; });
+    var opp = (r.seats || []).filter(function (s) { return s.seat !== mine && !s.empty; })[0];
+    L.slots[0] = this.srvProfile(opp || {}); this.snd('join'); this.lobbyFull();
   }
   lobbyTick() {
     var L = this.lobby, self = this;
     if (!L || this.state.screen !== 'lobby' || L.done) return;
     var el = this.now() - L.t0;
-    L.plan.forEach(function (pl) {
-      if (!pl.joined && el >= pl.at) {
-        var idx = L.slots.indexOf(null);
-        if (idx >= 0) { L.slots[idx] = worldProfile(pl.w, idx, L.lvl); pl.joined = true; self.snd('join'); }
-      }
-    });
+    if (L.qid && !L.busy && this.now() >= L.pollAt) {
+      L.busy = true;
+      net.mm({ action: 'poll', queue_id: L.qid }, 1).then(function (r) { if (self.lobby !== L) return; L.busy = false; L.pollAt = self.now() + 1000; if (r.status === 'found') self.lobbyFound(r); },
+        function (e) { if (self.lobby !== L) return; L.busy = false; L.pollAt = self.now() + 1500; if (e && e.code === 'queue') { self.lobby = null; self.goHome(); self.netFail(e); } });
+    }
     L.scan = Math.floor(el / 420) % SCAN.length;
     var pk = Math.floor(el / 1600); if (pk !== L.ping && !this.ad) { L.ping = pk; this.sfx('ping', { vol: 0.8 }); }
-    if (L.slots.indexOf(null) < 0) { this.lobbyFull(); return; }
-    if (el >= L.limit) { this.fillBots(); return; }
     this.bump();
     this.later(function () { self.lobbyTick(); }, 200);
   }
-  fillBots() {
-    var L = this.lobby, b = 0, lv = this.league().lvl;
-    if (!L || L.done) return;
-    var wp = shuffled(WORLD); L.slots = L.slots.map(function (s, i) { if (s) return s; L.withBots = true; return worldProfile(wp[b++ % wp.length], i, L.lvl); });
-    this.lobbyFull();
-  }
+  fillBots() { /* the server fills the seat (matchmaking poll) */ }
   lobbyFull() {
     var L = this.lobby, self = this;
     L.done = true; L.full = true;
     this.sfx('join'); this.haptic([30, 40, 30]); this.bump();
-    var go = function () { self.later(function () { var tp = self.topicPick; self.startGame(2, 'online', [self.meProfile()].concat(L.slots)); self.topicPick = tp; }, self.motionOn() ? 1900 : 900); };
+    var go = function () { self.later(function () { if (self.lobby !== L || !L.found) return; self.netEnter(L.found, 'online'); }, self.motionOn() ? 1900 : 900); };
     if (this.ad) this.adQueued = go; else go();
   }
   startNowBots() { this.fillBots(); }
   shuffleBots() { BOT_SHIFT = Math.floor(Math.random() * PERSONAS.length); }
-  cancelLobby() { this.lobby = null; this.ad = null; this.adQueued = null; this.goHome(); }
-
+  cancelLobby() { var L = this.lobby; if (L && !L.found && !this.preview) net.mm({ action: 'cancel' }, 1).catch(function () { }); if (L && L.found && !this.preview) net.match({ action: 'forfeit', match_id: L.found.match_id }, 2).catch(function () { }); this.lobby = null; this.ad = null; this.adQueued = null; this.goHome(); }
   /* ---------- game flow ---------- */
   startGame(n, source, profiles, mode) {
+    var SV = this.srv; if (!SV) return; /* every match is created by the server: see netEnter */
     this.clearTimers(); this.gid++; this.stopTune();
     this.queue = []; this.banner = null; this.result = null; this.frozen = false; this.lvUp = null; this.share = null; this.rematch = null;
     this.source = source || 'cpu'; this.tut = null; if (this.source !== 'tutorial') this.tut2 = null; this.challengeGame = false; this.vs = null;
     if (this.source === 'online' || this.source === 'cup') this.botLevel = this.league().lvl;
-    if (!profiles) { profiles = [this.meProfile()]; for (var i = 1; i < n; i++) profiles.push(botProfile(i - 1, i - 1, this.botLevel)); }
     profiles[0] = this.meProfile(); n = profiles.length;
     this.players = profiles;
     var md = mode || (this.chaos ? 'classic' : this.state.mode); if (n !== 2) md = 'classic';
-    var tid = this.topicPick || this.randomTopic(md === 'extreme'); this.topicPick = null;
+    var tid = SV.tid; this.topicPick = null;
     var t = topicById(tid); if (t.audio) md = 'classic'; this.prof.lastT = tid; if (source === 'online' || source === 'cpu') this.prof.lastMode = md;
-    if (source === 'online' || source === 'cup') { var P0 = this.prof, tnow = this.now(); profiles.forEach(function (pr) { if (pr.kind !== 'human') return; P0.recent = (P0.recent || []).filter(function (r) { return r.name !== pr.name; }); P0.recent.unshift({ name: pr.name, cc: (WORLD.filter(function (w) { return w.user === pr.name; })[0] || {}).cc || 'XX', at: tnow }); }); P0.recent = P0.recent.slice(0, 50); this.save(); }
-    var self = this, nowT = this.now(), oppsS = profiles.slice(1).map(function (pr) { return { name: pr.name || pr.user || 'bot', level: pr.level || 3 }; }), full = bankFor(CFG, tid), bank;
-    if (md === 'extreme') bank = floorOrder(full, this.prof.seen, oppsS, nowT);
-    else bank = pickPack(full, Math.min(this.source === 'tutorial' ? 3 : CFG.rules.rounds, full.length), this.prof.seen, oppsS, nowT);
-    if (this.packIds && source === 'challenge') { var byId = {}; bankFor(CFG, tid).forEach(function (q) { byId[q.id] = q; }); bank = this.packIds.map(function (id) { return byId[id]; }).filter(Boolean); this.packIds = null; }
+    if (source === 'online' || source === 'cup') { var P0 = this.prof, tnow = this.now(); profiles.forEach(function (pr) { if (pr.kind !== 'human') return; P0.recent = (P0.recent || []).filter(function (r) { return r.name !== pr.name; }); P0.recent.unshift({ name: pr.name, cc: pr.cc || 'XX', at: tnow }); }); P0.recent = P0.recent.slice(0, 50); this.save(); }
+    var self = this, R0 = SV.rules || {}, blank = function () { return { id: '', q: '', txt: '', img: '', qt: 'text', alt: '', a: '', opts: [], right: -1, d: 2 }; };
     if (source !== 'challenge') this.asyncCh = null;
-    var sec = this.chaos ? CFG.events.chaosTimer : this.source === 'tutorial' ? 15 : CFG.rules.qSec;
+    var sec = this.chaos ? CFG.events.chaosTimer : this.source === 'tutorial' ? 15 : (R0.qSec || CFG.rules.qSec);
     if (md === 'extreme') {
-      this.g = { kind: 'floor', mode: 'extreme', n: 2, tid: tid, bank: bank, bi: 0, clocks: [CFG.rules.floorSec, CFG.rules.floorSec], turn: (this.floorStart = this.floorStart == null ? (Math.random() < 0.5 ? 0 : 1) : 1 - this.floorStart), q: null, phase: 'q', log: [], lastT: Date.now(), flash: null, rights: [0, 0], winner: -1, scores: [0, 0] };
+      this.g = { kind: 'floor', mode: 'extreme', n: 2, tid: tid, bank: [], bi: 0, clocks: SV.order.map(function (seat) { return SV.floor && SV.floor.clocks ? SV.floor.clocks[seat] / 1000 : (R0.floorSec || CFG.rules.floorSec); }), turn: SV.floor ? (SV.pOf[SV.floor.turn] || 0) : 0, q: null, phase: 'q', log: [], lastT: Date.now(), flash: null, rights: [0, 0], winner: -1, scores: [0, 0] };
       this.setState({ screen: 'game', exit: false, rules: false, emoteOpen: false, v: this.state.v + 1 });
-      this.g.phase = 'vs'; this.syncMusic(true); this.fmStart(); this.vsIntro(function () { var g2 = self.g; if (!g2) return; g2.phase = 'q'; g2.lastT = Date.now(); self.floorNext(); self.floorLoop(); });
+      this.g.phase = 'vs'; this.syncMusic(true); this.fmStart(); this.vsIntro(function () { var g2 = self.g; if (!g2) return; g2.lastT = Date.now(); self.floorNext(); self.floorLoop(); });
     } else {
-      var rounds = Math.min(this.source === 'tutorial' ? 3 : CFG.rules.rounds, bank.length);
-      this.g = { kind: 'quiz', mode: 'classic', n: n, tid: tid, audio: !!t.audio, qs: bank.slice(0, rounds).map(function (q) { return self.makeQ(q); }), i: 0, baseSec: null, hits: profiles.map(function () { return 0; }), absent: this.asyncCh && !this.asyncCh.them ? [false, true] : null, pending: !!(this.asyncCh && !this.asyncCh.them), phase: 'intro', log: [], sec: t.audio ? CFG.rules.audioSec : sec,
-        scores: profiles.map(function () { return 0; }), picks: [], times: [], last: [], winner: -1, rights: profiles.map(function () { return 0; }) };
+      var rounds = SV.total || CFG.rules.rounds, tot = SV.totals || {};
+      this.g = { kind: 'quiz', mode: 'classic', n: n, tid: tid, audio: !!t.audio, qs: Array.apply(null, Array(rounds)).map(blank), i: SV.i0 || 0, baseSec: null, hits: SV.order.map(function (seat) { return (tot[seat] || {}).hits || 0; }), absent: SV.pending ? [false, true] : null, pending: !!SV.pending, phase: 'intro', log: [], sec: t.audio ? CFG.rules.audioSec : sec,
+        scores: SV.order.map(function (seat) { return (tot[seat] || {}).score || 0; }), picks: [], times: [], last: [], winner: -1, rights: SV.order.map(function (seat) { return (tot[seat] || {}).rights || 0; }) };
       this.setState({ screen: 'game', exit: false, rules: false, emoteOpen: false, v: this.state.v + 1 });
+      for (var bi = 0; bi < this.g.i; bi++) this.g.log.push({ ok: false, id: '', q: '', a: '', mine: null });
       this.vsIntro(function () { self.nextQ(true); });
     }
   }
   vsIntro(cb) {
-    var self = this, gid = this.gid; if (this.preview) { cb(); return; }
+    var self = this, gid = this.gid; if (this.preview || (this.srv && this.srv.resume)) { cb(); return; }
     var at = function (ms, f) { self.later(function () { if (self.gid !== gid) return; f(); }, ms); };
     var quick = this.source === 'tutorial';
     this.vs = { step: 'vs' }; this.sfx('whoosh'); this.sfx('found', { delay: 0.12 }); at(380, function () { self.sfx('vszap'); }); this.bump();
@@ -2527,7 +1838,7 @@ class Component extends React.Component {
     var pool = favs.length ? favs : live.map(function (t) { return t.id; });
     return pool[Math.floor(Math.random() * pool.length)];
   }
-  liveTopics() { var need = CFG.rules.rounds || 7; return TOPICS.filter(function (t) { return !CFG.topics.off[t.id] && bankFor(CFG, t.id).length >= need; }); }
+  liveTopics() { var need = CFG.rules.rounds || 7; return TOPICS.filter(function (t) { return !CFG.topics.off[t.id] && qCount(t.id) >= need; }); }
   topicOfDay() { if (CFG.topics.ofDay) return CFG.topics.ofDay; var on = this.liveTopics(); return on.length ? on[dayNum(this.now()) % on.length].id : TOPICS[0].id; }
   makeQ(raw) { var opts = shuffled([raw.a].concat(raw.w)); if (raw.img) this.preImg(raw.img); return { id: raw.id, q: (raw.qt === 'photo' || !raw.q) && raw.img ? 'Photo question' + (raw.alt ? ': ' + raw.alt : '') : raw.q, txt: raw.qt === 'photo' ? '' : raw.q, img: raw.img || '', qt: raw.qt || 'text', alt: raw.alt || '', a: raw.a, opts: opts, right: opts.indexOf(raw.a), d: raw.d || 2, tune: raw.tune }; }
   preImg(url) { this.imgs = this.imgs || {}; if (!url || this.imgs[url]) return this.imgs[url]; var im = new Image(); im.decoding = 'async'; im.src = url; this.imgs[url] = im; return im; }
@@ -2536,72 +1847,152 @@ class Component extends React.Component {
     if (this.source === 'tutorial') { sk = 0.45; sp = Math.max(sp, 6); }
     return { skill: Math.max(0.15, Math.min(0.96, sk)), speed: Math.max(1.2, sp) }; }
   nextQ(first) {
-    var g = this.g, self = this; if (!g) return;
-    g.phase = 'intro'; g.picks = []; g.times = []; g.last = []; g.lastTick = -1; g.bolt = false; this.bump();
+    var g = this.g, self = this, SV = this.srv; if (!g || !SV) return;
+    g.phase = 'intro'; g.picks = []; g.times = []; g.last = []; g.lastTick = -1; g.bolt = false; g.sent = false; g.mine = null; g.pollN = (g.pollN || 0) + 1; this.bump();
     var lastQ = g.i === g.qs.length - 1 && CFG.rules.lastDouble; this.sfx(lastQ ? 'finalq' : first ? 'qin' : 'swap');
     if (g.baseSec == null) g.baseSec = g.sec;
-    var nxQ = g.qs[g.i + 1]; if (nxQ && nxQ.img) this.preImg(nxQ.img);
+    var qi = g.i, intro = SV.resume ? 300 : lastQ ? 2100 : first ? 850 : 1100; SV.resume = false;
+    net.matchSave({ id: SV.id, i: qi, source: this.source });
+    /* the server starts the clock when it hands out the question, so ask for it as the intro ends (minus one round trip) */
     this.later(function () {
-      var Q = g.qs[g.i], im = Q.img ? self.preImg(Q.img) : null;
-      g.sec = g.baseSec + (Q.img ? (CFG.rules.photoSec || 0) : 0);
-      if (im && !im.complete && !g.waitImg) { g.waitImg = true; g.imgLoading = true; self.bump(); var fin = function () { if (!g.waitImg) return; g.waitImg = false; g.imgLoading = false; start(); }; im.addEventListener('load', fin); im.addEventListener('error', fin); setTimeout(fin, 4000); return; }
-      start();
-    }, lastQ ? 2100 : first ? 850 : 1100);
+      var asked = Date.now();
+      net.match({ action: 'next', match_id: SV.id, q_index: qi }).then(function (r) {
+        if (self.g !== g || g.i !== qi || g.phase !== 'intro') return;
+        SV.rtt = Math.min(600, Date.now() - asked); SV.off = r.server_now - Date.now();
+        var Q = self.srvQ(r.question); g.qs[qi] = Q; g.sec = r.sec || g.baseSec; g.srvT0 = r.sent_at - SV.off; g.others = r.others || []; g.deadline = r.deadline;
+        var im = Q.img ? self.preImg(Q.img) : null;
+        if (im && !im.complete && !g.waitImg) { g.waitImg = true; g.imgLoading = true; self.bump(); var fin = function () { if (!g.waitImg) return; g.waitImg = false; g.imgLoading = false; start(); }; im.addEventListener('load', fin); im.addEventListener('error', fin); setTimeout(fin, 900); return; }
+        start();
+      }, function (e) { if (self.g === g && g.i === qi) self.netMatchFail(e); });
+    }, Math.max(0, intro - (SV.rtt == null ? 250 : SV.rtt)));
     function start() {
       var Q = g.qs[g.i]; if (!self.g || self.g !== g) return; g.waitImg = false;
-      g.phase = 'q'; g.t0 = Date.now(); self.bump(); if (Q.img) self.sfx('photo');
+      g.phase = 'q'; g.t0 = g.srvT0; self.bump(); if (Q.img) self.sfx('photo');
       [0, 1, 2, 3].forEach(function (k) { self.later(function () { self.snd('deal'); }, k * 70); });
       if (g.audio) self.playTune(Q.tune);
-      for (var p = 1; p < g.n; p++) (function (p) {
-        if (self.asyncCh) { if (g.absent && g.absent[p]) return; var gh = self.asyncCh.them && self.asyncCh.them.run && self.asyncCh.them.run[g.i]; if (!gh) return; var gp = gh.ok ? Q.right : (Q.right + 1) % 4; if (gh.t < g.sec) self.later(function () { if (g.phase !== 'q') return; g.picks[p] = gp; g.times[p] = gh.t; self.sfx('opp'); self.bump(); self.maybeReveal(); }, gh.t * 1000); return; }
-        var b = self.botQ(p), sk = b.skill - (Q.d - 2) * 0.08, tA = Math.max(0.8, b.speed + (Math.random() + Math.random() - 1) * 1.6 + (g.audio ? 2 : 0));
-        var pick = Math.random() < sk ? Q.right : [0, 1, 2, 3].filter(function (x) { return x !== Q.right; })[Math.floor(Math.random() * 3)];
-        if (tA < g.sec) self.later(function () { if (g.phase !== 'q') return; g.picks[p] = pick; g.times[p] = tA; self.sfx('opp'); self.bump(); self.maybeReveal(); }, tA * 1000);
-      })(p);
+      /* the other seats: the server says when each tap lands (never what it is before the reveal) */
+      g.others.forEach(function (o) {
+        var p = SV.pOf[o.seat]; if (p == null || o.lands_at == null || o.lands_at >= g.deadline) return;
+        var land = function () { if (self.g !== g || g.i !== qi || g.phase !== 'q' || g.picks[p] != null) return; g.picks[p] = -2; self.sfx('opp'); self.bump(); };
+        var d = o.lands_at - SV.off - Date.now(); if (d <= 0) land(); else self.later(land, d);
+      });
       self.tickLoop();
     }
   }
-  tickLoop() { var g = this.g, self = this; if (!g || g.phase !== 'q') return; var left = g.sec - (Date.now() - g.t0) / 1000; if (left <= 0) { this.reveal(); return; } var sl = Math.ceil(left); if (sl <= 3 && g.lastTick !== sl && g.picks[0] == null) { g.lastTick = sl; this.sfx('urgent', { rate: 1 + (3 - sl) * 0.06 }); this.haptic(8); } this.bump(); this.later(function () { self.tickLoop(); }, 100); }
+  tickLoop() { var g = this.g, self = this; if (!g || g.phase !== 'q') return; var left = g.sec - (Date.now() - g.t0) / 1000; if (left <= 0) { this.timeUp(); return; } var sl = Math.ceil(left); if (sl <= 3 && g.lastTick !== sl && g.picks[0] == null) { g.lastTick = sl; this.sfx('urgent', { rate: 1 + (3 - sl) * 0.06 }); this.haptic(8); } this.bump(); this.later(function () { self.tickLoop(); }, 100); }
   answer0() { this.answer(0); } answer1() { this.answer(1); } answer2() { this.answer(2); } answer3() { this.answer(3); }
   answer(k) {
     var g = this.g; if (!g || this.result) return;
     if (g.kind === 'floor') { this.floorAnswer(k); return; }
     if (g.phase !== 'q' || g.picks[0] != null) return;
-    g.picks[0] = k; g.times[0] = (Date.now() - g.t0) / 1000; this.sfx('lock'); this.haptic(15); this.bump(); this.maybeReveal();
+    g.picks[0] = k; g.times[0] = (Date.now() - g.t0) / 1000; this.sfx('lock'); this.haptic(15); this.bump(); this.srvAnswer(k);
   }
-  maybeReveal() { var g = this.g; for (var p = 0; p < g.n; p++) if (g.picks[p] == null && !(g.absent && g.absent[p])) return; this.reveal(); }
+  /* the clock ran out: the server scores it as no answer (choice -1) and the reveal follows */
+  timeUp() { var g = this.g; if (!g || g.phase !== 'q') return; g.phase = 'wait'; this.bump(); if (!g.sent) this.srvAnswer(-1); }
+  srvAnswer(k) {
+    var g = this.g, SV = this.srv, self = this, qi = g.i; if (!SV || g.sent) return; g.sent = true;
+    net.match({ action: 'answer', match_id: SV.id, q_index: qi, choice: k }).then(function (r) { self.srvLanded(g, qi, r); },
+      function (e) { if (self.g !== g || g.i !== qi) return; if (e && e.code === 'answered') { self.srvPoll(g, qi, 0); return; } self.netMatchFail(e); });
+  }
+  /* reveal when every seat is in; otherwise wait for the slowest tap, the next realtime hint or the 3 s poll */
+  srvLanded(g, qi, r) {
+    if (this.g !== g || g.i !== qi || g.phase === 'reveal' || g.phase === 'over') return;
+    if (r.mine) g.mine = r.mine;
+    if (r.everyone_in) { this.reveal(r); return; }
+    var w = 0; (r.others || []).forEach(function (o) { if (!o.landed && !o.later) w = Math.max(w, o.wait_ms || 0); });
+    this.srvPoll(g, qi, Math.min(3000, w + 80));
+  }
+  srvPoll(g, qi, ms) {
+    var self = this, SV = this.srv, n = g.pollN = (g.pollN || 0) + 1;
+    this.later(function () {
+      if (self.g !== g || g.i !== qi || g.pollN !== n || g.phase === 'reveal' || g.phase === 'over') return;
+      net.match({ action: 'reveal', match_id: SV.id, q_index: qi }).then(function (r) { if (g.pollN === n) self.srvLanded(g, qi, r); },
+        function (e) { if (self.g !== g || g.i !== qi || g.pollN !== n) return; if (e && e.code === 'early') { self.srvPoll(g, qi, 600); return; } self.netMatchFail(e); });
+    }, ms);
+  }
+  maybeReveal() { }
   qPts(t, sec) { var R0 = CFG.rules; return Math.round(R0.minPts + (R0.maxPts - R0.minPts) * Math.max(0, 1 - t / sec)); }
-  reveal() {
-    var g = this.g, self = this; if (!g || g.phase !== 'q') return;
+  reveal(r) {
+    var g = this.g, self = this, SV = this.srv; if (!g || !r || !SV || (g.phase !== 'q' && g.phase !== 'wait')) return;
     g.phase = 'reveal'; this.stopTune();
-    var Q = g.qs[g.i], mult = g.i === g.qs.length - 1 && CFG.rules.lastDouble ? 2 : 1;
-    if (!g.hits) g.hits = g.scores.map(function () { return 0; }); g.lastHit = [];
-    for (var p = 0; p < g.n; p++) { var ok = g.picks[p] === Q.right, pts = ok ? this.qPts(g.times[p], g.sec) * mult : 0; g.scores[p] += pts; g.last[p] = pts; if (ok) { g.rights[p]++; g.hits[p] += mult; } g.lastHit[p] = ok ? mult : 0; }
-    g.log.push({ id: Q.id, q: Q.q, a: Q.a, mine: g.picks[0] != null ? Q.opts[g.picks[0]] : null, ok: g.picks[0] === Q.right, t: g.times[0], mp: g.last[0], dbl: mult > 1 });
-    var okMe = g.picks[0] === Q.right; g.bolt = okMe && g.times[0] < (g.audio ? 3 : 2);
+    var Q = g.qs[g.i], mult = g.i === g.qs.length - 1 && CFG.rules.lastDouble ? 2 : 1, M = g.mine || {};
+    Q.right = r.right; Q.a = Q.opts[r.right];
+    if (M.choice == null || M.choice < 0) g.picks[0] = null; else g.picks[0] = M.choice;
+    if (M.ms != null) g.times[0] = M.ms / 1000;
+    g.last[0] = M.points || 0; g.lastHit = [M.correct ? mult : 0];
+    (r.others || []).forEach(function (o) { var p = SV.pOf[o.seat]; if (p == null) return; if (o.later) { g.absent = g.absent || []; g.absent[p] = true; g.pending = true; } g.picks[p] = o.landed && o.choice >= 0 ? o.choice : null; g.times[p] = o.ms != null ? o.ms / 1000 : g.sec; g.last[p] = o.landed ? (o.points || 0) : 0; g.lastHit[p] = o.landed && o.correct ? mult : 0; });
+    if (!g.hits) g.hits = g.scores.map(function () { return 0; });
+    SV.order.forEach(function (seat, p) { var T = (r.totals || {})[seat]; if (!T) return; g.scores[p] = T.score || 0; g.hits[p] = T.hits || 0; g.rights[p] = T.rights || 0; });
+    var okMe = !!M.correct;
+    g.log.push({ id: Q.id, q: Q.q, a: Q.a, mine: g.picks[0] != null ? Q.opts[g.picks[0]] : null, ok: okMe, t: g.times[0], mp: g.last[0], dbl: mult > 1 });
+    g.bolt = okMe && g.times[0] < (g.audio ? 3 : 2);
     this.sfx(okMe ? (g.bolt ? 'fast' : 'correct') : g.picks[0] == null ? 'timeup' : 'wrong'); if (okMe) this.later(function () { self.sfx('land'); }, 420);
     if (okMe) { var stk = 0; for (var li = g.log.length - 1; li >= 0 && g.log[li].ok; li--) stk++; if (stk >= 2) this.later(function () { self.sfx('combo', { rate: Math.min(1.5, 1 + (stk - 2) * 0.09) }); }, 650); }
     this.haptic(okMe ? (g.bolt ? [20, 40, 60] : 20) : [40, 30, 40]);
+    if (r.finished) g.fin = r.finished;
     this.bump();
-    this.later(function () { g.i++; if (g.i >= g.qs.length) self.quizOver(); else self.nextQ(); }, CFG.rules.revealMs + (this.tut2 ? 1600 : 0));
+    this.later(function () { g.i++; if (g.fin) self.quizOver(); else if (g.i >= g.qs.length) self.srvCheckDone(true); else self.nextQ(); }, CFG.rules.revealMs + (this.tut2 ? 1600 : 0));
   }
   quizOver() {
-    var g = this.g, best = 0, H = g.hits || g.rights;
+    var g = this.g, best = 0, H = g.hits || g.rights, F = g.fin || {};
     for (var p = 1; p < g.n; p++) { if (H[p] > H[best] || (H[p] === H[best] && g.scores[p] > g.scores[best])) best = p; }
     var tied = H.filter(function (x, i) { return x === H[best] && g.scores[i] === g.scores[best]; }).length > 1;
+    /* the server decides the result; the table above only says who to show as the winner */
+    if (F.result === 'win') { best = 0; tied = false; } else if (F.result === 'draw') tied = true;
+    else if (F.result === 'loss') { tied = false; if (best === 0) { best = 1; for (var p2 = 2; p2 < g.n; p2++) if (H[p2] > H[best] || (H[p2] === H[best] && g.scores[p2] > g.scores[best])) best = p2; } }
     g.tieBreak = !tied && H.filter(function (x) { return x === H[best]; }).length > 1;
-    g.draw = tied; g.winner = best; g.phase = 'over'; this.finishGame();
+    g.pending = !!F.pending; if (!g.pending) g.absent = null;
+    g.draw = tied; g.winner = best; g.phase = 'over'; this.srvRw = F.rewards || null; this.netLeave(); this.finishGame();
   }
   markSeen(g) { var P = this.prof, t = this.now(); P.seen = P.seen || {}; (g.log || []).forEach(function (l) { if (l.id) P.seen[l.id] = t; }); var ks = Object.keys(P.seen); if (ks.length > 4000) { ks.sort(function (a, b) { return P.seen[a] - P.seen[b]; }).slice(0, ks.length - 4000).forEach(function (k) { delete P.seen[k]; }); } }
   finishGame() { var self = this, g = this.g; this.markSeen(g); this.stopTune(); var win = g.winner === 0 && !g.draw, flaw = g.kind === 'quiz' && g.log.length && g.log.every(function (l) { return l.ok; }); this.later(function () { self.sfx(g.draw ? 'draw' : win ? (flaw ? 'perfect' : 'win') : 'lose'); }, g.kind === 'floor' ? 1000 : 200); this.later(function () { self.showResult(); }, g.kind === 'floor' ? 1300 : 600); }
   /* floor duel (chess clock) */
-  floorNext() { var g = this.g; if (g.bi >= g.bank.length) { g.bank = shuffled(g.bank).sort(function (a, b) { return (a.d || 2) - (b.d || 2); }); g.bi = 0; } g.q = this.makeQ(g.bank[g.bi++]); if (g.bank[g.bi] && g.bank[g.bi].img) this.preImg(g.bank[g.bi].img); if (g.q.img) this.sfx('photo'); g.picked = null; this.bump(); [0, 1, 2, 3].forEach(function (k) { this.later(function () { this.snd('deal'); }.bind(this), k * 60); }, this); if (g.turn === 1) this.floorBot(); }
-  floorBot() {
-    var g = this.g, self = this, Q = g.q, b = this.botQ(1), sk = b.skill - (Q.d - 2) * 0.08, t = Math.max(0.9, b.speed * 0.7 + (Math.random() + Math.random() - 1) * 1.2), qid = Q.id;
-    this.later(function () { if (!self.g || g.phase !== 'q' || g.turn !== 1 || g.q.id !== qid) return; var ok = Math.random() < sk; g.picked = ok ? Q.right : (Q.right + 1 + Math.floor(Math.random() * 3)) % 4; self.floorResolve(1, ok); }, t * 1000);
+  floorNext() {
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.phase === 'over') return;
+    var n = g.fn = (g.fn || 0) + 1; g.phase = 'wait'; g.picked = null; this.bump();
+    net.match({ action: 'floor_next', match_id: SV.id }).then(function (r) { if (self.g !== g || g.fn !== n || g.phase === 'over') return; self.floorServe(r); },
+      function (e) { if (self.g === g && g.fn === n) self.netMatchFail(e); });
   }
-  floorAnswer(k) { var g = this.g; if (g.phase !== 'q' || g.turn !== 0 || g.picked != null) return; g.picked = k; this.floorResolve(0, k === g.q.right); }
-  floorResolve(who, ok) {
+  floorSync(F) { var g = this.g, SV = this.srv; if (!g || !SV || !F || !F.clocks) return; SV.order.forEach(function (seat, p) { if (F.clocks[seat] != null) g.clocks[p] = Math.max(0, F.clocks[seat] / 1000); }); }
+  floorShow(Q, who) { var g = this.g, self = this; g.turn = who; g.q = Q; g.picked = null; g.phase = 'q'; g.lastT = Date.now(); if (Q.img) { this.preImg(Q.img); this.sfx('photo'); } this.bump(); [0, 1, 2, 3].forEach(function (k) { self.later(function () { self.snd('deal'); }, k * 60); }); }
+  /* what the server sent for this turn: the opponent's answers to play back (each lands at its own time), then your question, or the end */
+  floorServe(r) {
+    var g = this.g, SV = this.srv, self = this, evs = (r.events || []).slice(), n = g.fn; SV.off = r.server_now - Date.now();
+    var mine = function () {
+      if (self.g !== g || g.fn !== n || g.phase === 'over') return;
+      if (r.finished) { self.floorSync(r.floor); g.fin = r.finished; self.floorOver(SV.pOf[r.floor.loser] != null ? SV.pOf[r.floor.loser] : 1); return; }
+      if (r.wait) {
+        /* a real opponent is answering: their clock runs; the next hint (or the 3 s poll) brings the turn back */
+        self.floorSync(r.floor); var late = r.floor && r.floor.turnAt ? Math.max(0, r.server_now - r.floor.turnAt) / 1000 : 0; g.clocks[1] = Math.max(0, g.clocks[1] - late);
+        g.turn = 1; g.q = { id: '', q: '', txt: '', img: '', opts: [], right: -1 }; g.picked = null; g.phase = 'q'; g.lastT = Date.now(); self.bump();
+        self.later(function () { if (self.g === g && g.fn === n && g.phase === 'q' && g.turn === 1) self.floorNext(); }, 3000); return;
+      }
+      var Q = self.srvQ(r.question), d = Math.max(0, r.turn_at - SV.off - Date.now()), show = function () {
+        if (self.g !== g || g.fn !== n || g.phase === 'over') return; self.floorSync(r.floor);
+        g.clocks[0] = Math.max(0, (r.my_clock != null ? r.my_clock : g.clocks[0] * 1000) / 1000 - Math.max(0, Date.now() + SV.off - r.turn_at) / 1000); g.qi = r.q_index; self.floorShow(Q, 0);
+      };
+      if (Q.img) self.preImg(Q.img);
+      if (d > 30) self.later(show, d); else show();
+    };
+    var step = function () {
+      if (self.g !== g || g.fn !== n || g.phase === 'over') return;
+      var ev = evs.shift(); if (!ev) { mine(); return; }
+      var Q = self.srvQ(ev.question); Q.right = ev.right; Q.a = Q.opts[ev.right]; self.floorShow(Q, 1);
+      self.later(function () {
+        if (self.g !== g || g.fn !== n || g.phase === 'over') return;
+        if (ev.choice == null || ev.choice < 0) { g.clocks[1] = 0; step(); return; }   /* their clock ran out on this question */
+        g.picked = ev.choice; self.floorResolve(1, !!ev.ok, step);
+      }, Math.max(0, ev.at - SV.off - Date.now()));
+    };
+    step();
+  }
+  floorAnswer(k) {
+    var g = this.g, SV = this.srv, self = this; if (!SV || g.phase !== 'q' || g.turn !== 0 || g.picked != null) return; g.picked = k; this.sfx('lock'); this.bump();
+    net.match({ action: 'floor_answer', match_id: SV.id, q_index: g.qi, choice: k }).then(function (r) {
+      if (self.g !== g || g.phase === 'over') return; g.q.right = r.right; g.q.a = g.q.opts[r.right]; g.syncF = r.floor; if (r.finished) g.fin = r.finished; self.floorResolve(0, !!r.ok);
+    }, function (e) { if (self.g !== g) return; if (e && (e.code === 'turn' || e.code === 'over')) { self.floorNext(); return; } self.netMatchFail(e); });
+  }
+  floorResolve(who, ok, then) {
     var g = this.g, self = this; g.flash = { who: who, ok: ok, at: Date.now(), dur: ok ? 650 : 900 }; if (who === 0) g.log.push({ id: g.q.id, q: g.q.q, a: g.q.a, mine: g.q.opts[g.picked], ok: ok, t: 9 });
     if (ok) { g.rights[who]++; g.scores[who]++; }
     this.sfx(ok ? 'correct' : 'wrong'); if (!ok) this.later(function () { self.sfx('penalty'); }, 240); this.haptic(ok ? 20 : [40, 30, 40]); g.phase = 'flash'; this.bump();
@@ -2609,17 +2000,28 @@ class Component extends React.Component {
       if (!self.g || g.phase === 'over') return;
       g.flash = null; g.phase = 'q';
       if (ok) { g.turn = 1 - g.turn; self.sfx('swap'); } else { g.clocks[who] = Math.max(0, g.clocks[who] - CFG.rules.floorPenalty); }
+      if (g.syncF) { self.floorSync(g.syncF); g.syncF = null; }
       g.lastT = Date.now();
-      if (g.clocks[who] <= 0) { self.floorOver(who); return; }
-      self.floorNext();
+      if (g.fin) { self.floorOver(who); return; }
+      if (then) then(); else self.floorNext();
     }, ok ? 650 : 900);
   }
-  floorPass() { var g = this.g; if (!g || g.kind !== 'floor' || g.phase !== 'q' || g.turn !== 0) return; g.log.push({ id: g.q.id, q: g.q.q, a: g.q.a, mine: 'Passed', ok: false, pass: true }); g.clocks[0] = Math.max(0, g.clocks[0] - CFG.rules.floorPenalty); this.sfx('pass'); this.sfx('penalty', { delay: 0.14 }); if (g.clocks[0] <= 0) { this.floorOver(0); return; } this.floorNext(); }
+  floorPass() { this.floorSkip(false); }
+  /* pass, or your clock ran out (timeout): the server takes the penalty off and says if the duel is over */
+  floorSkip(timeout) {
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.kind !== 'floor' || g.phase !== 'q' || g.turn !== 0 || g.picked != null) return;
+    g.picked = -1; if (!timeout) { this.sfx('pass'); this.sfx('penalty', { delay: 0.14 }); } this.bump();
+    net.match({ action: 'floor_answer', match_id: SV.id, q_index: g.qi, choice: -1 }).then(function (r) {
+      if (self.g !== g || g.phase === 'over') return;
+      g.log.push({ id: g.q.id, q: g.q.q, a: g.q.opts[r.right], mine: timeout ? null : 'Passed', ok: false, pass: true }); self.floorSync(r.floor);
+      if (r.finished) { g.fin = r.finished; self.floorOver(0); return; } self.floorNext();
+    }, function (e) { if (self.g !== g) return; if (e && (e.code === 'turn' || e.code === 'over')) { self.floorNext(); return; } self.netMatchFail(e); });
+  }
   floorLoop() {
     var g = this.g, self = this; if (!g || g.kind !== 'floor' || g.phase === 'over' || this.result) return;
     if (this.state.exit) { g.lastT = Date.now(); if (this.clk) this.clkStop(); this.fmTick(); this.later(function () { self.floorLoop(); }, 150); return; }
     var now = Date.now(), dt = (now - g.lastT) / 1000; g.lastT = now;
-    if (g.phase === 'q') { g.clocks[g.turn] = Math.max(0, g.clocks[g.turn] - dt); if (g.clocks[g.turn] <= 0) { this.floorOver(g.turn); return; } var c = g.clocks[g.turn]; if (Math.floor(c) !== Math.floor(c + dt) && c < 5 && g.turn === 0) this.haptic(10); }
+    if (g.phase === 'q') { g.clocks[g.turn] = Math.max(0, g.clocks[g.turn] - dt); if (g.clocks[g.turn] <= 0 && g.turn === 0 && g.picked == null) this.floorSkip(true); var c = g.clocks[g.turn]; if (Math.floor(c) !== Math.floor(c + dt) && c < 5 && g.turn === 0) this.haptic(10); }
     this.fmTick();
     var wantClk = g.phase === 'q' && !this.state.exit && this.state.sound && !this.preview;
     if (wantClk && (!this.clk || this.clk.who !== g.turn)) this.clkStart(g.turn, g.clocks[g.turn]); else if (!wantClk && this.clk) this.clkStop();
@@ -2668,7 +2070,7 @@ class Component extends React.Component {
       var src = A.ctx.createBufferSource(), gn = A.ctx.createGain(), t = A.ctx.currentTime; src.buffer = b; src.loop = true; src.loopStart = pre; src.loopEnd = Math.min(b.duration, pre + FLOOR_LOOP);
       gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(SFX_DEF.floorclock[1], t + 0.03); src.connect(gn); gn.connect(A.sfx); src.start(t, pos); this.clk = { src: src, gain: gn, who: who }; } catch (e) { this.clk = null; } }
   clkStop(fade) { var c = this.clk, A = this.au; this.clk = null; if (!c || !A) return; try { var t = A.ctx.currentTime, f = fade == null ? 0.08 : fade; c.gain.gain.cancelScheduledValues(t); c.gain.gain.setValueAtTime(c.gain.gain.value, t); c.gain.gain.linearRampToValueAtTime(0, t + f); c.src.stop(t + f + 0.02); } catch (e) { } }
-  floorOver(loser) { var g = this.g, self = this; this.clkStop(0.02); var lag = this.fmLand(); if (lag > 0) setTimeout(function () { self.fmStop(0.12); self.sfx('floorout'); }, lag * 1000); else { this.fmStop(0.12); this.sfx('floorout'); } g.phase = 'over'; g.winner = 1 - loser; g.loser = loser; this.bump(); this.finishGame(); }
+  floorOver(loser) { var g = this.g, self = this; this.clkStop(0.02); var lag = this.fmLand(); if (lag > 0) setTimeout(function () { self.fmStop(0.12); self.sfx('floorout'); }, lag * 1000); else { this.fmStop(0.12); this.sfx('floorout'); } g.phase = 'over'; var FR = g.fin || {}; if (FR.result === 'win') loser = 1; else if (FR.result === 'loss') loser = 0; g.clocks[loser] = 0; g.winner = 1 - loser; g.loser = loser; this.srvRw = FR.rewards || null; this.netLeave(); this.bump(); this.finishGame(); }
   actx() { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; if (!this.ac) this.ac = new AC(); if (this.ac.state === 'suspended') this.ac.resume(); return this.ac; }
   playTune(id) {
     this.stopTune(); if (this.frozen || !TUNES[id]) return;
@@ -2690,51 +2092,76 @@ class Component extends React.Component {
   playCategory(cat) { var ids = this.liveTopics().filter(function (t) { return cat === 'Popular' ? true : t.cat === cat; }).map(function (t) { return t.id; }); if (cat === 'Popular') ids = this.popularIds(); this.snd('deal'); this.openLobby(false, ids[Math.floor(Math.random() * ids.length)]); }
   popularIds() { return this.liveTopics().slice().sort(function (a, b) { return topicPlays(b.id) - topicPlays(a.id); }).slice(0, 6).map(function (t) { return t.id; }); }
   openChallenge() { this.setState({ challenge: true }); }
-  makePack(tid, seed, friend) { var n = CFG.rules.rounds || 7, full = bankFor(CFG, tid); return pickPack(full, Math.min(n, full.length), this.prof.seen, friend ? [{ name: friend, level: 6 }] : [], this.now(), TW.rng(seed % 99991 + 1)).map(function (q) { return q.id; }); }
-  ghostRun(pack, lvl) { var sk = 0.5 + Math.min(0.35, (lvl || 3) * 0.02); return pack.map(function (id) { var ok = Math.random() < sk, t = 2 + Math.random() * 5; return { ok: ok, t: Math.round(t * 10) / 10 }; }); }
-  ghostScore(run) { var h = 0, sc = 0, n = run.length; run.forEach(function (r, i) { var m = i === n - 1 && CFG.rules.lastDouble ? 2 : 1; if (r.ok) { h += m; sc += Math.round((CFG.rules.minPts + (CFG.rules.maxPts - CFG.rules.minPts) * Math.max(0, 1 - r.t / CFG.rules.qSec))) * m; } }); return { h: h, s: sc }; }
-  dailyKey() { var d = new Date(this.now()); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  dailyInfo() { var key = this.dailyKey(), h = hashStr('daily|' + key), live = this.liveTopics().filter(function (t) { return !t.audio && !t.custom; }), t = live.length ? live[h % live.length] : null; if (!t) return null;
-    var full = bankFor(CFG, t.id), pack = pickPack(full, Math.min(CFG.rules.rounds || 7, full.length), {}, [], 0, TW.rng(h % 99991 + 1)).map(function (q) { return q.id; });
-    var rv = WORLD[hashStr('rival|' + key) % WORLD.length], total = 2600 + h % 2200, mid = new Date(this.now()); mid.setHours(24, 0, 0, 0); var left = Math.max(0, mid.getTime() - this.now());
-    var rr = TW.rng(hashStr('ghost|' + key) % 99991 + 1), run = pack.map(function () { var ok = rr() < 0.72, tt = 1.8 + rr() * 5; return { ok: ok, t: Math.round(tt * 10) / 10 }; }), gs = this.ghostScore(run);
-    return { run: run, gs: gs, key: key, tid: t.id, topic: t.name, pack: pack, rival: rv, total: total, leftLabel: Math.floor(left / 36e5) + ' h ' + Math.floor(left % 36e5 / 6e4) + ' min' }; }
-  dailyRank(hits, score, total, key) { var perf = Math.min(1, (hits / 8) * 0.85 + Math.min(1, score / 140) * 0.15), j = (hashStr(key + '|' + hits + '|' + score) % 100) / 1000; return Math.max(1, Math.round(total * Math.max(0.0004, Math.pow(1 - perf, 1.7) * 0.97 + j))); }
-  playDaily() { var D = this.dailyInfo(), P = this.prof; if (!D) return; if (P.daily && P.daily.key === D.key && P.daily.done) { this.toast('Today’s Daily Duel is done. New questions in ' + D.leftLabel + '.'); return; }
-    var ch = { id: 'daily-' + D.key, daily: true, friend: D.rival.user, cc: D.rival.cc, tid: D.tid, pack: D.pack, dir: 'in', state: 'play', them: { h: D.gs.h, s: D.gs.s, run: D.run }, me: null, at: this.now() };
-    this.playChallenge(ch); }
+  dailyKey() { var d = new Date(this.now()); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  /* today's Daily Duel: the server picks the topic the same way (UTC day, live topics in their order) and deals the same questions to everyone */
+  dailyInfo() {
+    var key = this.dailyKey(), live = this.liveTopics().filter(function (t) { return !t.audio; }), P = this.prof, t = live.length ? live[hashStr('daily:' + key) % live.length] : null;
+    if (P.daily && P.daily.key === key && P.daily.tid && topicById(P.daily.tid)) t = topicById(P.daily.tid);
+    if (!t) return null;
+    var d = new Date(this.now()), left = Math.max(0, Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - this.now());
+    return { key: key, tid: t.id, topic: t.name, n: CFG.rules.rounds || 7, top: this.dailyTop && this.dailyTop.key === key ? this.dailyTop : null, leftLabel: Math.floor(left / 36e5) + ' h ' + Math.floor(left % 36e5 / 6e4) + ' min' }; }
+  playDaily() {
+    var D = this.dailyInfo(), P = this.prof, self = this; if (!D || this.preview) return; if (P.daily && P.daily.key === D.key && P.daily.done) { this.toast('Today’s Daily Duel is done. New questions in ' + D.leftLabel + '.'); return; }
+    if (this.isBusy('daily')) return; this.load('daily', 6000);
+    this.netWhenReady(function () {
+      net.mm({ action: 'daily' }).then(function (r) { self.asyncCh = { id: 'daily-' + D.key, daily: true, dir: 'in', state: 'play', them: null, me: null, at: self.now() }; self.chaos = false; self.snd('full'); self.netEnter(r, 'challenge', { after: function () { self.challengeGame = true; } }); },
+        function (e) { if (e && e.code === 'daily_done') { P.daily = Object.assign({ streak: 1 }, P.daily && P.daily.key === D.key ? P.daily : {}, { key: D.key, done: true }); self.save(); self.bump(); } self.netFail(e); });
+    });
+  }
   playChallenge(ch) {
-    var w = WORLD.filter(function (x) { return x.user === ch.friend; })[0] || { user: ch.friend, name: ch.friend, f: true, cc: ch.cc || 'XX', country: '', x: 50, y: 50 };
-    this.asyncCh = ch; this.packIds = ch.pack.slice(); this.topicPick = ch.tid; this.chaos = false; this.snd('full');
-    this.startGame(2, 'challenge', [this.meProfile(), worldProfile(w, 0, levelInfo(this.prof.xp).level)], 'classic'); this.challengeGame = true;
+    var self = this; if (this.preview || this.isBusy('ch')) return; this.load('ch', 6000);
+    this.netWhenReady(function () {
+      net.mm({ action: 'challenge_open', code: ch.code || ch.id }).then(function (r) {
+        if (r.own) { self.toast('That is your own challenge. Send the link to a friend.'); return; }
+        self.asyncCh = ch; self.chaos = false; self.snd('full'); self.netEnter(r, 'challenge', { after: function () { self.challengeGame = true; } });
+      }, function (e) { self.netFail(e); self.checkChallenges(true); });
+    });
   }
-  checkChallenges() {
-    var P = this.prof, now = this.now(), self = this, changed = false; P.ch = P.ch || [];
-    P.ch.forEach(function (c) { if (c.state === 'wait' && now >= c.readyAt) { var run = self.ghostRun(c.pack, 4), sc = self.ghostScore(run); c.them = { h: sc.h, s: sc.s, run: run }; if (c.link) { var lw = WORLD[hashStr(c.id) % WORLD.length]; c.friend = lw.user; c.cc = lw.cc; c.link = false; } c.state = 'done'; c.seen = false; changed = true;
-      var won = c.me.h > c.them.h || (c.me.h === c.them.h && c.me.s > c.them.s), tie = c.me.h === c.them.h && c.me.s === c.them.s; c.res = tie ? 'draw' : won ? 'won' : 'lost';
-      if (self.state.screen === 'hub') { self.sfx(won ? 'ding' : 'toast'); self.toast(c.friend + ' played your ' + topicById(c.tid).name + ' challenge: ' + (tie ? 'a draw' : won ? 'you won' : 'they won') + ' ' + c.me.h + ' : ' + c.them.h + '.'); } } });
-    var games = (P.stats && P.stats.games) || 0;
-    if (P.tutDone && games >= 2 && !P.ch.some(function (c) { return c.dir === 'in' && c.state === 'play'; }) && !(P.chSeeded && now - P.chSeeded < 3 * 36e5)) {
-      var fr = P.friends.length ? P.friends[Math.floor(Math.random() * P.friends.length)] : { name: 'mici_ns', cc: 'RS' }, live = this.liveTopics().filter(function (t) { return !t.audio; }), favs = (P.favs || []).filter(function (id) { return live.some(function (t) { return t.id === id; }); });
-      var tid = favs.length ? favs[Math.floor(Math.random() * favs.length)] : live[0].id, pack = this.makePack(tid, Math.floor(Math.random() * 1e6)), run = this.ghostRun(pack, 5), sc = this.ghostScore(run);
-      P.ch.unshift({ id: 'c' + now, friend: fr.name, cc: fr.cc, tid: tid, pack: pack, dir: 'in', state: 'play', them: { h: sc.h, s: sc.s, run: run }, me: null, at: now }); P.chSeeded = now; changed = true;
-    }
-    if (P.ch.length > 8) { P.ch = P.ch.slice(0, 8); changed = true; }
-    if (changed) { this.save(); this.bump(); }
+  /* challenges live on the server: the list refreshes at start, back on Home, on a realtime hint and every 20 s while one is waiting for the other side */
+  checkChallenges(force) {
+    var self = this, P = this.prof, now = this.now(); if (this.preview || !this.netReady() || this.chBusy || this.state.screen !== 'hub') return;
+    var waiting = (P.ch || []).some(function (c) { return c.state === 'wait'; });
+    if (!force && now - (this.chAt || 0) < (waiting ? 20000 : 120000)) return;
+    this.chAt = now; this.chBusy = true;
+    net.mm({ action: 'challenges' }, 1).then(function (r) { self.chBusy = false; self.chApply((r && r.challenges) || []); }, function () { self.chBusy = false; });
   }
-  chRematch(c) { var P = this.prof, pack = this.makePack(c.tid, Math.floor(Math.random() * 1e6), c.friend); var nc = { id: 'c' + this.now(), friend: c.friend, cc: c.cc, tid: c.tid, pack: pack, dir: 'out', state: 'play', them: null, me: null, at: this.now() }; P.ch = [nc].concat(P.ch.filter(function (x) { return x.id !== c.id; })); this.save(); this.playChallenge(nc); }
-  chDismiss(c) { var P = this.prof; P.ch = (P.ch || []).filter(function (x) { return x.id !== c.id; }); this.save(); this.sfx('close'); this.bump(); }
+  chApply(list) {
+    var P = this.prof, self = this, old = {}, hide = P.chHide || [], out = []; (P.ch || []).forEach(function (c) { old[c.id] = c; });
+    list.forEach(function (c) {
+      if (hide.indexOf(c.code) >= 0 || c.status === 'expired' || !topicById(c.topic_id)) return;
+      var mySeat = -1; (c.seats || []).forEach(function (s) { if (s.profile_id && s.profile_id === self.myPid) mySeat = s.seat; });
+      var os = (c.seats || []).filter(function (s) { return s.seat !== mySeat; })[0] || {}, th = (c.them || [])[0] || {}, my = c.my || {}, link = !!os.empty;
+      var o = { id: c.code, code: c.code, pid: os.profile_id || null, friend: link ? 'Link challenge' : os.username || 'Player', cc: os.country || 'XX', look: os.look || null, tid: c.topic_id, dir: c.dir, link: link, at: Date.parse(c.created_at) || 0,
+        them: th.finished ? { h: th.hits || 0, s: th.score || 0 } : null, me: my.finished ? { h: my.hits || 0, s: my.score || 0 } : null };
+      if (!my.finished) { if (c.dir === 'out' || c.status === 'done') return; o.state = 'play'; }
+      else if (c.status === 'done' && my.result && o.them) { o.state = 'done'; o.res = my.result === 'win' ? 'won' : my.result === 'draw' ? 'draw' : 'lost'; }
+      else o.state = 'wait';
+      var was = old[o.id];
+      if (o.state === 'done' && was && was.state === 'wait' && self.state.screen === 'hub') { var won = o.res === 'won', tie = o.res === 'draw'; self.sfx(won ? 'ding' : 'toast'); self.toast(o.friend + ' played your ' + topicById(o.tid).name + ' challenge: ' + (tie ? 'a draw' : won ? 'you won' : 'they won') + ' ' + o.me.h + ' : ' + o.them.h + '.'); }
+      out.push(o);
+    });
+    P.ch = out.slice(0, 8); this.save(); this.bump();
+  }
+  chRematch(c) { this.challengeFriend({ name: c.friend, cc: c.cc, pid: c.pid, link: !c.pid }, c.tid); }
+  chDismiss(c) { var P = this.prof; P.ch = (P.ch || []).filter(function (x) { return x.id !== c.id; }); P.chHide = (P.chHide || []).concat([c.id]).slice(-40); this.save(); this.sfx('close'); this.bump(); }
   closeChallenge() { this.setState({ challenge: false }); }
-  challengeLink() {
-    var tid = this.state.topic || this.heroId(), t = topicById(tid), text = 'Can you beat me in ' + (t ? t.name : 'DUELBOLT') + '? Same 7 questions, play when you like: duelbolt.app/c/' + Math.random().toString(36).slice(2, 8);
-    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () { }); } catch (e) { }
-    this.toast('Link copied. Send it to anyone, then play your run.');
-    this.challengeFriend({ name: 'Link challenge', cc: 'XX', link: true });
-  }
+  challengeLink() { this.challengeFriend({ name: 'Link challenge', cc: 'XX', link: true }); }
   challengeFriend(f, tidIn) {
-    var tid = tidIn || this.state.topic || this.heroId(), P = this.prof; this.setState({ challenge: false, topic: null });
-    var c = { id: 'c' + this.now(), friend: f.name, cc: f.cc || 'XX', tid: tid, pack: this.makePack(tid, Math.floor(Math.random() * 1e6), f.link ? null : f.name), dir: 'out', state: 'play', them: null, me: null, at: this.now(), link: !!f.link };
-    P.ch = [c].concat(P.ch || []); this.save(); this.playChallenge(c);
+    var tid = tidIn || this.state.topic || this.heroId(), self = this; this.setState({ challenge: false, topic: null }); if (this.preview || this.isBusy('ch')) return; this.load('ch', 6000);
+    /* the server creates the challenge; you play your run now, the other side plays the same questions later */
+    var go = function (toId) {
+      net.mm({ action: 'challenge_create', topic_id: tid, to_id: toId || undefined }).then(function (r) {
+        if (f.link) { var t = topicById(tid), text = 'Can you beat me in ' + (t ? t.name : 'DUELBOLT') + '? Same 7 questions, play when you like: ' + window.location.host + '/c/' + r.code;
+          try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () { }); } catch (e) { }
+          self.toast('Link copied. Send it to anyone, then play your run.'); }
+        self.asyncCh = { id: r.code, code: r.code, friend: f.link ? 'Link challenge' : f.name, cc: f.cc || 'XX', tid: tid, dir: 'out', state: 'play', them: null, me: null, at: self.now(), link: !!f.link };
+        self.chaos = false; self.snd('full'); self.netEnter(r, 'challenge', { pending: true, after: function () { self.challengeGame = true; } });
+      }, function (e) { self.netFail(e); });
+    };
+    this.netWhenReady(function () {
+      if (f.link) return go(null); if (f.pid) return go(f.pid);
+      net.searchPlayers(f.name).then(function (rows) { var hit = (rows || []).filter(function (x) { return x.username === f.name; })[0]; if (!hit) { self.toast(f.name + ' is not on DUELBOLT yet. Send a link instead.'); return; } go(hit.id); }, function (e) { self.netFail(e); });
+    });
   }
   scrollRanks() { try { var el = document.getElementById('bb-trank'); if (el) el.scrollIntoView({ behavior: this.motionOn() ? 'smooth' : 'auto', block: 'start' }); } catch (e) { } }
   tPrev() { this.setState({ tPeriod: this.state.tPeriod === 'all' ? 'month' : 'prev' }); }
@@ -2787,23 +2214,51 @@ class Component extends React.Component {
   closeCpu() { this.setState({ cpu: Object.assign({}, this.state.cpu, { open: false }) }); }
   cpuBg(e) { if (e && e.target === e.currentTarget) this.closeCpu(); }
   playCpu() {
-    var c = this.state.cpu;
+    var c = this.state.cpu, tid = this.topicPick || this.randomTopic(false); if (this.preview) return;
     this.botLevel = c.lvl; this.chaos = false; this.shuffleBots();
-    this.setState({ cpu: Object.assign({}, c, { open: false }) });
+    this.setState({ cpu: Object.assign({}, c, { open: false }), mode: 'classic' });
     this.snd('deal');
-    this.startGame(2, 'cpu');
+    this.netSolo(tid, 'cpu', c.lvl);
+  }
+  /* vs Computer and the practice duel: the server seats a computer player (the only seats with a BOT tag) */
+  netSolo(tid, mode, lvl, after) {
+    var self = this; if (this.isBusy('solo')) return; this.load('solo', 6000);
+    this.netWhenReady(function () { net.mm({ action: 'solo', topic_id: tid, mode: mode, level: lvl }).then(function (r) { self.netEnter(r, mode === 'tutorial' ? 'tutorial' : 'cpu', { level: lvl, after: after }); }, function (e) { self.netFail(e); }); });
   }
   startRoom() {
-    var n = 2, prof = [this.meProfile()];
+    var self = this, RM = this.room; if (this.preview) return;
+    if (!RM) { this.roomMake(); return; } if (!RM.host) { this.toast('Only the host can start.'); return; } if (this.isBusy('room')) return; this.load('room', 6000);
     this.botLevel = 'normal'; this.chaos = false; this.shuffleBots();
-    var gs = (this.state.room.guests || []).filter(function (x) { return x.status === 'joined'; }), b = 0;
-    for (var i = 1; i < n; i++) { var gq = gs[i - 1]; if (gq) { var w = { user: gq.name, name: gq.name, f: true, cc: gq.cc || 'XX', country: CC_NAME[gq.cc] || '', x: 50, y: 50 }; prof.push(worldProfile(w, i - 1, levelInfo(this.prof.xp).level)); } else prof.push(botProfile(b++, i - 1, 'normal')); }
-    this.snd('full');
-    this.startGame(n, 'room', prof);
+    if (this.state.mode === 'extreme') { this.setState({ mode: 'classic' }); this.toast('Private rooms play a Duel.'); }
+    /* empty seats get computer players; friends who joined are already seated */
+    net.mm({ action: 'room_start', code: RM.code, fill: true }).then(function (r) { self.snd('full'); self.netEnter(r, 'room', { level: 'normal' }); }, function (e) { self.netFail(e); });
   }
+  /* private room on the server: the host creates it and shares the code; friends join with it */
+  roomMake(size) {
+    var self = this, k = this.roomK = (this.roomK || 0) + 1, n = size || this.state.room.size, tid = this.topicPick || this.heroId(); if (this.preview) return;
+    this.roomDrop(); this.setRoom({ code: '', guests: [], copied: '', size: n });
+    this.netWhenReady(function () { net.mm({ action: 'room_create', topic_id: tid, seats: n }).then(function (r) { if (self.roomK !== k || self.state.screen !== 'room') return; self.roomSet(r, true); }, function (e) { if (self.roomK === k) self.netFail(e); }); });
+  }
+  roomGuests(seats) { var self = this; return (seats || []).filter(function (s) { return !s.empty && s.profile_id !== self.myPid; }).map(function (s) { return { name: s.username || 'Player', cc: s.country || 'XX', status: 'joined' }; }); }
+  roomSet(r, host, more) {
+    var self = this, code = String(r.code || ''), RM = this.room = { id: r.match_id, code: code, host: host };
+    var patch = { guests: this.roomGuests(r.seats), k: this.state.room.k + 1 }; if (host) patch.code = code.slice(0, 3) + '-' + code.slice(3); this.setRoom(Object.assign(patch, more || {}));
+    RM.un = net.listen('match:' + r.match_id, function (ev, p) { if (self.room !== RM) return; if (ev === 'room') self.setRoom({ guests: self.roomGuests((p || {}).seats) }); else if (ev === 'start' && !host) self.roomGo(RM); });
+    this.roomPoll(RM);
+  }
+  /* 3 s fallback when a realtime hint is lost: who is seated, and for a guest: has the host started */
+  roomPoll(RM) {
+    var self = this;
+    RM.t = setTimeout(function () {
+      if (self.room !== RM) return;
+      net.match({ action: 'state', match_id: RM.id }, 1).then(function (st) { if (self.room !== RM) return; if (st.status === 'live' && !RM.host) { self.roomGo(RM); return; } if (st.status === 'waiting') self.setRoom({ guests: self.roomGuests(st.seats) }); self.roomPoll(RM); }, function () { if (self.room === RM) self.roomPoll(RM); });
+    }, 3000);
+  }
+  roomGo(RM) { if (this.room !== RM) return; this.botLevel = 'normal'; this.chaos = false; this.snd('full'); this.netEnter({ match_id: RM.id }, 'room', { level: 'normal' }); }
+  roomDrop() { var RM = this.room; this.room = null; if (!RM) return; try { clearTimeout(RM.t); if (RM.un) RM.un(); } catch (e) { } }
   newTable() { var self = this; this.postAd(function () { self.openLobby(self.chaos); }); }
   goHome() {
-    this.clearTimers(); this.gid++;
+    this.clearTimers(); this.gid++; this.netLeave(); this.roomDrop();
     this.g = null; this.result = null; this.queue = []; this.banner = null; this.lock = false; this.lobby = null; this.rematch = null; this.share = null; this.lvUp = null;
     this.refreshPeriods();
     this.setState({ screen: 'hub', picking: null, multi: null, exit: false, emoteOpen: false, v: this.state.v + 1 });
@@ -3118,13 +2573,11 @@ class Component extends React.Component {
     var P = this.prof, tid = (P.favs && P.favs[0]) || this.topicOfDay();
     if (topicById(tid).audio) tid = (P.favs || []).filter(function (x) { return !topicById(x).audio; })[0] || 'capitals';
     this.chaos = false; this.topicPick = tid;
-    var bot = botProfile(0, 0, 'easy');
-    this.startGame(2, 'tutorial', [this.meProfile(), bot], 'classic');
-    this.tut2 = { said: '' };
+    var self = this; this.netSolo(tid, 'tutorial', 'easy', function () { self.tut2 = { said: '' }; });
   }
   skipTutorial() { this.finishTutorial(true); }
   finishTutorial(skipTour) {
-    var tid = this.g ? this.g.tid : null; this.tut = null; this.tut2 = null; this.prof.tutDone = true; this.prof.tourDone = true; this.prof.fresh = false; this.save();
+    var tid = this.g ? this.g.tid : null; if (this.srv && this.g && this.g.phase !== 'over') { var lv = this.netLeave(true); if (lv) lv.catch(function () { }); } this.tut = null; this.tut2 = null; this.prof.tutDone = true; this.prof.tourDone = true; this.prof.fresh = false; this.save();
     this.result = null; this.g = null;
     if (skipTour === 'edit') { this.goHome(); this.afterTutEdit = true; this.editProfile(); return; }
     if (tid) { this.setState({ mode: 'classic' }); this.openLobby(false, tid); return; }
@@ -3419,9 +2872,13 @@ class Component extends React.Component {
     xp *= mult;
     var coins = EC.coinBase + (win ? EC.coinWin : 0) + (perfect ? EC.perfectCoins : 0);
     if (practice) { xp = Math.round(xp * EC.practicePct / 100); coins = Math.round(coins * EC.practiceCoinPct / 100); }
+    /* the server worked out and stored the rewards for this match (finishMatch): show and mirror exactly those */
+    var SR = !dry && this.srvRw ? this.srvRw : null; this.srvRw = dry ? this.srvRw : null;
+    if (SR) { xp = SR.xp || 0; coins = SR.coins || 0; mult = SR.mult || 1; match = SR.match || 0; finish = SR.finish || 0; victory = SR.victory || 0; ranked = !!SR.ranked; practice = !!SR.practice; }
     var order = g.scores.map(function (sc, p) { return { p: p, sc: sc }; }).sort(function (a, b) { return b.sc - a.sc; }), place = order.findIndex(function (o) { return o.p === 0; });
     var lp = 0, half = false, pts = g.scores[0];
     if (ranked) { lp = Math.max(0, win ? CFG.leagues.win : (place === 1 && g.n > 2 ? CFG.leagues.second : CFG.leagues.loss)); var bots = (this.players || []).filter(function (x) { return x.kind === 'bot'; }).length; if (bots >= 2 && CFG.leagues.botHalf) { lp = Math.round(lp / 2); half = true; } }
+    if (SR) { lp = SR.lp || 0; half = !!SR.half; }
     P.played = P.played || {}; var dnp = dayNum(this.now()), newTopic = !(P.played[dnp] || []).some(function (x) { return x === g.tid; });
     var metrics = { games: 1, wins: win ? 1 : 0, correct: correct, fast: fast, fast5: g.kind === 'quiz' ? g.log.filter(function (l) { return l.ok && l.t < 5; }).length : 0, floor: g.kind === 'floor' ? 1 : 0, tune: g.audio ? 1 : 0, topics: newTopic ? 1 : 0, perfect: perfect ? 1 : 0 };
     var done = [];
@@ -3434,7 +2891,7 @@ class Component extends React.Component {
       P.tx = P.tx || {}; var tb = tLvl(P.tx[g.tid]); P.tx[g.tid] = (P.tx[g.tid] || 0) + xp; this.tUp = tLvl(P.tx[g.tid]) > tb ? tLvl(P.tx[g.tid]) : 0;
       P.best = P.best || {}; if (!P.best[g.tid] || pts > P.best[g.tid]) P.best[g.tid] = pts;
       P.played[dnp] = (P.played[dnp] || []).concat(newTopic ? [g.tid] : []); Object.keys(P.played).forEach(function (k) { if (+k < dnp - 2) delete P.played[k]; });
-      if (ranked) { var lp0 = P.season.lp || 0; P.season.lp = Math.max(0, lp0 + lp); lp = P.season.lp - lp0; }
+      if (ranked) { var lp0 = P.season.lp || 0; P.season.lp = Math.max(0, lp0 + lp); if (!SR) lp = P.season.lp - lp0; }
       var S0 = P.stats; S0.games++; if (win) S0.wins++; S0.correct = (S0.correct || 0) + correct; S0.answered = (S0.answered || 0) + (g.kind === 'quiz' ? g.qs.length : g.log.length); if (perfect) S0.perfect = (S0.perfect || 0) + 1; if (g.kind === 'floor') S0.floor = (S0.floor || 0) + 1; if (g.kind === 'floor' && win) S0.floorWins = (S0.floorWins || 0) + 1; S0.bestScore = Math.max(S0.bestScore || 0, g.kind === 'quiz' ? pts : 0);
       P.quests.list.forEach(function (q) {
         var def = QUEST_POOL.filter(function (x) { return x.id === q.id; })[0];
@@ -3452,10 +2909,11 @@ class Component extends React.Component {
       this.save();
     }
     var info = levelInfo(P.xp + (dry ? xp : 0));
-    return { xp: xp, coins: coins, lp: lp, half: half, practice: practice, ranked: ranked, level: info.level, pct: info.pct, into: info.into, need: info.need, quests: done, mult: mult, perfect: perfect, correct: correct, match: match, finish: finish, victory: victory, newQs: this.newQs || 0, practiceMult: practice ? EC.practicePct : 100 };
+    if (SR) { if (SR.quests) done = SR.quests; if (SR.newQs != null) this.newQs = SR.newQs; if (SR.topicLevelUp) this.tUp = SR.topicLevelUp; }
+    return { xp: xp, coins: coins, lp: lp, half: half, practice: practice, ranked: ranked, level: info.level, pct: info.pct, into: info.into, need: info.need, quests: done, mult: mult, perfect: perfect, correct: correct, match: match, finish: finish, victory: victory, newQs: this.newQs || 0, practiceMult: SR && SR.practiceMult != null ? SR.practiceMult : practice ? EC.practicePct : 100, daily: SR ? SR.daily : null, cup: SR ? SR.cup : null };
   }
   makeResult(rw) {
-    var g = this.g, w = g.winner, self = this, t = topicById(g.tid), opp = this.pf(1), me0 = this.pf(0), P = this.prof, total = bankFor(CFG, g.tid).length, doneN = ((P.done || {})[g.tid] || []).length, lvlNow = levelInfo(P.xp + (this.frozen ? rw.xp : 0));
+    var g = this.g, w = g.winner, self = this, t = topicById(g.tid), opp = this.pf(1), me0 = this.pf(0), P = this.prof, total = qCount(g.tid), doneN = ((P.done || {})[g.tid] || []).length, lvlNow = levelInfo(P.xp + (this.frozen ? rw.xp : 0));
     var HH = g.hits || g.rights, order = g.scores.map(function (sc, p) { return { p: p, sc: sc, h: HH[p] }; }).sort(function (a, b) { return b.h - a.h || b.sc - a.sc; });
     var rows = order.map(function (o, i) { var pr = self.pf(o.p); return { rank: i + 1, name: o.p === 0 ? pr.name + ' (you)' : pr.name, initial: pr.initial, avCls: pr.av, look: pr.look, flag: pr.flag, hasFlag: !!pr.flag,
       cardsLabel: g.kind === 'floor' ? g.rights[o.p] + ' right' + (o.p === g.loser ? ', clock ran out' : '') : o.sc + ' pts', ptsLabel: g.kind === 'floor' ? '' : o.h + ' right', cls: o.p === w ? 'is-win' : '' }; });
@@ -3481,10 +2939,11 @@ class Component extends React.Component {
     if (this.source === 'tutorial') { var rw0 = this.computeRewards(false); this.tm = null; this.tUp = 0; this.result = this.makeResult(rw0); this.result.tutorial = true; this.share = null; this.bump(); this.resultFx(); return; }
     var rw = this.computeRewards(false);
     this.tm = null; this.tUp = this.tUp || 0;
-    if (this.source === 'cup') this.cupAfterGame();
-    if (this.source === 'challenge' && this.asyncCh && this.asyncCh.daily) { var Dd = this.dailyInfo(), gd = this.g, HD = gd.hits || gd.rights, Pd = this.prof, prev = Pd.daily || {}, yKey = (function (t) { var d = new Date(t - 864e5); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })(this.now());
-      Pd.daily = { key: this.asyncCh.id.slice(6), done: true, hits: HD[0], score: gd.scores[0], total: Dd ? Dd.total : 3000, rank: this.dailyRank(HD[0], gd.scores[0], Dd ? Dd.total : 3000, this.asyncCh.id), won: !gd.draw && gd.winner === 0, streak: prev.key === yKey ? (prev.streak || 0) + 1 : 1 }; this.save(); }
-    else if (this.source === 'challenge' && this.asyncCh) { var C1 = this.asyncCh, g1 = this.g, HH1 = g1.hits || g1.rights; C1.me = { h: HH1[0], s: g1.scores[0] }; if (C1.them) { C1.state = 'done'; C1.seen = true; C1.res = g1.draw ? 'draw' : g1.winner === 0 ? 'won' : 'lost'; } else { C1.state = 'wait'; C1.readyAt = this.now() + (40 + Math.random() * 60) * 1000; } this.save(); }
+    if (this.source === 'cup') this.cupAfterGame(rw.cup);
+    if (this.source === 'challenge' && this.asyncCh && this.asyncCh.daily) { var gd = this.g, HD = gd.hits || gd.rights, Pd = this.prof, prev = Pd.daily || {}, RD = rw.daily || {}, kNow = this.dailyKey(), yKey = (function (t) { var d = new Date(t - 864e5); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); })(this.now());
+      /* rank and how many played today come from the server */
+      Pd.daily = { key: kNow, done: true, hits: HD[0], score: gd.scores[0], total: RD.total || 1, rank: RD.rank || 1, won: !gd.draw && gd.winner === 0, streak: prev.key === yKey ? (prev.streak || 0) + 1 : prev.key === kNow ? (prev.streak || 1) : 1, rival: this.pf(1).name, tid: gd.tid }; this.save(); this.dailyLoad(); }
+    else if (this.source === 'challenge' && this.asyncCh) { var C1 = this.asyncCh, g1 = this.g, HH1 = g1.hits || g1.rights; C1.me = { h: HH1[0], s: g1.scores[0] }; if (!g1.pending) { C1.state = 'done'; C1.seen = true; C1.res = g1.draw ? 'draw' : g1.winner === 0 ? 'won' : 'lost'; } else C1.state = 'wait'; this.chAt = 0; }
     this.result = this.makeResult(rw); this.tUp = 0;
     this.share = null;
     this.bump(); this.resultFx();
@@ -3517,24 +2976,19 @@ class Component extends React.Component {
     this.postAd(function () {
       if (self.source === 'online') return self.startRematch();
       if (self.source === 'cup') return self.cupContinue();
-      var prof = self.players.slice(); self.topicPick = self.g ? self.g.tid : null;
-      self.startGame(prof.length, self.source, prof, self.g ? self.g.mode : null);
+      if (self.source === 'room') { self.topicPick = self.g ? self.g.tid : null; self.goHome(); self.openRoom(); return; }
+      /* vs Computer again: a new match on the same topic and level */
+      self.result = null; self.netSolo(self.g ? self.g.tid : self.randomTopic(false), 'cpu', self.botLevel || 'normal');
     });
   }
   resHome() { if (this.source === 'tutorial') return this.tutEdit(); var self = this; this.postAd(function () { self.resHome2(); }); }
-  resHome2() { if (this.source === 'challenge') { this.goHome(); this.setState({ tab: 'play' }); return; } if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup' }); return; } this.goHome(); }
+  resHome2() { if (this.source === 'challenge') { this.goHome(); this.setState({ tab: 'play' }); this.chAt = 0; var selfC = this; setTimeout(function () { selfC.checkChallenges(true); }, 300); return; } if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup' }); return; } this.goHome(); }
 
   /* ---------- rematch (simulated) ---------- */
   startRematch() {
-    var self = this, g = this.g;
-    this.result = null;
-    this.rematch = { list: [] };
-    for (var p = 1; p < g.n; p++) {
-      var pr = this.pf(p), accept = pr.kind === 'bot' ? true : Math.random() < 0.7;
-      this.rematch.list.push({ p: p, status: 'wait', accept: accept, at: pr.kind === 'bot' ? 500 + Math.random() * 700 : 900 + Math.random() * 2200 });
-    }
-    this.bump();
-    this.rematch.list.forEach(function (it) { self.later(function () { if (!self.rematch) return; it.status = it.accept ? 'yes' : 'left'; if (it.accept) self.snd('join'); self.bump(); self.rematchCheck(); }, it.at); });
+    /* a rematch is a new search on the same topic: the server finds the opponent */
+    var g = this.g, tid = g ? g.tid : null; this.result = null;
+    this.setState({ mode: g && g.mode === 'extreme' ? 'extreme' : 'classic' }); this.openLobby(this.chaos, tid);
   }
   rematchCheck() {
     var R = this.rematch, self = this;
@@ -3628,37 +3082,30 @@ class Component extends React.Component {
     }
     return { stage: 'r1', tables: tables, final: null, champion: null, game: 1, live: this.events().cupLive };
   }
-  openCup() { if (!this.cup || this.cup.stage === 'done') this.cup = this.makeCup(); this.setState({ screen: 'cup' }); }
+  /* Saturday Quiz Cup on the server: one table of four, three games, the best total score takes the cup */
+  cupNew() { var me = this.meProfile(), tbd = function () { return { name: 'Finding a player', initial: '?', av: 'av-search', kind: 'tbd', flag: '' }; }; return { stage: 'r1', srv: true, tables: [{ id: 'A', players: [me, tbd(), tbd(), tbd()], wins: [0, 0, 0, 0], sc: [0, 0, 0, 0], games: 0, winner: -1 }], final: null, champion: null, game: 1, live: this.events().cupLive }; }
+  cupSeat(profiles, r) { var C = this.cup; if (!C || !C.srv || C.stage === 'done') C = this.cup = this.cupNew(); var T = C.tables[0]; T.players = profiles; C.live = r.live != null ? !!r.live : C.live; if (r.game && r.game - 1 !== T.games) { T.games = r.game - 1; C.game = r.game; if (r.game === 1) { T.wins = [0, 0, 0, 0]; T.sc = [0, 0, 0, 0]; } } }
+  /* after a game: the third one comes back with the champion */
+  cupStep(RC, g0) {
+    var C = this.cup, T = C && C.tables[0], self = this; if (!C || !T || C.stage === 'done') return;
+    if (g0) { var HH = g0.hits || g0.rights; for (var i0 = 0; i0 < 4; i0++) { T.wins[i0] += HH[i0] || 0; T.sc[i0] += g0.scores[i0] || 0; } }
+    T.games = (T.games || 0) + 1; C.game++;
+    if (RC && RC.champion) { var w = 0; T.players.forEach(function (p, i) { if ((i === 0 ? self.myPid : p.id) === RC.champion) w = i; }); T.winner = w; C.stage = 'done'; C.champion = T.players[w]; this.recordChampion(C.champion, w === 0); }
+  }
+  openCup() { if (this.preview) { if (!this.cup || this.cup.stage === 'done') this.cup = this.makeCup(); } else if (!this.cup || this.cup.stage === 'done') this.cup = this.cupNew(); this.setState({ screen: 'cup' }); }
   cupBack() { if (this.cup && this.cup.stage === 'done') { this.cup = null; return this.goHome(); } if (this.state.screen === 'cup') return this.goHome(); this.setState({ screen: 'cup' }); }
   cupTable() { var C = this.cup; return C.stage === 'final' ? C.final : C.tables[0]; }
   cupPlay() {
-    var C = this.cup, T = this.cupTable();
+    var self = this; if (this.preview || this.isBusy('cup')) return; this.load('cup', 6000);
     this.chaos = false;
-    this.topicPick = this.randomTopic(true); this.startGame(4, 'cup', T.players.map(function (x) { return x; }), 'classic');
+    this.netWhenReady(function () { net.mm({ action: 'cup' }).then(function (r) { self.netEnter(r, 'cup', { cup: r }); }, function (e) { self.netFail(e); }); });
   }
   simTable(T) {
     T.wins = [0, 1, 2, 3].map(function () { return 9 + Math.floor(Math.random() * 13); }); T.sc = T.wins.map(function (h) { return h * 14 + Math.floor(Math.random() * 60); }); T.games = 3;
     T.winner = this.groupWinner(T);
   }
   groupWinner(T) { var b = 0; for (var i = 1; i < 4; i++) if (T.wins[i] > T.wins[b] || (T.wins[i] === T.wins[b] && T.sc[i] > T.sc[b])) b = i; return b; }
-  cupAfterGame() {
-    var C = this.cup, T = this.cupTable(), w = this.g.winner;
-    if (!C || !T) return;
-    var g0 = this.g, HH = g0.hits || g0.rights; T.sc = T.sc || [0, 0, 0, 0]; T.games = (T.games || 0) + 1;
-    for (var i0 = 0; i0 < 4; i0++) { T.wins[i0] += HH[i0] || 0; T.sc[i0] += g0.scores[i0] || 0; }
-    C.game++;
-    if (T.games >= 3) {
-      w = this.groupWinner(T); T.winner = w;
-      if (C.stage === 'r1') {
-        for (var i = 1; i < 4; i++) this.simTable(C.tables[i]);
-        if (w === 0) { C.stage = 'final'; C.game = 1; C.final = { id: 'F', players: C.tables.map(function (t) { return t.players[t.winner]; }), wins: [0, 0, 0, 0], sc: [0, 0, 0, 0], games: 0, winner: -1 }; }
-        else C.stage = 'out';
-      } else {
-        C.stage = 'done'; C.champion = T.players[w];
-        this.recordChampion(C.champion, w === 0);
-      }
-    }
-  }
+  cupAfterGame(RC) { this.cupStep(RC, this.g); }
   recordChampion(pr, me) {
     var P = this.prof;
     if (!this.cup || !this.cup.live) { if (me) { this.toast('Practice cup won! Rewards and the Hall of Fame are for the live Saturday cup.'); this.snd('full'); } return; }
@@ -3667,13 +3114,7 @@ class Component extends React.Component {
     if (me) { P.stats.cups++; P.coins += CFG.econ.cupCoins; this.addXp(CFG.econ.cupXp); this.toast('Cup champion! +' + CFG.econ.cupCoins + ' coins and +' + CFG.econ.cupXp + ' XP'); this.snd('full'); }
     this.save();
   }
-  cupForfeit() {
-    var C = this.cup;
-    if (!C) return;
-    if (C.stage === 'r1') { for (var i = 1; i < 4; i++) this.simTable(C.tables[i]); C.stage = 'out'; }
-    else if (C.stage === 'final') { this.simTable(C.final); if (C.final.winner === 0) { C.final.winner = 1; } C.stage = 'done'; C.champion = C.final.players[C.final.winner]; this.recordChampion(C.champion, false); }
-    this.toast('You left the match. Knocked out of the cup.');
-  }
+  cupForfeit() { this.toast('You left the match. It counts as a lost game in the cup.'); }
   cupWatch() {
     var C = this.cup;
     if (!C || C.stage !== 'out') return;
@@ -3771,17 +3212,18 @@ class Component extends React.Component {
   doExit() {
     if (this.source === 'tutorial') return this.finishTutorial();
     var g = this.g, live = g && g.winner < 0 && !this.result;
-    if (live && this.source === 'online') { var P = this.prof; P.season.lp = Math.max(0, (P.season.lp || 0) - CFG.rules.exitLp); P.stats.games++; this.save(); this.toast(CFG.rules.exitLp ? 'Left early. Counted as a loss (−' + CFG.rules.exitLp + ' season points).' : 'Left early. Counted as a loss, no season points.'); }
+    if (live && this.srv) { var selfX = this, srcX = this.source, lvX = this.netLeave(true); if (lvX) lvX.then(function (r) { selfX.srvQuit(r, srcX); }, function () { }); }
+    if (live && this.source === 'online') { this.toast(CFG.rules.exitLp ? 'Left early. Counted as a loss (−' + CFG.rules.exitLp + ' season points).' : 'Left early. Counted as a loss, no season points.'); }
     if (live && this.source === 'cup') this.cupForfeit();
     this.stopTune();
     if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup', exit: false }); return; } this.goHome(); }
-  openRoom() { var r = Object.assign({}, this.state.room, { copied: '', joinMsg: '', k: this.state.room.k + 1 }); this.setState({ screen: 'room', room: r }); }
+  openRoom() { var r = Object.assign({}, this.state.room, { copied: '', joinMsg: '', k: this.state.room.k + 1 }); this.setState({ screen: 'room', room: r }); if (!this.room) this.roomMake(); }
   setRoom(patch) { this.setState({ room: Object.assign({}, this.state.room, patch) }); }
   roomHostTab() { this.setRoom({ tab: 'host' }); }
   roomJoinTab() { this.setRoom({ tab: 'join', joinMsg: '' }); }
-  newCode() { this.snd('deal'); this.setRoom({ code: this.makeCode(), copied: '', k: this.state.room.k + 1 }); }
+  newCode() { this.snd('deal'); this.roomMake(); }
   copyRoom() {
-    this.sfx('copy'); var self = this, text = 'Join my DUELBOLT room! Code: ' + this.state.room.code;
+    if (!this.room && !this.preview) return; this.sfx('copy'); var self = this, text = 'Join my DUELBOLT room! Code: ' + this.state.room.code;
     var done = function (ok) { self.setRoom({ copied: ok ? 'ok' : 'fail' }); self.later(function () { self.setRoom({ copied: '' }); }, 2600); };
     try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); else done(false); } catch (e) { done(false); }
   }
@@ -3791,7 +3233,10 @@ class Component extends React.Component {
     if (e && e.preventDefault) e.preventDefault();
     var raw = this.state.room.joinCode; try { var ce = document.getElementById('tw-code'); if (ce && ce.value) raw = ce.value; } catch (x) { }
     var c = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    this.setRoom({ joinMsg: c.length < 6 ? 'Enter the full six-character code, e.g. K7Q-2MX.' : "Can't join: this prototype isn't connected to a server, so the room can't be found." });
+    if (c.length < 6) { this.setRoom({ joinMsg: 'Enter the full six-character code, e.g. K7Q-2MX.' }); return; }
+    var self = this; if (this.preview || this.isBusy('join')) return; this.load('join', 6000);
+    this.netWhenReady(function () { net.mm({ action: 'room_join', code: c }).then(function (r) { self.roomDrop(); self.roomSet(r, false, { joinMsg: 'You are in. The game starts when the host starts it.' }); self.snd('join'); },
+      function (e) { self.setRoom({ joinMsg: (e && e.message) || 'Something went wrong. Try again.' }); }); });
   }
 
   /* ---------- view ---------- */
@@ -3917,10 +3362,10 @@ class Component extends React.Component {
     V.intN = II.length; V.intCant = II.length < 1; V.intLabel = II.length < 1 ? 'Pick at least one' : 'Follow ' + II.length + (II.length === 1 ? ' topic' : ' topics');
     V.interestTiles = liveT.map(function (t) { var on = II.indexOf(t.id) >= 0; return { name: t.name, cat: t.cat, illu: illuView(t.id), on: on, cls: 'itile tc-' + tColor(t.id) + (on ? ' on' : ''), pick: function () { self.toggleInterest(t.id); } }; });
     var tsT = S.topic ? topicById(S.topic) : null; V.hasTopic = !!tsT && S.screen === 'hub';
-    if (tsT) { var tv = tView(tsT); V.ts = Object.assign(tv, { cat: tsT.cat, desc: tsT.cat, playTitle: tsT.audio ? 'Play' : 'Play Duel', playSub: tsT.audio ? 'Hear a tune, name it. ' + CFG.rules.audioSec + ' s each.' : Math.min(CFG.rules.rounds, bankFor(CFG, tsT.id).length) + ' questions, most right answers wins', floorSub: 'Each player has a ' + CFG.rules.floorSec + '\u00a0s clock', canFloor: !tsT.audio, best: P.best && P.best[tsT.id] ? 'Best ' + P.best[tsT.id] : 'Not played yet', count: bankFor(CFG, tsT.id).length + ' questions', xp: fmtNum((P.tx || {})[tsT.id] || 0) + ' XP', favLabel: tv.fav ? 'Following' : 'Follow topic', favCls: 'btn btn-s btn-sm' + (tv.fav ? ' on' : ''), todNote: tv.tod ? 'Topic of the day, ×' + CFG.econ.topicDayMult + ' XP' : '' }); }
+    if (tsT) { var tv = tView(tsT); V.ts = Object.assign(tv, { cat: tsT.cat, desc: tsT.cat, playTitle: tsT.audio ? 'Play' : 'Play Duel', playSub: tsT.audio ? 'Hear a tune, name it. ' + CFG.rules.audioSec + ' s each.' : Math.min(CFG.rules.rounds, qCount(tsT.id)) + ' questions, most right answers wins', floorSub: 'Each player has a ' + CFG.rules.floorSec + '\u00a0s clock', canFloor: !tsT.audio, best: P.best && P.best[tsT.id] ? 'Best ' + P.best[tsT.id] : 'Not played yet', count: qCount(tsT.id) + ' questions', xp: fmtNum((P.tx || {})[tsT.id] || 0) + ' XP', favLabel: tv.fav ? 'Following' : 'Follow topic', favCls: 'btn btn-s btn-sm' + (tv.fav ? ' on' : ''), todNote: tv.tod ? 'Topic of the day, ×' + CFG.econ.topicDayMult + ' XP' : '' }); }
     else V.ts = {};
     if (tsT) {
-      var doneN = ((P.done || {})[tsT.id] || []).length, totalN = bankFor(CFG, tsT.id).length;
+      var doneN = ((P.done || {})[tsT.id] || []).length, totalN = qCount(tsT.id);
       V.ts.illu = illuView(tsT.id); V.ts.bigCls = 'tp-art tc-' + tColor(tsT.id); V.ts.followers = fmtNum(topicFollowers(tsT.id) + (V.ts.fav ? 1 : 0)); V.ts.qcount = fmtNum(totalN); V.ts.lvlN = tLvl((P.tx || {})[tsT.id]);
       V.ts.donePct = totalN ? Math.round(100 * doneN / totalN) : 0; V.ts.doneLabel = doneN + ' of ' + totalN + ' questions done';
       var dNow = new Date(now), mIdx = dNow.getFullYear() * 12 + dNow.getMonth(), MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], per = S.tPeriod;
@@ -4098,8 +3543,8 @@ class Component extends React.Component {
       tiles: tiles, codeAria: 'Room code: ' + code.split('').join(' '), copyD: R.copied === 'ok' ? IC.check : IC.copy, copyLabel: R.copied === 'ok' ? 'Invite copied' : 'Copy invite',
       copyHint: R.copied === 'fail' ? "Couldn't copy. Send the code to your friend yourself." : 'Send the code to a friend. They join your room with it.',
       seats: posBy.map(function (pz, i) { var gst = (R.guests || [])[i - 1]; if (i > 0 && gst) return { cls: 'rt-seat ' + pz + (gst.status === 'joined' ? ' ready' : ' invited'), empty: false, filled: true, name: gst.name, avCls: AVS[lookFromSeed(gst.name).bg], sub: gst.status === 'joined' ? 'Ready' : gst.status === 'notified' ? 'Notified' : 'Invited' }; return i === 0 ? { cls: 'rt-seat ' + pz + ' ready', empty: false, filled: true, name: mp.name, avCls: mp.av, look: mp.look, sub: 'Host' } : { cls: 'rt-seat empty ' + pz, empty: true, filled: false, name: 'Open seat', sub: 'Waiting for a friend' }; }),
-      countLabel: '1 of ' + R.size,
-      sizes: [2, 3, 4].map(function (n) { return { label: String(n), on: R.size === n, cls: 'seg-b' + (R.size === n ? ' on' : ''), aria: n + ' players', pick: function () { self.setRoom({ size: n }); if (n > 2 && self.state.mode === 'extreme') { self.setState({ mode: 'classic' }); self.toast('Floor duel is 1 vs 1, so this is a Duel.'); } } }; }),
+      countLabel: (1 + Math.min(R.size - 1, (R.guests || []).length)) + ' of ' + R.size,
+      sizes: [2, 3, 4].map(function (n) { return { label: String(n), on: R.size === n, cls: 'seg-b' + (R.size === n ? ' on' : ''), aria: n + ' players', pick: function () { self.setRoom({ size: n }); if (!self.preview && self.state.room.size !== n) self.roomMake(n); if (n > 2 && self.state.mode === 'extreme') { self.setState({ mode: 'classic' }); self.toast('Floor duel is 1 vs 1, so this is a Duel.'); } } }; }),
       clsClassic: 'seg-b' + (xm ? '' : ' on'), clsExtreme: 'seg-b' + (xm ? ' on xon' : ''), joinCode: R.joinCode, joinMsg: R.joinMsg, hasMsg: !!R.joinMsg };
 
     // overlays

@@ -1,8 +1,0 @@
-/* eslint-disable */
-// AUTO-GENERATED from the prototype markup by scripts/tpl2jsx.mjs. Same DOM, class names and SVGs.
-import { Fragment } from "react";
-import { css, s } from "./runtime";
-
-export function ChallengeView({ V }: { V: any }) {
-  return (<><div className="scrim" onClick={V.closeChallenge}><div className="sheet sheet-exit" role="dialog" aria-modal="true" aria-labelledby="bb-ch-t"><h2 className="sh-t" id="bb-ch-t">{"Challenge a friend · "}{s(V.ts?.name)}</h2>{" "}<p className="sh-p">{"They get the same questions and play when they’re free."}</p>{" "}{V.hasChallengeList ? <><div className="board">{(V.challengeList || []).map((cf: any, i66: number) => <Fragment key={i66}><div className="brow fr-row"><span className={`av av-xs ${s(cf?.avCls)}`} aria-hidden="true"><svg className="face" viewBox="6 9 88 88" aria-hidden="true"><path d={cf?.face?.hairB} style={css(`fill: ${s(cf?.face?.hc)}`)} /><path d={cf?.face?.head} style={css(`fill: ${s(cf?.face?.skin)}`)} /><path className="fz-ink" d={cf?.face?.ink} /><path className="fz-line" d={cf?.face?.line} /><path d={cf?.face?.hairF} style={css(`fill: ${s(cf?.face?.hc)}`)} /><path d={cf?.face?.accF} style={css(`fill: ${s(cf?.face?.ac)}`)} /><path className="fz-acc" d={cf?.face?.accS} /></svg></span><span className="br-n"><span className="flag" style={css(`background: ${s(cf?.flag)}`)}></span>{s(cf?.name)}</span><span className={cf?.stCls}>{s(cf?.status)}</span><button className="btn btn-a btn-xs" onClick={cf?.go}>{"Challenge"}</button></div></Fragment>)}</div></> : null}{" "}<div className="ex-act"><button className="btn btn-s" onClick={V.closeChallenge}>{"Cancel"}</button></div></div></div></>);
-}

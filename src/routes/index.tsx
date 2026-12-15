@@ -7,12 +7,15 @@ const Game = lazy(() => import("../game/Game"));
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "BRAINBOLT · quiz duels" },
-      { name: "description", content: "Play fast trivia duels on BRAINBOLT: pick a topic, beat a rival, level up." },
-      { property: "og:title", content: "BRAINBOLT · quiz duels" },
-      { property: "og:description", content: "Play fast trivia duels on BRAINBOLT: pick a topic, beat a rival, level up." },
+      { title: "DUELBOLT · Fast trivia duels" },
+      { name: "description", content: "Fast trivia duels: pick a topic, beat a rival in 7 questions, climb the ranks. Free on the web." },
+      { property: "og:title", content: "DUELBOLT · Fast trivia duels" },
+      { property: "og:description", content: "Fast trivia duels: pick a topic, beat a rival in 7 questions, climb the ranks. Free on the web." },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://duelbolt.app/og-image.jpg" },
+      { property: "og:url", content: "https://duelbolt.app/" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://duelbolt.app/og-image.jpg" },
     ],
   }),
   // ?preview=<screen> renders the prototype's built-in sample states (home, topics, game, ...) for visual checks.

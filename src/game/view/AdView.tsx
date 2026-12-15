@@ -1,8 +1,0 @@
-/* eslint-disable */
-// AUTO-GENERATED from the prototype markup by scripts/tpl2jsx.mjs. Same DOM, class names and SVGs.
-import { Fragment } from "react";
-import { css, s } from "./runtime";
-
-export function AdView({ V }: { V: any }) {
-  return (<><div className="scrim ad-scrim"><div className="ad-sheet" role="dialog" aria-modal="true" aria-label="Advertisement"><div className="ad-top"><span className="ad-tag">{s(V.ad?.tag)}</span><span className="ad-k">{s(V.ad?.kicker)}</span><span className="ad-secs">{s(V.ad?.secsLabel)}</span></div>{" "}{V.ad?.isDirect ? <><button className="ad-box ad-img" style={css(`background-image: url('${s(V.ad?.img)}')`)} onClick={V.adClick} aria-label={`${s(V.ad?.adv)} — opens the advertiser's site`}><span className="ad-cta">{s(V.ad?.cta)}</span></button><span className="ad-adv">{s(V.ad?.adv)}</span></> : null}{" "}{V.ad?.isGoogle ? <><div className="ad-box"><span className="ad-ph">{s(V.ad?.gLabel)}</span><span className="ad-spec">{s(V.ad?.gSlot)}</span><span className="ad-spec">{s(V.ad?.spec)}</span></div></> : null}{" "}{V.ad?.isHouse ? <><div className="ad-box ad-house"><span className="ad-ph">{s(V.ad?.houseT)}</span><span className="ad-spec">{s(V.ad?.houseS)}</span></div></> : null}{" "}<div className="pbar ad-bar" aria-hidden="true"><span className="bar-f" style={css(`width: ${s(V.ad?.pct)}%`)}></span></div>{" "}<p className="ad-note" role="status">{s(V.ad?.note)}</p>{" "}{V.ad?.canClaim ? <><button className="btn btn-a btn-big" onClick={V.claimAd}>{s(V.ad?.claimLabel)}</button></> : null}{" "}{V.ad?.canClose ? <><button className="btn btn-g" onClick={V.closeAd}>{s(V.ad?.closeLabel)}</button></> : null}</div></div></>);
-}

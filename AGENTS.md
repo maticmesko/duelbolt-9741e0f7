@@ -29,8 +29,4 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-## BRAINBOLT game
-- Game logic in `src/game/*.ts(x)` is a 1:1 port of the prototype JS (`// @ts-nocheck`); keep rules/numbers identical, no refactors, because the prototype is the acceptance reference.
-- Views in `src/game/view/` are generated from `scripts/prototype-markup.html` by `scripts/tpl2jsx.mjs`; change the markup and regenerate rather than hand-editing, so DOM/class names stay identical.
-- `src/game/main.css` is the prototype stylesheet verbatim; Tailwind preflight is disabled in `src/styles.css` so it renders unchanged.
-- The game renders client-only (ClientOnly + lazy) because it reads localStorage/DOM at start-up.
+## DUELBOLT game — `src/game/Game.tsx` and `src/game/Admin.tsx` are 1:1 ports of the prototype JS (`// @ts-nocheck`); `src/game/views.tsx` is generated from the prototype markup; `src/game/main.css` is the prototype stylesheet verbatim. Keep rules, numbers, DOM and class names identical; no refactors or reformatting. Make targeted edits only where a task asks for it. The game and admin render client-only (ClientOnly + lazy) because they read localStorage and the DOM on start-up.

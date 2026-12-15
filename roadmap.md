@@ -9,4 +9,4 @@
 
 
 - [x] Speed: duels pre-buffered (next question asked for during the reveal, functions run next to the database, one read per move); duel, floor, vs Computer, challenge link and room replayed after the change (Daily Duel and cup not replayed)
-- [x] 3D art drop (duelbolt_3d.zip): images + docs in, Game.tsx / views.tsx / main.css merged three-way, previews and one real duel checked
+- [x] 3D art drop removed again (user's decision): look back to the vector faces, ILLU topic art, SVG Volt and line icons; images and docs/duelbolt/art3d deleted; speed work kept

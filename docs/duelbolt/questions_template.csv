@@ -1,0 +1,4 @@
+question,right answer,wrong 1,wrong 2,wrong 3,level,photo link
+What is the capital of Australia?,Canberra,Sydney,Melbourne,Perth,1,
+Which planet has the most moons?,Saturn,Jupiter,Uranus,Neptune,2,
+Which country's flag is this?,Japan,South Korea,Bangladesh,China,1,https://your-project.supabase.co/storage/v1/object/public/question-photos/flags/jp.jpg

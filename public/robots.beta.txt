@@ -1,0 +1,3 @@
+# Closed beta: keep DUELBOLT out of search results. Rename to robots.txt during the beta.
+User-agent: *
+Disallow: /

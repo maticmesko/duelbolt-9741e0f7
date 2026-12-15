@@ -1,0 +1,292 @@
+// DUELBOLT · matchmaking
+// Finds opponents and creates matches. When nobody is waiting, a world player takes the
+// seat after 1.5–6 s (same timing as the prototype lobby). World players look and play
+// like people; only vs Computer and room computer seats carry the BOT tag.
+//
+// POST { action: "queue",  topic_id, mode: "duel" | "floor", speed?: boolean }
+// POST { action: "poll",   queue_id }              -> poll every ~1 s until status "found"
+// POST { action: "cancel" }
+// POST { action: "solo",   topic_id, mode: "cpu" | "tutorial", level?: "easy"|"normal"|"hard", persona? }
+// POST { action: "daily" }
+// POST { action: "cup",    topic_id? }             -> Saturday Quiz Cup, four at a table, three games
+// POST { action: "challenge_create", topic_id, to_id? }   -> to_id empty = share a link
+// POST { action: "challenge_open",   code }
+// POST { action: "challenges" }                    -> your open and finished challenges
+// POST { action: "room_create", topic_id, seats: 2|3|4 }
+// POST { action: "room_join",   code }
+// POST { action: "room_start",  code, fill?: boolean }     -> host only; fill = computer players in empty seats
+// deno-lint-ignore-file no-explicit-any
+import { handler, caller, json, fail, broadcast, publicSeats, Db, Caller } from "../_shared/supa.ts";
+import { createMatch, pickWorldBots, computerSeat, loadMatch, finishMatch, getRound, botQuizRow } from "../_shared/matches.ts";
+import { events, hashStr, levelInfo, loadProgress, pickPack, leagueOf } from "../_shared/rules.ts";
+
+const PAIR_WINDOW_MS = 20000;
+
+Deno.serve(handler(async (req, body, db) => {
+  const me = await caller(req, db);
+  switch (body.action) {
+    case "queue": return json(await queue(db, me, String(body.topic_id || ""), body.mode === "floor" ? "floor" : "duel", !!body.speed));
+    case "poll": return json(await poll(db, me, String(body.queue_id || "")));
+    case "cancel": await db.from("match_queue").delete().eq("profile_id", me.profileId).is("match_id", null); return json({ ok: true });
+    case "solo": return json(await solo(db, me, body));
+    case "daily": return json(await daily(db, me));
+    case "cup": return json(await cup(db, me, body.topic_id ? String(body.topic_id) : null));
+    case "challenge_create": return json(await challengeCreate(db, me, String(body.topic_id || ""), body.to_id ? String(body.to_id) : null));
+    case "challenge_open": return json(await challengeOpen(db, me, String(body.code || "")));
+    case "challenges": return json(await challenges(db, me));
+    case "room_create": return json(await roomCreate(db, me, String(body.topic_id || ""), Number(body.seats) || 2));
+    case "room_join": return json(await roomJoin(db, me, String(body.code || "")));
+    case "room_start": return json(await roomStart(db, me, String(body.code || ""), body.fill !== false));
+    default: return fail(400, "action", "Unknown action.");
+  }
+}));
+
+const myLevel = (me: Caller) => levelInfo(me.profile.xp).level;
+const botLevelFor = (me: Caller) => leagueOf(me.profile.league_points || 0).lvl;
+const code6 = () => Array.from(crypto.getRandomValues(new Uint8Array(6))).map((b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
+
+// ------------------------------------------------------------------ online duel / floor duel
+async function queue(db: Db, me: Caller, topicId: string, mode: "duel" | "floor", speed: boolean) {
+  if (!topicId) fail(400, "topic", "Pick a topic.");
+  if (speed && !events(me.cfg, Date.now(), me.tz).chaosLive) speed = false;
+  await db.from("match_queue").delete().eq("profile_id", me.profileId);
+
+  // 1) somebody real is waiting for the same topic and mode: play them
+  const since = new Date(Date.now() - PAIR_WINDOW_MS).toISOString();
+  const { data: waiting } = await db.from("match_queue").select("*")
+    .eq("topic_id", topicId).eq("mode", mode).eq("speed", speed).is("match_id", null).gt("created_at", since)
+    .neq("profile_id", me.profileId).order("created_at").limit(3);
+  for (const w of waiting || []) {
+    const m = await createMatch(db, me.cfg, {
+      mode, topicId, ranked: true, createdBy: me.profileId, speed, botLevel: botLevelFor(me),
+      seats: [{ profile_id: w.profile_id }, { profile_id: me.profileId }],
+    });
+    const { data: claimed } = await db.from("match_queue").update({ match_id: m.id }).eq("id", w.id).is("match_id", null).select("id");
+    if (claimed?.length) {
+      await broadcast(db, "player:" + w.profile_id, "matched", { match_id: m.id });
+      return { status: "found", match_id: m.id, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
+    }
+    await db.from("matches").delete().eq("id", m.id);   // somebody else got them first
+  }
+
+  // 2) wait in the queue; a world player fills the seat at fill_at
+  const fillIn = 1500 + Math.floor(Math.random() * 4500);
+  const { data: row, error } = await db.from("match_queue").insert({
+    profile_id: me.profileId, topic_id: topicId, mode, level: myLevel(me), speed, fill_at: new Date(Date.now() + fillIn).toISOString(),
+  }).select("*").single();
+  if (error) throw error;
+  return { status: "searching", queue_id: row.id, fill_in_ms: fillIn, speed };
+}
+
+async function poll(db: Db, me: Caller, queueId: string) {
+  const { data: row } = await db.from("match_queue").select("*").eq("id", queueId).eq("profile_id", me.profileId).maybeSingle();
+  if (!row) fail(404, "queue", "Search again.");
+  if (row.match_id) {
+    await db.from("match_queue").delete().eq("id", row.id);
+    return { status: "found", match_id: row.match_id, seats: await publicSeats(db, (await loadMatch(db, row.match_id)).players) };
+  }
+  const left = Date.parse(row.fill_at) - Date.now();
+  if (left > 0) return { status: "searching", fill_in_ms: left };
+  // take ourselves out of the queue first, so nobody can pair with us while we fill
+  const { data: mine } = await db.from("match_queue").delete().eq("id", row.id).is("match_id", null).select("id");
+  if (!mine?.length) return poll(db, me, queueId);   // a real player paired with us just now
+  const bots = await pickWorldBots(db, myLevel(me), 1, [me.profileId]);
+  const m = await createMatch(db, me.cfg, {
+    mode: row.mode, topicId: row.topic_id, ranked: true, createdBy: me.profileId, botLevel: botLevelFor(me),
+    speed: !!row.speed,
+    seats: [{ profile_id: me.profileId }, ...bots],
+  });
+  return { status: "found", match_id: m.id, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
+}
+
+// ------------------------------------------------------------------ vs Computer, tutorial
+async function solo(db: Db, me: Caller, body: any) {
+  const mode = body.mode === "tutorial" ? "tutorial" : "cpu";
+  const level = ["easy", "normal", "hard"].includes(body.level) ? body.level : "normal";
+  const bot = await computerSeat(db, body.persona || null);
+  const m = await createMatch(db, me.cfg, {
+    mode, topicId: String(body.topic_id || ""), createdBy: me.profileId, botLevel: level,
+    seats: [{ profile_id: me.profileId }, bot],
+  });
+  return { status: "found", match_id: m.id, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
+}
+
+// ------------------------------------------------------------------ Daily Duel: same questions and the same rival for everyone today
+async function daily(db: Db, me: Caller) {
+  const day = new Date().toISOString().slice(0, 10);
+  const { data: done } = await db.from("daily_results").select("day").eq("day", day).eq("profile_id", me.profileId).maybeSingle();
+  if (done) fail(409, "daily_done", "Today’s Daily Duel is done. New questions tomorrow.");
+  let { data: D } = await db.from("daily_duels").select("*").eq("day", day).maybeSingle();
+  if (!D) {
+    const { data: topics } = await db.from("topics").select("id").eq("active", true).eq("audio", false).order("sort");
+    const live = (topics || []).filter((t: any) => !me.cfg.topics?.off?.[t.id]);
+    if (!live.length) fail(409, "topic", "No topics yet.");
+    const tid = live[hashStr("daily:" + day) % live.length].id;
+    const { data: ranked } = await db.rpc("rank_questions", { _topic: tid, _players: [] });
+    const ids = pickPack(ranked || [], me.cfg.rules.rounds || 7).map((q) => q.id);
+    await db.from("daily_duels").upsert({ day, topic_id: tid, question_ids: ids }, { onConflict: "day", ignoreDuplicates: true });
+    ({ data: D } = await db.from("daily_duels").select("*").eq("day", day).single());
+  }
+  const { data: rivals } = await db.from("bot_profiles").select("profile_id, skill, speed").eq("kind", "world").eq("active", true).order("profile_id").limit(200);
+  const rv = (rivals || [])[hashStr("rival:" + day) % Math.max(1, (rivals || []).length)];
+  const m = await createMatch(db, me.cfg, {
+    mode: "daily", topicId: D.topic_id, createdBy: me.profileId, questionIds: D.question_ids,
+    extraRules: { dailyDay: day, dailyKey: day },
+    seats: [{ profile_id: me.profileId }, { profile_id: rv.profile_id, is_bot: true, bot_skill: rv.skill, bot_speed: rv.speed }],
+  });
+  return { status: "found", match_id: m.id, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
+}
+
+// ------------------------------------------------------------------ Saturday Quiz Cup
+async function cup(db: Db, me: Caller, topicId: string | null) {
+  const ev = events(me.cfg, Date.now(), me.tz);
+  const { data: pp } = await db.from("player_private").select("progress").eq("profile_id", me.profileId).single();
+  const P = loadProgress(me.cfg, pp.progress);
+  const today = new Date().toISOString().slice(0, 10);
+  let C = P.cup && !P.cup.done && P.cup.day === today ? P.cup : null;
+  if (!C) {
+    const bots = await pickWorldBots(db, myLevel(me), 3, [me.profileId]);
+    C = { day: today, live: ev.cupLive, table: bots.map((b) => ({ profile_id: b.profile_id, skill: b.bot_skill, speed: b.bot_speed })), games: [] };
+    P.cup = C;
+    await db.from("player_private").update({ progress: P }).eq("profile_id", me.profileId);
+  }
+  let tid = topicId;
+  if (!tid) {
+    const { data: topics } = await db.from("topics").select("id").eq("active", true).eq("audio", false);
+    const live = (topics || []).filter((t: any) => !me.cfg.topics?.off?.[t.id]);
+    tid = live[Math.floor(Math.random() * live.length)].id;
+  }
+  const m = await createMatch(db, me.cfg, {
+    mode: "cup", topicId: tid!, ranked: C.live, createdBy: me.profileId, botLevel: botLevelFor(me),
+    seats: [{ profile_id: me.profileId }, ...C.table.map((b: any) => ({ profile_id: b.profile_id, is_bot: true, bot_skill: b.skill, bot_speed: b.speed }))],
+  });
+  return { status: "found", match_id: m.id, game: (C.games || []).length + 1, of: 3, live: C.live, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
+}
+
+// ------------------------------------------------------------------ challenges (async: you play now, they play later)
+async function challengeCreate(db: Db, me: Caller, topicId: string, toId: string | null) {
+  if (toId === me.profileId) fail(400, "self", "Pick someone else.");
+  let toBot: any = null;
+  if (toId) {
+    const { data: b } = await db.from("bot_profiles").select("profile_id, skill, speed").eq("profile_id", toId).maybeSingle();
+    toBot = b;
+  }
+  const code = code6();
+  const m = await createMatch(db, me.cfg, {
+    mode: "challenge", topicId, createdBy: me.profileId,
+    seats: [{ profile_id: me.profileId }, toBot
+      ? { profile_id: toBot.profile_id, is_bot: true, bot_skill: toBot.skill, bot_speed: toBot.speed }
+      : { profile_id: toId }],
+  });
+  // prototype behaviour: a link nobody opens, or a computer friend, answers after 40–100 s
+  const ghostAt = !toId || toBot ? new Date(Date.now() + (40 + Math.random() * 60) * 1000).toISOString() : null;
+  await db.from("challenges").insert({ code, match_id: m.id, from_id: me.profileId, to_id: toId, ghost_at: ghostAt });
+  if (toId && !toBot) await broadcast(db, "player:" + toId, "challenged", { code, from: me.profile.username });
+  return { status: "found", match_id: m.id, code, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
+}
+
+async function challengeOpen(db: Db, me: Caller, code: string) {
+  const { data: c } = await db.from("challenges").select("*").eq("code", code.toUpperCase()).maybeSingle();
+  if (!c || c.status === "expired" || Date.parse(c.expires_at) < Date.now()) fail(404, "challenge", "This challenge has expired.");
+  if (c.from_id === me.profileId) return { status: "found", match_id: c.match_id, own: true };
+  const { players } = await loadMatch(db, c.match_id);
+  const seat1 = players.find((p: any) => p.seat === 1);
+  if (seat1.profile_id && seat1.profile_id !== me.profileId) {
+    if (c.to_id) fail(403, "challenge", "This challenge is for someone else.");
+    fail(409, "challenge", "Somebody already took this challenge.");
+  }
+  if (!seat1.profile_id) {
+    const { data: took } = await db.from("match_players").update({ profile_id: me.profileId }).eq("match_id", c.match_id).eq("seat", 1).is("profile_id", null).select("seat");
+    if (!took?.length) fail(409, "challenge", "Somebody already took this challenge.");
+    await db.from("challenges").update({ status: "accepted", to_id: me.profileId, ghost_at: null }).eq("id", c.id);
+  }
+  return { status: "found", match_id: c.match_id, seats: await publicSeats(db, (await loadMatch(db, c.match_id)).players) };
+}
+
+async function challenges(db: Db, me: Caller) {
+  const { data: list } = await db.from("challenges").select("*")
+    .or(`from_id.eq.${me.profileId},to_id.eq.${me.profileId}`).order("created_at", { ascending: false }).limit(30);
+  for (const c of list || []) {
+    if (c.status !== "open" || !c.ghost_at || Date.parse(c.ghost_at) > Date.now()) continue;
+    // nobody opened the link: a world player plays it now, like the prototype
+    const { m, players } = await loadMatch(db, c.match_id);
+    let seat1 = players.find((p: any) => p.seat === 1);
+    if (!seat1.profile_id) {
+      const [b] = await pickWorldBots(db, myLevel(me), 1, [me.profileId]);
+      await db.from("match_players").update({ profile_id: b.profile_id, is_bot: true, bot_skill: b.bot_skill, bot_speed: b.bot_speed }).eq("match_id", m.id).eq("seat", 1);
+      seat1 = { ...seat1, profile_id: b.profile_id, is_bot: true, bot_skill: b.bot_skill, bot_speed: b.bot_speed };
+      await db.from("challenges").update({ to_id: b.profile_id }).eq("id", c.id);
+    }
+    const rows: any[] = [];
+    for (let qi = 0; qi < m.question_ids.length; qi++) {
+      const { round, q } = await getRound(db, m, qi);
+      rows.push(botQuizRow(m, seat1, qi, q, round.option_order, Date.now() - 60000));
+    }
+    await db.from("match_answers").upsert(rows, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true });
+    await db.from("challenges").update({ status: "accepted", ghost_at: null }).eq("id", c.id);
+    await finishMatch(db, me.cfg, m.id, { asyncSeat: 1 });   // sets "done" once both sides are in
+  }
+  const { data: fresh } = await db.from("challenges").select("*")
+    .or(`from_id.eq.${me.profileId},to_id.eq.${me.profileId}`).order("created_at", { ascending: false }).limit(30);
+  const out = [];
+  for (const c of fresh || []) {
+    const { m, players } = await loadMatch(db, c.match_id);
+    const meSeat = players.find((p: any) => p.profile_id === me.profileId && !p.is_bot);
+    out.push({
+      code: c.code, match_id: c.match_id, topic_id: m.topic_id, status: c.status, created_at: c.created_at,
+      dir: c.from_id === me.profileId ? "out" : "in",
+      my: meSeat ? { finished: meSeat.finished, result: meSeat.result, score: meSeat.score, hits: meSeat.hits } : null,
+      seats: await publicSeats(db, players),
+      them: players.filter((p: any) => p.seat !== meSeat?.seat).map((p: any) => ({ finished: p.finished, score: p.score, hits: p.hits })),
+    });
+  }
+  return { challenges: out };
+}
+
+// ------------------------------------------------------------------ private room (2–4 players)
+async function roomCreate(db: Db, me: Caller, topicId: string, seats: number) {
+  const n = Math.max(2, Math.min(4, seats));
+  const code = code6();
+  const m = await createMatch(db, me.cfg, {
+    mode: "room", topicId, createdBy: me.profileId, status: "waiting", code,
+    seats: Array.from({ length: n }, (_, i) => ({ profile_id: i === 0 ? me.profileId : null })),
+  });
+  return { status: "waiting", match_id: m.id, code, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
+}
+
+async function roomJoin(db: Db, me: Caller, code: string) {
+  const { data: m } = await db.from("matches").select("*").eq("code", code.toUpperCase()).eq("mode", "room").maybeSingle();
+  if (!m || m.status !== "waiting") fail(404, "room", "That room is closed.");
+  const { players } = await loadMatch(db, m.id);
+  if (players.some((p: any) => p.profile_id === me.profileId)) return { status: "waiting", match_id: m.id, code: m.code };
+  for (const p of players.filter((x: any) => !x.profile_id)) {
+    const { data: took } = await db.from("match_players").update({ profile_id: me.profileId }).eq("match_id", m.id).eq("seat", p.seat).is("profile_id", null).select("seat");
+    if (took?.length) {
+      const seatsNow = await publicSeats(db, (await loadMatch(db, m.id)).players);
+      await broadcast(db, "match:" + m.id, "room", { seats: seatsNow });
+      return { status: "waiting", match_id: m.id, code: m.code, seats: seatsNow };
+    }
+  }
+  fail(409, "room", "That room is full.");
+}
+
+async function roomStart(db: Db, me: Caller, code: string, fill: boolean) {
+  const { data: m } = await db.from("matches").select("*").eq("code", code.toUpperCase()).eq("mode", "room").maybeSingle();
+  if (!m || m.status !== "waiting") fail(404, "room", "That room is closed.");
+  if (m.created_by !== me.profileId) fail(403, "room", "Only the host can start.");
+  const { players } = await loadMatch(db, m.id);
+  for (const p of players.filter((x: any) => !x.profile_id)) {
+    if (fill) {
+      const b = await computerSeat(db);
+      await db.from("match_players").update({ profile_id: b.profile_id, is_bot: true, shown_as_computer: true, bot_skill: b.bot_skill, bot_speed: b.bot_speed }).eq("match_id", m.id).eq("seat", p.seat);
+    } else {
+      await db.from("match_players").delete().eq("match_id", m.id).eq("seat", p.seat);
+    }
+  }
+  const { players: now } = await loadMatch(db, m.id);
+  if (now.filter((p: any) => p.profile_id).length < 2) fail(409, "room", "Wait for at least one more player.");
+  await db.from("matches").update({ status: "live", started_at: new Date().toISOString() }).eq("id", m.id);
+  const seats = await publicSeats(db, now);
+  await broadcast(db, "match:" + m.id, "start", { match_id: m.id, seats });
+  return { status: "found", match_id: m.id, seats };
+}

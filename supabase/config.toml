@@ -1,1 +1,13 @@
 project_id = "rvrpjziswllpcgqegkgm"
+
+[functions.matchmaking]
+verify_jwt = true
+
+[functions.match]
+verify_jwt = true
+
+[functions.profile-action]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true

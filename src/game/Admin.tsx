@@ -903,7 +903,7 @@ class Component extends React.Component {
     if (hasHead) Object.keys(alias).forEach(function (k) { for (var i = 0; i < head.length; i++) if (alias[k].indexOf(head[i]) >= 0) { col[k] = i; break; } });
     else ['topic', 'category', 'question', 'right', 'w1', 'w2', 'w3', 'level', 'image'].forEach(function (k, i) { col[k] = i; });
     var byName = {}; this.allT().forEach(function (t) { byName[normA(t.name)] = t; byName[t.id] = t; });
-    var seen = [], slug = function (n) { return 'c-' + normA(n).replace(/\s+/g, '-').slice(0, 40); };
+    var bankN = this.qIndex().length, seen = {}, slug = function (n) { return 'c-' + normA(n).replace(/\s+/g, '-').slice(0, 40); };
     raw.forEach(function (line, n) {
       if (n === 0 && hasHead) return;
       var c = splitRow(line, sep).map(function (x) { return String(x || '').trim(); }), get = function (k) { return col[k] == null ? '' : c[col[k]] || ''; };
@@ -915,8 +915,8 @@ class Component extends React.Component {
       if (/^https:\/\//.test(im)) img = im; else if (im) { var hit = B.zip && B.zip[im.split('/').pop().toLowerCase()]; if (hit) imgFile = hit.name.toLowerCase(); else if (!err) err = B.zip ? 'Picture ' + im + ' is not in the ZIP' : 'Add the ZIP with ' + im; }
       var q = get('question'), f = { q: q, a: get('right'), w1: get('w1'), w2: get('w2'), w3: get('w3'), d: d, type: img || imgFile ? (q ? 'photo_text' : 'photo') : 'text', img: img || (imgFile ? 'https://x/' + imgFile : '') };
       if (!err) err = qValid(f, LIM) || '';
-      var dup = !err ? self.dupsOf(f.q, f.a, null, 0.85) : [], tk = toks(f.q), an = normA(f.a), inBatch = !err && !dup.length && (f.q || f.a) && seen.some(function (o) { return simQ(tk, an, o.tk, o.an) >= 0.85; });
-      if (!err) seen.push({ tk: tk, an: an });
+      var tk = toks(f.q), an = normA(f.a), nq = normA(f.q), same = function (o) { if (o.nq === nq && o.an === an) return true; if (!tk.length || !o.tk.length) return false; var n = 0; tk.forEach(function (w) { if (o.tk.indexOf(w) >= 0) n++; }); return n / (tk.length + o.tk.length - n) >= 0.9; }, dup = !err && bankN ? self.qIndex().filter(function (e) { return same({ nq: normA(e.q), an: e.an, tk: e.tk }); }).slice(0, 1).map(function (e) { return { id: e.id, q: e.q, topic: e.tname, tid: e.tid, sc: 1 }; }) : [], sb = seen[tid] || (seen[tid] = []), inBatch = !err && !dup.length && (f.q || f.a) && sb.some(same);
+      if (!err) sb.push({ tk: tk, an: an, nq: nq });
       var row = { n: n + 1, tid: tid, tname: t ? t.name : tn, isNewTopic: !t && !!tn, f: f, img: img, imgFile: imgFile, err: err, dup: dup.length ? dup[0] : null, inBatch: inBatch };
       if (err) out.bad++; else if (row.dup || inBatch) out.dup++; else { out.ok++; if (imgFile) out.imgs++; if (!t && out.newTopics[tid]) out.newTopics[tid].n++; }
       out.rows.push(row);

@@ -2595,3 +2595,17 @@ html.bb-lite .tw .fx-fireworks .fxd:nth-child(n+13){display:none}
 }
 .adm .bimp>*{flex-shrink:0}
 @media (max-width:760px){.adm .qtopics{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.adm .qtopics .qt{flex:none;white-space:nowrap}}
+
+/* own ads (v5): video, skip, sponsored topic, duel sponsor */
+.tw .ad-vid{position:relative;padding:0;background:#000;overflow:hidden}
+.tw .ad-video{display:block;width:100%;height:100%;object-fit:cover;cursor:pointer}
+.tw .ad-vid .ad-cta{position:absolute;right:10px;bottom:10px}
+.tw .ad-skipw{font-size:13px;font-weight:700;color:var(--muted);text-align:center}
+.tw .tc-sp{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:6px 12px 6px 6px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.tw .sp-logo{width:28px;height:28px;border-radius:8px;object-fit:cover;background:#fff}
+.tw .vs-sp{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 12px 6px 14px;border-radius:999px;background:rgba(5,8,24,.55);font-size:12px;font-weight:700;color:rgba(255,255,255,.8);white-space:nowrap}
+.tw .vs-sp img{height:30px;max-width:110px;border-radius:6px;object-fit:contain;background:#fff;padding:2px 6px}
+.tw .res-sp{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:4px 0 8px;padding:6px;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.tw .res-sp img{height:26px;max-width:100px;border-radius:6px;object-fit:contain;background:#fff;padding:2px 6px}
+.adm .cvid{display:flex;flex-direction:column;gap:8px}
+.adm .cprev-v{width:100%;aspect-ratio:16/9;border-radius:12px;background:#000}

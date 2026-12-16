@@ -765,7 +765,7 @@ var CFG_DEFAULTS = {
   rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1000, exitLp: 10, minLive: 30 },
   econ: { startCoins: 200, xpBase: 40, xpCorrect: 0, xpWin: 100, coinBase: 10, coinWin: 30, perfectCoins: 50, practicePct: 60, practiceCoinPct: 50, cupCoins: 500, cupXp: 300, questXp: 50, topicDayMult: 2 },
   shop: { prices: {}, off: {} },
-  ads: { enabled: true, freeGames: 3, preSec: 6, postSec: 5, postEvery: 2, rewardSec: 8, rewardCoins: 50, rewardPerDay: 3, banner: true, house: true,
+  ads: { enabled: true, freeGames: 3, preSec: 6, postSec: 5, postEvery: 2, rewardSec: 8, rewardCoins: 50, rewardPerDay: 3, banner: true, house: false,
     net: { on: true, test: true, npa: false, pubId: 'ca-pub-0000000000000000', banner: '', inter: '', reward: '' }, campaigns: [] },
   events: { chaos: true, chaosTimer: 5, chaosMult: 2, cup: true, cupDay: 6, cupStart: 20, cupEnd: 23, holidays: true },
   quests: { off: {}, rewards: {} },
@@ -779,20 +779,23 @@ var CFG_DEFAULTS = {
 function deepMerge(a, b) { var o = JSON.parse(JSON.stringify(a)); if (!b) return o; Object.keys(b).forEach(function (k) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && typeof o[k] === 'object') o[k] = deepMerge(o[k], b[k]); else o[k] = b[k]; }); return o; }
 /* ---------- ad waterfall: direct campaign → Google → house promo ---------- */
 function isoDay(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+/* own campaigns only (v5): Google and the house promo are gone; an unsold slot shows nothing.
+   place: inter (before/between duels), banner (Home), reward (video for coins), topic (sponsored topic, ctx.topic), duel (duel sponsor) */
 function pickAd(cfg, place, ctx) {
   var A = cfg.ads, today = ctx.today, st = ctx.stats || {}, cc = String(ctx.cc || '').toUpperCase(), pool = [], tot = 0;
-  if (place !== 'reward') (A.campaigns || []).forEach(function (c) {
-    if (!c.on || !c.img || (c.place !== place && c.place !== 'both')) return;
+  (A.campaigns || []).forEach(function (c) {
+    if (!c.on) return;
+    var pl = c.place === 'both' ? (place === 'inter' || place === 'banner' ? place : '') : c.place; if (pl !== place) return;
+    if (place === 'reward' ? !c.video : !(c.img || (place === 'inter' && c.video))) return;
+    if (place === 'topic' && c.topic !== ctx.topic) return;
     if (c.from && today < c.from || c.to && today > c.to) return;
     var cs = (c.cc || '').toUpperCase().split(/[\s,]+/).filter(Boolean); if (cs.length && cs.indexOf(cc) < 0) return;
     var s = st[c.id] || {}, td = (s.d && s.d[today]) || 0;
     if (c.cap && td >= c.cap) return; if (c.perUser && (s.me && s.me[today] || 0) >= c.perUser) return;
     var w = Math.max(1, c.weight || 1); pool.push({ c: c, w: w }); tot += w;
   });
-  if (pool.length) { var r = (ctx.rand != null ? ctx.rand : Math.random()) * tot; for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r < 0) return { src: 'direct', c: pool[i].c }; } return { src: 'direct', c: pool[0].c }; }
-  if (A.net.on && A.net.pubId) return { src: 'google', slot: A.net[place] || '', test: A.net.test, npa: A.net.npa };
-  if (A.house && place !== 'reward') return { src: 'house' };
-  return null;
+  if (!pool.length) return null;
+  var r = (ctx.rand != null ? ctx.rand : Math.random()) * tot; for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r < 0) return { src: 'direct', c: pool[i].c }; } return { src: 'direct', c: pool[0].c };
 }
 var CFG = deepMerge(CFG_DEFAULTS, null);
 function loadCfg(srv) {
@@ -1003,7 +1006,7 @@ class Component extends React.Component {
       'openRules', 'closeRules', 'rulesBg', 'goHome', 'newTable', 'drawCard', 'playPending', 'keepPending', 'cancelPick', 'cancelPickBg', 'askExit', 'cancelExit', 'exitBg', 'doExit',
       'roomHostTab', 'roomJoinTab', 'copyRoom', 'newCode', 'onCode', 'tryJoin', 'codeKey', 'pickClassic', 'pickExtreme', 'multiOne', 'multiAll', 'pressTwist', 'catchIt',
       'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'onBirthYear', 'bdayYes', 'bdayNo', 'openHelp', 'closeHelp', 'onHelpMsg', 'onHelpEmail', 'helpGo', 'downloadData', 'signInEmail', 'a2hsAdd', 'a2hsLater', 'a2hsOk', 'sendWa', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
-      'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'closePlayer', 'plFollow', 'plChallenge', 'plBlock', 'plReport', 'plReportGo', 'onGuestName', 'guestKey', 'guestGo', 'sendPlay', 'sendCopy', 'sendMsgr', 'closeSend', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep'];
+      'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'skipAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'closePlayer', 'plFollow', 'plChallenge', 'plBlock', 'plReport', 'plReportGo', 'onGuestName', 'guestKey', 'guestGo', 'sendPlay', 'sendCopy', 'sendMsgr', 'closeSend', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep'];
     this.H.forEach(function (k) { self[k] = self[k].bind(self); });
     this.timers = []; this.gid = 0; this.lock = false; this.frozen = false; this.queue = []; this.banner = null; this.bannerK = 0;
     this.aiNote = ''; this.note = ''; this.noteK = 0; this.result = null; this.firstSeat = 0; this.pd = null; this.gi = 0; this.g = null; this.aiTimer = null;
@@ -3115,8 +3118,11 @@ class Component extends React.Component {
     if (this.frozen || !c) return; var S = this.adStats(), t = isoDay(Date.now()), x = S[c.id] || (S[c.id] = { d: {}, me: {}, clk: {} });
     if (what === 'imp') { x.d[t] = (x.d[t] || 0) + 1; x.me[t] = (x.me[t] || 0) + 1; } else x.clk[t] = (x.clk[t] || 0) + 1;
     try { window.localStorage.setItem('bb-adstats', JSON.stringify(S)); } catch (e) { }
+    if (!this.preview) net.adHit(c.id, what === 'imp' ? 'imp' : 'click');
   }
-  fillFor(place) { var f = pickAd(CFG, place, { today: isoDay(Date.now()), stats: this.adStats(), cc: this.prof.cc }); if (f && f.src === 'direct') this.adCount(f.c, 'imp'); return f; }
+  fillFor(place, topic, dry) { if (this.state.under15) return null; var f = pickAd(CFG, place, { today: isoDay(Date.now()), stats: this.adStats(), cc: this.prof.cc, topic: topic }); if (f && f.src === 'direct' && !dry) this.adCount(f.c, 'imp'); return f; }
+  hasRewardAd() { return !!this.fillFor('reward', null, true); }
+  sponsorClick(f) { if (!f || f.src !== 'direct') return; this.adCount(f.c, 'clk'); try { window.open(f.c.url, '_blank', 'noopener'); } catch (e) { } }
   adClick() { var A = this.ad, f = A && A.fill; if (!f || f.src !== 'direct') return; this.adCount(f.c, 'clk'); try { window.open(f.c.url, '_blank', 'noopener'); } catch (e) { } }
   bannerClick() { var f = this.adBanner; if (!f) return; if (f.src === 'direct') { this.adCount(f.c, 'clk'); try { window.open(f.c.url, '_blank', 'noopener'); } catch (e) { } } else if (f.src === 'house') this.setState({ tab: 'shop' }); }
   showAd(kind, then, extra) {
@@ -3124,8 +3130,10 @@ class Component extends React.Component {
     if (kind !== 'reward' && (this.prof.noAds || !CFG.ads.enabled || ((this.prof.stats && this.prof.stats.games) || 0) < (CFG.ads.freeGames == null ? 3 : CFG.ads.freeGames) || (kind === 'pre' && Date.now() - (this.lastAdAt || 0) < 60000))) { if (then) then(); return; }
     var secs = kind === 'pre' ? AD_PRE_S : kind === 'post' ? AD_POST_S : AD_REWARD_S;
     var fill = this.fillFor(kind === 'reward' ? 'reward' : 'inter');
-    if (!fill) { if (kind === 'reward') this.toast('No ad available right now. Try again later.'); else if (then) then(); return; }
-    this.ad = Object.assign({ kind: kind, secs: secs, t0: Date.now(), done: false, then: then || null, fill: fill }, extra || {});
+    if (!fill) { if (kind === 'reward') this.toast('No video right now. Try again later.'); else if (then) then(); return; }
+    var vid = fill.c && fill.c.video && (kind === 'reward' || !fill.c.img || fill.c.preferVideo !== false) ? fill.c.video : '';
+    if (vid) secs = Math.max(3, Math.min(60, +fill.c.secs || 15));
+    this.ad = Object.assign({ kind: kind, secs: secs, t0: Date.now(), done: false, then: then || null, fill: fill, video: vid, skip: kind === 'reward' ? 0 : Math.max(0, +(fill.c.skip == null ? 5 : fill.c.skip)) }, extra || {});
     this.adGen = (this.adGen || 0) + 1;
     this.adLoop(this.adGen); this.bump();
   }
@@ -3141,6 +3149,7 @@ class Component extends React.Component {
   finishAd() { this.lastAdAt = Date.now(); var A = this.ad, q = this.adQueued; this.ad = null; this.adQueued = null; this.bump(); if (A && A.then) A.then(); if (q) q(); }
   claimAd() { var A = this.ad; if (!A || !A.done) return; if (A.kind === 'reward' && this.live()) { var thenA = A.then; A.then = null; this.netAct(A.mid ? 'double_coins' : 'reward_ad', A.mid ? { match_id: A.mid } : {}, null, function () { if (thenA) thenA(); }); } else if (A.kind === 'reward') { this.prof.coins += A.coins; this.prof.ads.n++; this.save(); this.toast('+' + A.coins + ' coins'); } this.finishAd(); }
   closeAd() { var A = this.ad; if (!A || A.kind !== 'reward') return; A.then = null; this.finishAd(); }
+  skipAd() { var A = this.ad; if (!A || A.kind === 'reward' || !A.skip || (Date.now() - A.t0) / 1000 < A.skip) return; this.finishAd(); }
   watchRewardAd() { if (!this.adsLeftToday()) { this.toast('No more reward ads today. Come back tomorrow.'); return; } this.showAd('reward', null, { coins: REWARD_COINS }); }
   doubleCoins() {
     var r = this.result;
@@ -3692,6 +3701,7 @@ class Component extends React.Component {
     if (tsT) {
       var doneN = ((P.done || {})[tsT.id] || []).length, totalN = qCount(tsT.id);
       V.ts.illu = illuView(tsT.id); V.ts.bigCls = 'tp-art ' + tcls(tsT.id); V.ts.followers = fmtNum(topicFollowers(tsT.id) + (V.ts.fav ? 1 : 0)); V.ts.qcount = fmtNum(totalN); V.ts.lvlN = tLvl((P.tx || {})[tsT.id]);
+      if (!this.topicSp || this.topicSp.tid !== tsT.id) this.topicSp = { tid: tsT.id, f: CFG.ads.enabled ? this.fillFor('topic', tsT.id) : null }; var tspF = this.topicSp.f; if (tspF) { V.ts.sponsored = true; V.ts.sponsor = 'Presented by ' + (tspF.c.adv || 'our partner'); V.ts.spLogo = tspF.c.img || ''; V.ts.hasSpLogo = !!tspF.c.img; V.ts.spGo = function () { self.sponsorClick(tspF); }; }
       V.ts.donePct = totalN ? Math.round(100 * doneN / totalN) : 0; V.ts.doneLabel = doneN + ' of ' + totalN + ' questions done';
       var dNow = new Date(now), mIdx = dNow.getFullYear() * 12 + dNow.getMonth(), per = S.tPeriod;
       /* rankings run by the week (Monday 00:00 UTC) */
@@ -3899,19 +3909,21 @@ class Component extends React.Component {
       var A = this.ad, aleft = A.frozenLeft != null ? A.frozenLeft : Math.max(0, A.secs - (Date.now() - A.t0) / 1000);
       V.ad = { pct: Math.round(100 * (1 - aleft / A.secs)), secsLabel: A.done ? 'Done' : Math.ceil(aleft) + ' s',
         kicker: A.kind === 'pre' ? 'While we find your opponent' : A.kind === 'post' ? 'Between games' : 'Reward ad',
-        spec: A.kind === 'reward' ? 'Rewarded video · ' + A.secs + ' s' : 'Video ad · 16:9 · ' + A.secs + ' s · not skippable',
+        spec: '',
         note: A.kind === 'pre' ? 'The search keeps running in the background. Your seat is safe.' : A.kind === 'post' ? 'Both players watch at the same time, then the next game starts together.' : A.done ? 'Thanks for watching!' : 'Watch to the end to get +' + A.coins + ' coins.',
         canClaim: A.kind === 'reward' && A.done, claimLabel: 'Claim +' + A.coins + ' coins',
         canClose: A.kind === 'reward' && !A.done, closeLabel: 'No thanks' };
-      var F = A.fill || { src: 'google', test: true, slot: '' };
-      V.ad.isDirect = F.src === 'direct'; V.ad.isGoogle = F.src === 'google'; V.ad.isHouse = F.src === 'house';
+      var F = A.fill || { src: 'house' };
+      V.ad.isDirect = F.src === 'direct' && !A.video; V.ad.isVideo = F.src === 'direct' && !!A.video; V.ad.video = A.video || ''; V.ad.isGoogle = F.src === 'google'; V.ad.isHouse = F.src === 'house';
+      var sk = A.skip ? A.skip - (Date.now() - A.t0) / 1000 : 0; V.ad.canSkip = A.kind !== 'reward' && !!A.skip && sk <= 0 && !A.done; V.ad.skipWait = A.kind !== 'reward' && !!A.skip && sk > 0 ? 'Skip in ' + Math.ceil(sk) + ' s' : ''; V.ad.hasSkipWait = !!V.ad.skipWait;
+      if (F.src === 'direct' && A.video) { V.ad.adv = 'Sponsored by ' + (F.c.adv || 'Partner'); V.ad.cta = (F.c.cta || 'Learn more') + ' ↗'; V.ad.tag = 'Sponsored'; V.ad.spec = ''; }
       if (F.src === 'direct') { V.ad.img = F.c.img; V.ad.adv = 'Sponsored by ' + (F.c.adv || 'Partner'); V.ad.cta = (F.c.cta || 'Learn more') + ' ↗'; V.ad.tag = 'Sponsored'; }
       else if (F.src === 'google') { V.ad.tag = 'Ad'; V.ad.gLabel = 'Google ' + (A.kind === 'reward' ? 'rewarded' : 'interstitial') + (F.test ? ' · TEST MODE' : ''); V.ad.gSlot = F.slot ? 'Slot ' + F.slot : 'No slot ID yet. Google picks a default'; }
-      else { V.ad.tag = 'DUELBOLT'; V.ad.houseT = 'Season pass is live'; V.ad.houseS = 'Unlock animated themes and win effects in the shop.'; }
+      else { V.ad.tag = 'Sponsored'; V.ad.houseT = 'Your ad here'; V.ad.houseS = 'Preview: a sold campaign shows its image or video in this spot.'; }
     } else V.ad = {};
     V.set.music = 'set-row' + (S.music ? ' on' : ''); V.musicOn = !!S.music;
-    var adsLeft = this.adsLeftToday();
-    V.shopAds = { rewardSub: adsLeft ? adsLeft + ' of ' + REWARD_PER_DAY + ' left today' : 'Back tomorrow', canReward: adsLeft > 0, noReward: adsLeft <= 0,
+    var adsLeft = this.adsLeftToday(), rewardOn = !S.under15 && this.hasRewardAd();
+    V.shopAds = { has: rewardOn, rewardSub: adsLeft ? adsLeft + ' of ' + REWARD_PER_DAY + ' left today' : 'Back tomorrow', canReward: adsLeft > 0, noReward: adsLeft <= 0,
       noAdsTitle: P.noAds ? 'Ads removed' : 'Remove ads', noAdsSub: P.noAds ? 'No ads before or between games. Reward ads stay optional.' : 'No ads before or between games · price set at launch',
       noAdsBtn: P.noAds ? 'Undo (demo)' : 'Simulate purchase' };
     V.exitText = this.source === 'online' ? (CFG.rules.exitLp ? 'Leaving counts as a loss: −' + CFG.rules.exitLp + ' league points.' : 'Leaving counts as a loss.') : this.source === 'cup' ? 'Leaving knocks you out of the cup.' : 'This game won’t count.';
@@ -3981,6 +3993,7 @@ class Component extends React.Component {
           me: { name: vsMe.name, avCls: vsMe.av, look: vsMe.look, sub: 'Level ' + levelInfo(this.prof.xp).level }, op: { name: vsOp.name, avCls: vsOp.av, look: vsOp.look, sub: g.pending ? 'Plays the same questions later' : this.asyncCh && this.asyncCh.them ? 'Got ' + this.asyncCh.them.h + ' right. Beat it!' : g.n > 2 ? '+' + (g.n - 2) + ' more' : vsOp.kind === 'bot' ? 'Computer' : 'Level ' + (vsOp.level || 1), isBot: vsOp.kind === 'bot', flag: vsOp.flag, hasFlag: !!vsOp.flag },
           n3: vstep === 'n' && this.vs.n === 3, n2: vstep === 'n' && this.vs.n === 2, n1: vstep === 'n' && this.vs.n === 1, go: vstep === 'go', tense: this.challengeGame || this.source === 'cup', tag: this.challengeGame ? (this.asyncCh && this.asyncCh.daily ? 'Daily Duel' : 'Challenge') : this.source === 'cup' ? (this.cup && this.cup.stage === 'final' ? 'Cup final' : 'Quiz Cup') : this.source === 'tutorial' ? 'Practice' : '' };
         V.vs.hasTag = !!V.vs.tag;
+        if (!g._sp) { g._sp = { f: CFG.ads.enabled ? this.fillFor('duel') : null }; this.lastDuelSp = g._sp.f; } if (g._sp.f) { V.vs.hasSp = true; V.vs.spLogo = g._sp.f.c.img; V.vs.spName = g._sp.f.c.adv || ''; }
       }
       if (g.n === 2) { var HH = g.hits || g.rights, rs0 = g.kind === 'floor' ? g.clocks[0] : HH[0] * 1000 + g.scores[0], rs1 = g.kind === 'floor' ? g.clocks[1] : HH[1] * 1000 + g.scores[1], rt = rs0 + rs1; V.race = { show: !g.pending, me: rt ? Math.round(100 * rs0 / rt) : 50, cls: 'race' + (rs0 > rs1 ? ' lead' : rs1 > rs0 ? ' behind' : '') }; }
       V.bolt = g.kind === 'quiz' && g.phase === 'reveal' && !!g.bolt;
@@ -4017,7 +4030,7 @@ class Component extends React.Component {
       V.hasResult = !!this.result;
       V.resVoltCls = 'res-volt ' + (this.result && this.result.w === 0 ? 'volt-wow win' : 'volt-think');
       if (this.result) {
-        V.res = this.result; V.res.canDouble = !this.result.doubled && adsLeft > 0 && this.result.coins > 0; V.res.doubleLabel = 'Watch an ad for +' + this.result.coins + ' coins'; var FXV = this.fxView(P.eq.fx || 'confetti', this.result.w === 0 && m); V.hasConfetti = FXV.hasConfetti; V.confetti = FXV.confetti; V.fireworks = FXV.fireworks; V.hasFireworks = FXV.hasFireworks; V.coinsFx = FXV.coins; V.hasCoinsFx = FXV.hasCoins;
+        V.res = this.result; V.res.canDouble = rewardOn && !this.result.doubled && adsLeft > 0 && this.result.coins > 0; V.res.doubleLabel = 'Watch a video for +' + this.result.coins + ' coins'; var rsp = this.lastDuelSp; V.res.hasSp = !!rsp; V.res.spLogo = rsp ? rsp.c.img : ''; V.res.spGo = function () { self.sponsorClick(rsp); }; var FXV = this.fxView(P.eq.fx || 'confetti', this.result.w === 0 && m); V.hasConfetti = FXV.hasConfetti; V.confetti = FXV.confetti; V.fireworks = FXV.fireworks; V.hasFireworks = FXV.hasFireworks; V.coinsFx = FXV.coins; V.hasCoinsFx = FXV.hasCoins;
         V.res.notTut = !this.result.tutorial;
         var RS = this.result; RS.reported = RS.reported || {};
         V.rlog = (RS.log || []).slice().sort(function (a, b) { return (a.ok ? 1 : 0) - (b.ok ? 1 : 0); }).map(function (l) { return { q: l.q, a: l.a, mine: l.mine == null ? 'No answer' : l.mine, ok: !!l.ok, no: !l.ok, cls: 'rl' + (l.ok ? ' ok' : ' no'), pts: l.mp != null ? (l.mp ? '+' + l.mp + (l.dbl ? ' ×2' : '') : '0') : (l.ok ? '✓' : '✗'), reported: !!RS.reported[l.id], canReport: !RS.reported[l.id], report: function () { self.reportQ(l.id, l.q); } }; });

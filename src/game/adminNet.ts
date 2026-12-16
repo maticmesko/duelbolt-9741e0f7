@@ -262,3 +262,12 @@ export async function setPublished(ids: string[], published: boolean) {
 export async function deleteQuestions(ids: string[]) {
   for (let i = 0; i < ids.length; i += 200) await changed(db().from("questions").delete().in("id", ids.slice(i, i + 200)).select("id"), "those questions");
 }
+
+// Ad videos (v5): uploaded straight away (too big to wait in the draft); returns the public link.
+export async function uploadFile(file: File, folder: string): Promise<string> {
+  const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+  const path = folder + "/" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+  const r = await db().storage.from(BUCKET).upload(path, file, { contentType: file.type || "video/mp4", cacheControl: "31536000" });
+  if (r.error) fail("Could not upload the video.");
+  return db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl as string;
+}

@@ -183,7 +183,7 @@ var CFG_DEFAULTS = {
   rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1000, exitLp: 10, minLive: 30 },
   econ: { startCoins: 200, xpBase: 40, xpCorrect: 0, xpWin: 100, coinBase: 10, coinWin: 30, perfectCoins: 50, practicePct: 60, practiceCoinPct: 50, cupCoins: 500, cupXp: 300, questXp: 50, topicDayMult: 2 },
   shop: { prices: {}, off: {} },
-  ads: { enabled: true, freeGames: 3, preSec: 6, postSec: 5, postEvery: 2, rewardSec: 8, rewardCoins: 50, rewardPerDay: 3, banner: true, house: true,
+  ads: { enabled: true, freeGames: 3, preSec: 6, postSec: 5, postEvery: 2, rewardSec: 8, rewardCoins: 50, rewardPerDay: 3, banner: true, house: false,
     net: { on: true, test: true, npa: false, pubId: 'ca-pub-0000000000000000', banner: '', inter: '', reward: '' }, campaigns: [] },
   events: { chaos: true, chaosTimer: 5, chaosMult: 2, cup: true, cupDay: 6, cupStart: 20, cupEnd: 23, holidays: true },
   quests: { off: {}, rewards: {} },
@@ -198,22 +198,23 @@ var CFG_DEFAULTS = {
 var IMG_BLOB = {}; // canvas only
 var IMG_BLOB_CANVAS = { 'cover_sample.png': '/_blob/3a83a0955ceb81fd6a8f949213f7b6c0', flag_be: '/_blob/4b64ae0b8775c93ffa9dd2f3d0716369', flag_br: '/_blob/e09400cfa969a2a1f83998f2303520b1', flag_de: '/_blob/9696357a0600da616fe495562da4c5ab', flag_fi: '/_blob/c5de1df8b1bd01f1af5985fe695a1b1c', flag_gr: '/_blob/888efc8101043504981f76a95dd1335a', flag_ie: '/_blob/5fb8008ce0ee56dcdb56f968ca2c4dfb', flag_it: '/_blob/ee155ff37ca1ab3c8c8c02e6c596a9e1', flag_jp: '/_blob/3ef65b1ad7d170d44093448a44561da6', flag_ng: '/_blob/3d26fec36535e760ba142faa8097418d', flag_nl: '/_blob/b7f8e3c44049d645dc8fa739c393d7a0', flag_no: '/_blob/c893c822cf0320b52844596f15da5232', flag_pl: '/_blob/3981fcd05f61aacbc66392dd60d2e317', flag_se: '/_blob/e15626504b45d6a5521436c2dc8988e4', flag_ua: '/_blob/76b24279f96219201c275e2c1d846f01' };
 function deepMerge(a, b) { var o = JSON.parse(JSON.stringify(a)); if (!b) return o; Object.keys(b).forEach(function (k) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && typeof o[k] === 'object') o[k] = deepMerge(o[k], b[k]); else o[k] = b[k]; }); return o; }
-/* ---------- ad waterfall: direct campaign → Google → house promo ---------- */
+/* ---------- own campaigns only (v5): an unsold slot shows nothing ---------- */
 function isoDay(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function pickAd(cfg, place, ctx) {
   var A = cfg.ads, today = ctx.today, st = ctx.stats || {}, cc = String(ctx.cc || '').toUpperCase(), pool = [], tot = 0;
-  if (place !== 'reward') (A.campaigns || []).forEach(function (c) {
-    if (!c.on || !c.img || (c.place !== place && c.place !== 'both')) return;
+  (A.campaigns || []).forEach(function (c) {
+    if (!c.on) return;
+    var pl = c.place === 'both' ? (place === 'inter' || place === 'banner' ? place : '') : c.place; if (pl !== place) return;
+    if (place === 'reward' ? !c.video : !(c.img || (place === 'inter' && c.video))) return;
+    if (place === 'topic' && ctx.topic && c.topic !== ctx.topic) return;
     if (c.from && today < c.from || c.to && today > c.to) return;
     var cs = (c.cc || '').toUpperCase().split(/[\s,]+/).filter(Boolean); if (cs.length && cs.indexOf(cc) < 0) return;
     var s = st[c.id] || {}, td = (s.d && s.d[today]) || 0;
     if (c.cap && td >= c.cap) return; if (c.perUser && (s.me && s.me[today] || 0) >= c.perUser) return;
     var w = Math.max(1, c.weight || 1); pool.push({ c: c, w: w }); tot += w;
   });
-  if (pool.length) { var r = (ctx.rand != null ? ctx.rand : Math.random()) * tot; for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r < 0) return { src: 'direct', c: pool[i].c }; } return { src: 'direct', c: pool[0].c }; }
-  if (A.net.on && A.net.pubId) return { src: 'google', slot: A.net[place] || '', test: A.net.test, npa: A.net.npa };
-  if (A.house && place !== 'reward') return { src: 'house' };
-  return null;
+  if (!pool.length) return null;
+  var r = (ctx.rand != null ? ctx.rand : Math.random()) * tot; for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r < 0) return { src: 'direct', c: pool[i].c }; } return { src: 'direct', c: pool[0].c };
 }
 
 function rngA(seed) { var s = seed >>> 0 || 1; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -269,7 +270,7 @@ function readImage(file, maxW, maxH, keepAlpha, cb) {
     cb(keepAlpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.82), null, im.width, im.height);
   }; im.onerror = function () { cb(null, 'That file could not be read as an image.'); }; im.src = fr.result; }; fr.readAsDataURL(file);
 }
-var PLACES = [['inter', 'Interstitial'], ['banner', 'Banner'], ['both', 'Both']];
+var PLACES = [['inter', 'Between duels'], ['banner', 'Home banner'], ['reward', 'Video for coins'], ['topic', 'Sponsored topic'], ['duel', 'Duel sponsor']];
 var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 var IC = {
   todo: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
@@ -301,7 +302,7 @@ var SEC_TITLES = {
   topics: ['Topics', 'Which topics are live, who sponsors them, and the topic of the day.'], players: ['Players', 'Find a player, check their account, grant coins or ban.'],
   announce: ['Announcements', 'A message on the Home screen for every player.'], rules: ['Rules & timers', 'Questions per duel, seconds, points and the Floor duel clock.'], econ: ['Economy', 'XP and coins for answers, wins, quests.'],
   shop: ['Shop', 'Prices and which items are on sale.'], quests: ['Quests', 'Which daily quests can appear and what they pay.'], events: ['Events', 'Speed Weekend, Saturday Quiz Cup and holiday tables.'],
-  leagues: ['Leagues', 'Weekly moves (Monday 00:00 UTC) and league points per duel.'], ads: ['Ads', 'Your own sold campaigns first, then Google, then a house promo.'], bots: ['Computer players', 'How sharp the computer opponents are and who plays.'],
+  leagues: ['Leagues', 'Weekly moves (Monday 00:00 UTC) and league points per duel.'], ads: ['Ads', 'Your own campaigns only. An unsold slot shows nothing.'], bots: ['Computer players', 'How sharp the computer opponents are and who plays.'],
   beta: ['Closed beta', 'Who gets in while the game is invite-only.'],
   audit: ['Audit log', 'Every published change, newest first.']
 };
@@ -336,15 +337,10 @@ var FORMS = {
     ['leagues.loss', 'Every other game (season progress, never minus)', 'num', { min: 0, max: 50, unit: 'pts' }], ['leagues.botHalf', 'Half points when 2+ computer players sit at the table', 'bool', {}]
   ],
   ads: [
-    ['ads.enabled', 'Ad before a duel', 'bool', {}], ['ads.preSec', 'Length of the ad before a duel', 'num', { min: 0, max: 30, unit: 's' }], ['ads.postEvery', 'Ad before every', 'num', { min: 1, max: 10, unit: 'duels' }],
-    ['ads.rewardSec', 'Reward ad length', 'num', { min: 3, max: 30, unit: 's' }], ['ads.rewardCoins', 'Reward ad pays', 'num', { min: 0, max: 1000, unit: 'coins' }],
+    ['ads.enabled', 'Ads on', 'bool', { help: 'Players under 15 never see ads.' }], ['ads.preSec', 'Length of an image ad', 'num', { min: 0, max: 30, unit: 's' }], ['ads.postEvery', 'Ad before every', 'num', { min: 1, max: 10, unit: 'duels' }],
+    ['ads.rewardCoins', 'Reward ad pays', 'num', { min: 0, max: 1000, unit: 'coins' }],
     ['ads.rewardPerDay', 'Reward ads per day', 'num', { min: 0, max: 20, unit: 'per player' }],
-    ['ads.banner', 'Banner on the Home screen', 'bool', {}], ['ads.house', 'House promo when nothing else fills', 'bool', { help: 'Last step of the waterfall: the slot is never empty.' }],
-    ['ads.net.on', 'Google ads fill when no campaign runs', 'bool', { help: 'H5 Games Ads for interstitial and reward, AdSense for the banner. AdMob in the store apps.' }],
-    ['ads.net.test', 'Google test mode', 'bool', { help: 'Test ads only: no revenue, no risk of invalid clicks. Turn off after Google approves the site.' }],
-    ['ads.net.npa', 'Non-personalised ads only', 'bool', { help: 'Use for players under 16 or without consent. Lower eCPM.' }],
-    ['ads.net.pubId', 'Publisher ID', 'line', { max: 40, ph: 'ca-pub-…' }], ['ads.net.inter', 'Interstitial slot ID', 'line', { max: 40, ph: 'e.g. 1234567890' }],
-    ['ads.net.reward', 'Reward slot ID', 'line', { max: 40, ph: 'e.g. 1234567890' }], ['ads.net.banner', 'Banner slot ID', 'line', { max: 40, ph: 'e.g. 1234567890' }]
+    ['ads.banner', 'Banner on the Home screen', 'bool', {}]
   ],
   bots: [
     ['bots.chat', 'Reactions from computer players', 'bool', {}], ['bots.skillAdj', 'Accuracy adjustment for all computer players', 'num', { min: -30, max: 30, unit: '% points', help: 'Negative makes them easier. Matching already picks an opponent near the player’s topic level.' }]
@@ -390,7 +386,7 @@ class Component extends React.Component {
     if (this.preview === 'import') { this.state.sec = 'questions'; this.state.qt = 'movies'; this.state.imp = { similar: false, text: 'question\tright\twrong 1\twrong 2\twrong 3\tlevel\nWho directed the film Jurassic Park?\tSteven Spielberg\tJames Cameron\tRidley Scott\tGeorge Lucas\t1\nWhich film won Best Picture in 1998?\tTitanic\tGladiator\tFargo\tAmistad\t2\nWho voices Woody in Toy Story?\tTom Hanks\tTim Allen\tBilly Crystal\tJohn Goodman\t1\nWhat colour is the Hulk?\tGreen\tRed\tBlue\tGreen\t1\nWhich film features the ship Nostromo?\tAlien\tAliens\tSolaris\tSunshine\t3\nWhich film features the ship Nostromo?\tAlien\tAliens\tSolaris\tSunshine\t3' }; }
     if (this.preview === 'topics') { this.state.draft.topics.sponsor = { pop: { name: 'Radio 1' }, food: { name: 'Pizzeria Foculus' } }; this.state.saved.topics.sponsor = clone(this.state.draft.topics.sponsor); }
     if (this.preview === 'announce') { this.state.draft.announce = { on: true, kind: 'event', text: 'Saturday Night Cup tonight at 20:00: 500 coins for the champion!' }; }
-    ['login', 'logout', 'onEmail', 'onPass', 'loginKey', 'togglePass', 'fieldVal', 'publish', 'discard', 'resetSection', 'onQ', 'closeSel', 'onGrant', 'doGrant', 'toggleBan', 'toggleMute', 'resetName', 'newCamp', 'closeCamp', 'delCamp', 'onImg', 'sampleImg', 'exportCsv', 'newQ', 'closeQ', 'saveQ', 'revertQ', 'newTopic', 'closeTopic', 'saveTopic', 'onCover', 'onQImg', 'useQImgUrl', 'markChecked', 'openImport', 'closeImport', 'impExample', 'impApply', 'addBeta', 'onBcode', 'onBmax'].forEach(function (k) { self[k] = self[k].bind(self); });
+    ['login', 'logout', 'onEmail', 'onPass', 'loginKey', 'togglePass', 'fieldVal', 'publish', 'discard', 'resetSection', 'onQ', 'closeSel', 'onGrant', 'doGrant', 'toggleBan', 'toggleMute', 'resetName', 'newCamp', 'closeCamp', 'delCamp', 'onImg', 'onVideo', 'sampleImg', 'exportCsv', 'newQ', 'closeQ', 'saveQ', 'revertQ', 'newTopic', 'closeTopic', 'saveTopic', 'onCover', 'onQImg', 'useQImgUrl', 'markChecked', 'openImport', 'closeImport', 'impExample', 'impApply', 'addBeta', 'onBcode', 'onBmax'].forEach(function (k) { self[k] = self[k].bind(self); });
   }
   componentDidMount() { if (!this.preview) this.netInit(); var self = this; this._key = function (e) { self.onKey(e); }; try { window.addEventListener('keydown', this._key); } catch (e) { } }
   componentWillUnmount() { try { window.removeEventListener('keydown', this._key); } catch (e) { } }
@@ -723,11 +719,20 @@ class Component extends React.Component {
   closeCamp() { this.setState({ camp: null }); }
   delCamp() { var a = this.camps(), i = this.state.camp; if (i == null) return; var n = a[i].name; a.splice(i, 1); this.setCamps(a); this.setState({ camp: null }); this.toast('“' + n + '” removed: publish to apply.'); }
   editCamp(k, v) { var a = this.camps(), i = this.state.camp; if (i == null || !a[i]) return; a[i][k] = v; this.setCamps(a); }
+  onVideo(e) {
+    var self = this, f = e.target.files && e.target.files[0]; if (!f) return;
+    if (!/^video\/(mp4|webm)/.test(f.type)) { this.toast('Pick an MP4 or WebM video.'); return; }
+    if (f.size > 40 * 1024 * 1024) { this.toast('Keep videos under 40 MB (about 30 s in 1080p).'); return; }
+    var url = URL.createObjectURL(f), v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = function () { var d = Math.round(v.duration || 15); self.editCamp('secs', Math.max(3, Math.min(60, d))); }; v.src = url;
+    if (!LIVE) { this.editCamp('video', url); this.toast('Preview only: the video is not saved.'); return; }
+    this.setState({ vidBusy: true }); anet.uploadFile(f, 'ads').then(function (u) { self.setState({ vidBusy: false }); self.editCamp('video', u); self.toast('Video uploaded. Publish to put it live.'); }, function (er) { self.setState({ vidBusy: false }); self.toast((er && er.message) || 'Could not upload the video.'); });
+  }
   sampleImg() { var a = this.camps(), c = a[this.state.camp]; if (!c) return; var ban = c.place === 'banner'; this.editCamp('img', creative(c.adv || c.name || 'Your ad here', c.name, '#6C3BFF', '#34D1BF', ban ? 640 : 1280, ban ? 100 : 720)); }
   onImg(e) {
     var self = this, f = e.target.files && e.target.files[0]; if (!f) return;
     if (!/^image\//.test(f.type)) { this.toast('Pick an image (JPG, PNG or WebP).'); return; }
-    var c = this.camps()[this.state.camp], ban = c && c.place === 'banner', fr = new FileReader();
+    var c = this.camps()[this.state.camp], ban = c && c.place === 'banner', logo = c && (c.place === 'topic' || c.place === 'duel'), fr = new FileReader();
+    if (logo) { fr.onload = function () { var im = new Image(); im.onload = function () { var sc = Math.min(1, 512 / im.width, 256 / im.height), cv = document.createElement('canvas'); cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); self.editCamp('img', cv.toDataURL('image/png')); self.toast('Logo added.'); }; im.src = fr.result; }; fr.readAsDataURL(f); return; }
     fr.onload = function () { var im = new Image(); im.onload = function () {
       var W = ban ? 640 : 1280, H = ban ? 100 : 720, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       var g = cv.getContext('2d'), sc = Math.max(W / im.width, H / im.height), w = im.width * sc, h = im.height * sc; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
@@ -1022,7 +1027,7 @@ class Component extends React.Component {
   /* view */
   renderVals() {
     var S = this.state, self = this, V = {}, admin = this.isAdmin(), D = S.draft;
-    ['login', 'logout', 'onEmail', 'onPass', 'loginKey', 'togglePass', 'fieldVal', 'publish', 'discard', 'resetSection', 'onQ', 'closeSel', 'onGrant', 'doGrant', 'toggleBan', 'toggleMute', 'resetName', 'newCamp', 'closeCamp', 'delCamp', 'onImg', 'sampleImg', 'exportCsv', 'newQ', 'closeQ', 'saveQ', 'revertQ', 'newTopic', 'closeTopic', 'saveTopic', 'onCover', 'onQImg', 'useQImgUrl', 'markChecked', 'openImport', 'closeImport', 'impExample', 'impApply', 'addBeta', 'onBcode', 'onBmax'].forEach(function (k) { V[k] = self[k]; });
+    ['login', 'logout', 'onEmail', 'onPass', 'loginKey', 'togglePass', 'fieldVal', 'publish', 'discard', 'resetSection', 'onQ', 'closeSel', 'onGrant', 'doGrant', 'toggleBan', 'toggleMute', 'resetName', 'newCamp', 'closeCamp', 'delCamp', 'onImg', 'onVideo', 'sampleImg', 'exportCsv', 'newQ', 'closeQ', 'saveQ', 'revertQ', 'newTopic', 'closeTopic', 'saveTopic', 'onCover', 'onQImg', 'useQImgUrl', 'markChecked', 'openImport', 'closeImport', 'impExample', 'impApply', 'addBeta', 'onBcode', 'onBmax'].forEach(function (k) { V[k] = self[k]; });
     V.isLogin = !S.sess && !S.boot && !S.noAccess; V.isApp = !!S.sess; V.isNoAccess = !S.sess && !!S.noAccess; V.noAccessOut = function () { self.logout(); }; V.loginCta = S.busy ? 'Signing in…' : 'Sign in'; V.sim = !LIVE; V.busy = !!S.busy;
     V.email = S.email; V.pass = S.pass; V.loginErr = S.loginErr; V.hasLoginErr = !!S.loginErr; V.passType = S.showPass ? 'text' : 'password'; V.passShown = S.showPass ? 'true' : 'false'; V.passLabel = S.showPass ? 'Hide' : 'Show';
     V.hasToast = !!S.toast; V.toast = S.toast;
@@ -1072,14 +1077,18 @@ class Component extends React.Component {
       status: st[0], stCls: 'pill ' + st[1], stat: fmtN(ss.imp) + ' views · ' + fmtN(ss.clk) + ' clicks · CTR ' + (ss.imp ? (100 * ss.clk / ss.imp).toFixed(1) : '0') + '%', cls: 'camp' + (S.camp === i ? ' on' : ''), open: function () { self.setState({ camp: i }); } }; });
     V.hasCamps = camps.length > 0; V.noCamps = !camps.length;
     V.statNote = this.preview ? 'Simulated numbers' : 'Counted on the server';
-    var desc = function (place) { var f = pickAd(D, place, { today: today, stats: self.adStats() || {}, cc: 'SI', rand: 0 }); return !f ? 'Nothing: slot stays empty' : f.src === 'direct' ? 'Campaign “' + f.c.name + '”' : f.src === 'google' ? 'Google' + (f.test ? ' (test mode)' : '') : 'House promo'; };
-    V.fall = [{ n: '1', t: 'Your campaigns', s: 'Sold directly. Dates, caps, country and weight decide which one shows.' }, { n: '2', t: 'Google', s: D.ads.net.on ? (D.ads.net.pubId ? 'Fills every gap.' + (D.ads.net.test ? ' Test mode is on.' : '') : 'On, but no publisher ID yet.') : 'Off.' }, { n: '3', t: 'House promo', s: D.ads.house ? 'Shop promo: never an empty slot.' : 'Off.' }];
-    V.nowInter = desc('inter'); V.nowBanner = D.ads.banner ? desc('banner') : 'Banner is off'; V.nowReward = desc('reward');
+    var desc = function (place) { var f = pickAd(D, place, { today: today, stats: self.adStats() || {}, cc: 'SI', rand: 0 }); return !f ? 'Nothing (slot stays empty)' : 'Campaign “' + f.c.name + '”'; };
+    V.fall = [{ n: '1', t: 'Your campaigns', s: 'Sold directly. Dates, caps, country and weight decide which one shows.' }, { n: '2', t: 'Nothing else', s: 'No Google and no house promo. With no video for coins sold, the coin buttons are hidden too.' }];
+    V.nowInter = desc('inter'); V.nowBanner = D.ads.banner ? desc('banner') : 'Banner is off'; V.nowReward = desc('reward'); V.nowTopic = desc('topic'); V.nowDuel = desc('duel');
     var ci = S.camp, cc = ci != null ? camps[ci] : null; V.hasCamp = !!cc && sec === 'ads';
     if (cc) {
       var urlOk = /^https:\/\/[^\s.]+\.[^\s]+$/.test(cc.url || ''), datesOk = !cc.to || !cc.from || cc.from <= cc.to, set = function (k, num, max) { return function (e) { var v = e.target.value; self.editCamp(k, num ? Math.max(0, Math.min(max, parseInt(v, 10) || 0)) : String(v).slice(0, max)); }; };
       V.cp = { adv: cc.adv, name: cc.name, url: cc.url, cta: cc.cta, from: cc.from, to: cc.to, cap: cc.cap, perUser: cc.perUser, cc: cc.cc, weight: cc.weight, img: cc.img, hasImg: !!cc.img, noImg: !cc.img, isBanner: cc.place === 'banner', notBanner: cc.place !== 'banner',
-        spec: cc.place === 'banner' ? 'Banner 640×100 (shown at 320×50)' : 'Interstitial 1280×720 (16:9)' + (cc.place === 'both' ? ': the banner uses the centre strip' : ''),
+        spec: cc.place === 'banner' ? 'Banner 640×100 (shown at 320×50)' : cc.place === 'topic' || cc.place === 'duel' ? 'Logo, PNG with a transparent background works best' : cc.place === 'reward' ? 'Video only' : 'Image 1280×720 (16:9) or a video',
+        showImg: cc.place !== 'reward', showVideo: cc.place === 'inter' || cc.place === 'both' || cc.place === 'reward', hasVideo: !!cc.video, video: cc.video || '', videoBtn: S.vidBusy ? 'Uploading…' : cc.video ? 'Replace video' : 'Upload video (MP4)',
+        videoNeed: cc.place === 'reward' ? 'No video yet: a video for coins needs one.' : 'Optional: with a video, the video plays instead of the image.', clearVideo: function () { self.editCamp('video', ''); },
+        secs: cc.secs || 15, onSecs: set('secs', 1, 60), showSkip: cc.place !== 'reward', skip: cc.skip == null ? 5 : cc.skip, onSkip: set('skip', 1, 30),
+        isTopic: cc.place === 'topic', topic: cc.topic || '', onTopic: function (e) { self.editCamp('topic', e.target.value); }, topicOpts: [{ v: '', l: 'Pick a topic' }].concat(self.allT().map(function (t) { return { v: t.id, l: t.name }; })),
         onAdv: set('adv', 0, 40), onName: set('name', 0, 50), onUrl: set('url', 0, 300), onCta: set('cta', 0, 18), onFrom: set('from', 0, 10), onTo: set('to', 0, 10), onCap: set('cap', 1, 10000000), onPer: set('perUser', 1, 50), onCc: set('cc', 0, 40), onWeight: set('weight', 1, 10),
         places: PLACES.map(function (p) { return { label: p[1], cls: 'sg' + (cc.place === p[0] ? ' on' : ''), on: cc.place === p[0], pick: function () { self.editCamp('place', p[0]); } }; }),
         swCls: 'sw' + (cc.on ? ' on' : ''), pressed: cc.on ? 'true' : 'false', stateLabel: cc.on ? 'Running' : 'Paused', toggle: function () { self.editCamp('on', !cc.on); },

@@ -345,3 +345,6 @@ export function reportPlayer(id: string, reason: string, place: string) { return
 export async function playerCard(id: string) { const rows = await rpc<Dict[]>("player_cards", { _ids: [id] }); return (rows || [])[0] || null; }
 export function playingNow() { return rpc<Dict[]>("playing_now", { _limit: 10 }); }
 export function cupHall() { return rpc<Dict[]>("cup_hall", { _limit: 5 }); }
+
+// Own ad campaigns (v5): count a view or a click on the server (rpc ad_hit). Fire and forget.
+export function adHit(campaign: string, kind: "imp" | "click") { void rpcOnce("ad_hit", { _campaign: campaign, _kind: kind }); }

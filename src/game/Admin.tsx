@@ -180,14 +180,14 @@ var PERSONAS = [
 ];
 var LEAGUES = [{ n: 'Bronze', min: 0, cls: 'lg-bronze', lvl: 'easy' }, { n: 'Silver', min: 100, cls: 'lg-silver', lvl: 'normal' }, { n: 'Gold', min: 250, cls: 'lg-gold', lvl: 'normal' }, { n: 'Diamond', min: 450, cls: 'lg-diamond', lvl: 'hard' }, { n: 'Genius', min: 700, cls: 'lg-twist', lvl: 'hard' }];
 var CFG_DEFAULTS = {
-  rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1000, exitLp: 0, minLive: 30 },
+  rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1000, exitLp: 10, minLive: 30 },
   econ: { startCoins: 200, xpBase: 40, xpCorrect: 0, xpWin: 100, coinBase: 10, coinWin: 30, perfectCoins: 50, practicePct: 60, practiceCoinPct: 50, cupCoins: 500, cupXp: 300, questXp: 50, topicDayMult: 2 },
   shop: { prices: {}, off: {} },
   ads: { enabled: true, freeGames: 3, preSec: 6, postSec: 5, postEvery: 2, rewardSec: 8, rewardCoins: 50, rewardPerDay: 3, banner: true, house: true,
     net: { on: true, test: true, npa: false, pubId: 'ca-pub-0000000000000000', banner: '', inter: '', reward: '' }, campaigns: [] },
   events: { chaos: true, chaosTimer: 5, chaosMult: 2, cup: true, cupDay: 6, cupStart: 20, cupEnd: 23, holidays: true },
   quests: { off: {}, rewards: {} },
-  leagues: { silver: 100, gold: 250, diamond: 450, twist: 700, win: 25, second: 10, loss: 5, botHalf: true },
+  leagues: { silver: 100, gold: 250, diamond: 450, twist: 700, win: 25, second: 10, loss: 5, botHalf: true, promote: 150, stay: 50 },
   bots: { skillAdj: 0, chat: true, off: {} },
   topics: { off: {}, sponsor: {}, ofDay: '', custom: [] },
   questions: { off: {}, edit: {}, add: {} },

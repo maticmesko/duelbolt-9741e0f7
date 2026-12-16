@@ -352,6 +352,54 @@ export type Database = {
           },
         ]
       }
+      game_events: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          ends_at: string
+          id: string
+          kind: string
+          mult: number
+          starts_at: string
+          title: string
+          topic_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          ends_at: string
+          id?: string
+          kind: string
+          mult?: number
+          starts_at: string
+          title: string
+          topic_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string
+          id?: string
+          kind?: string
+          mult?: number
+          starts_at?: string
+          title?: string
+          topic_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_events_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_answers: {
         Row: {
           answered_at: string | null
@@ -699,6 +747,7 @@ export type Database = {
           created_at: string
           id: string
           last_seen_at: string
+          league: number
           league_points: number
           level: number
           look: NonNullable<Json>
@@ -714,6 +763,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_seen_at?: string
+          league?: number
           league_points?: number
           level?: number
           look?: NonNullable<Json>
@@ -728,6 +778,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_seen_at?: string
+          league?: number
           league_points?: number
           level?: number
           look?: NonNullable<Json>
@@ -1051,12 +1102,114 @@ export type Database = {
         }
         Relationships: []
       }
+      week_results: {
+        Row: {
+          coins: number
+          created_at: string
+          league_from: number
+          league_to: number
+          lp: number
+          profile_id: string
+          seen_at: string | null
+          tours: NonNullable<Json>
+          week: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins?: number
+          created_at?: string
+          league_from?: number
+          league_to?: number
+          lp?: number
+          profile_id: string
+          seen_at?: string | null
+          tours?: NonNullable<Json>
+          week: string
+        }
+        Update: {
+          coins?: number
+          created_at?: string
+          league_from?: number
+          league_to?: number
+          lp?: number
+          profile_id?: string
+          seen_at?: string | null
+          tours?: NonNullable<Json>
+          week?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "week_results_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      week_scores: {
+        Row: {
+          best: number
+          games: number
+          profile_id: string
+          topic_id: string
+          week: string
+          wins: number
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          best?: number
+          games?: number
+          profile_id: string
+          topic_id: string
+          week: string
+          wins?: number
+          xp?: number
+        }
+        Update: {
+          best?: number
+          games?: number
+          profile_id?: string
+          topic_id?: string
+          week?: string
+          wins?: number
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "week_scores_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "week_scores_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       ad_hit: { Args: { _campaign: string; _kind: string }; Returns: undefined }
+      add_score: {
+        Args: {
+          _best: number
+          _profile: string
+          _score: number
+          _topic: string
+          _win: boolean
+          _xp: number
+        }
+        Returns: undefined
+      }
       admin_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_players: {
         Args: { _limit?: number; _q?: string }
@@ -1087,6 +1240,20 @@ export type Database = {
       }
       can_track: { Args: Record<PropertyKey, never>; Returns: boolean }
       check_username: { Args: { _name: string }; Returns: string }
+      close_week_if_due: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      country_board: {
+        Args: { _limit?: number; _period?: string }
+        Returns: {
+          country: string
+          is_mine: boolean
+          players: number
+          points: number
+          rank: number
+        }[]
+      }
       daily_board: {
         Args: { _day?: string; _limit?: number }
         Returns: {
@@ -1107,6 +1274,7 @@ export type Database = {
           created_at: string
           id: string
           last_seen_at: string
+          league: number
           league_points: number
           level: number
           look: NonNullable<Json>
@@ -1149,6 +1317,11 @@ export type Database = {
           rank: number
           username: string
         }[]
+      }
+      league_name: { Args: { _league: number }; Returns: string }
+      league_next: {
+        Args: { _league: number; _lp: number; _promote: number; _stay: number }
+        Returns: number
       }
       league_of: { Args: { _lp: number }; Returns: string }
       level_for_xp: { Args: { _xp: number }; Returns: number }
@@ -1243,6 +1416,9 @@ export type Database = {
         }[]
       }
       unfollow: { Args: { _id: string }; Returns: undefined }
+      week_info: { Args: Record<PropertyKey, never>; Returns: Json }
+      week_start: { Args: { _t?: string }; Returns: string }
+      week_tours: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "moderator"

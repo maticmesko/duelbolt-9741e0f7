@@ -19,7 +19,8 @@
 // deno-lint-ignore-file no-explicit-any
 import { handler, caller, json, fail, broadcast, publicSeats, Db, Caller } from "../_shared/supa.ts";
 import { createMatch, pickWorldBots, computerSeat, loadMatch, finishMatch, getRound, botQuizRow, ensureDaily, liveTopics } from "../_shared/matches.ts";
-import { events, hashStr, levelInfo, loadProgress, leagueOf } from "../_shared/rules.ts";
+import { events, hashStr, levelInfo, loadProgress } from "../_shared/rules.ts";
+import { GAME } from "../_shared/data.ts";
 
 const PAIR_WINDOW_MS = 20000;
 const WAIT_MS = 10000;          // how long a search (or a rematch request) waits for a real player
@@ -45,7 +46,7 @@ Deno.serve(handler(async (req, body, db) => {
 }));
 
 const myLevel = (me: Caller) => levelInfo(me.profile.xp).level;
-const botLevelFor = (me: Caller) => leagueOf(me.profile.league_points || 0).lvl;
+const botLevelFor = (me: Caller) => ((GAME.LEAGUES as any[])[me.profile.league || 0] || (GAME.LEAGUES as any[])[0]).lvl;
 const code6 = () => Array.from(crypto.getRandomValues(new Uint8Array(6))).map((b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
 
 // ------------------------------------------------------------------ online duel / floor duel

@@ -260,7 +260,13 @@ export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { qui
   const order = seats.slice().sort((a: any, b: any) => b.score - a.score);
   const computerSeats = seats.filter((s: any) => s.shown_as_computer).length;
   const now = Date.now();
-  const live = await liveTopics(db, cfg);
+  // a new week starts on the first request after Monday 00:00 UTC, before any points of it are written
+  await db.rpc("close_week_if_due");
+  const [live, evq] = await Promise.all([
+    liveTopics(db, cfg),
+    db.from("game_events").select("kind, topic_id, mult").eq("active", true).lte("starts_at", new Date(now).toISOString()).gt("ends_at", new Date(now).toISOString()),
+  ]);
+  const gameEvents = (evq.data || []) as any[];
 
   // the seats whose result is decided now
   const decided = opts.asyncSeat != null ? seats.filter((s: any) => s.seat === opts.asyncSeat) : seats;
@@ -274,7 +280,7 @@ export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { qui
       const { data: pp } = await db.from("player_private").select("*").eq("profile_id", s.profile_id).single();
       const { data: pr } = await db.from("profiles").select("xp, level, league_points").eq("id", s.profile_id).single();
       const tz = Number(pp.prefs?.tz) || 0;
-      const P = loadProgress(cfg, pp.progress), W = { xp: pr.xp, coins: pp.coins };
+      const P = loadProgress(cfg, pp.progress), W = { xp: pr.xp, coins: pp.coins, lp: pr.league_points || 0 };
       const tod = cfg.topics.ofDay || (live.length ? live[dayNum(now, tz) % live.length].id : m.topic_id);
       rewards = computeRewards(cfg, P, W, {
         kind: m.mode === "floor" ? "floor" : "quiz", topicId: m.topic_id,
@@ -285,7 +291,7 @@ export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { qui
         score: s.score, rights: s.rights, totalQ: m.mode === "floor" ? (log || []).length : m.question_ids.length,
         seats: seats.length, place: order.findIndex((x: any) => x.seat === s.seat), computerSeats,
         log: (log || []).map((l: any) => ({ id: l.question_id, ok: !!l.correct, t: l.ms == null ? null : l.ms / 1000 })),
-        audio: !!m.rules.audio,
+        audio: !!m.rules.audio, events: gameEvents,
       }, now, tz);
       if (m.mode === "cup" && result) rewards.cup = await cupStep(db, cfg, m, seats, s, P, W);
       if (m.mode === "daily") {
@@ -296,7 +302,7 @@ export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { qui
         rewards.daily = P.daily;
       }
       await db.from("player_private").update({ progress: P, coins: W.coins }).eq("profile_id", s.profile_id);
-      await db.from("profiles").update({ xp: W.xp, level: levelInfo(W.xp).level, league_points: P.season.lp || 0 }).eq("id", s.profile_id);
+      await db.from("profiles").update({ xp: W.xp, level: levelInfo(W.xp).level, league_points: W.lp || 0 }).eq("id", s.profile_id);
       // seen history, freshest-first picking uses it
       // floor duels can show a question twice (the bank starts over): one row per question
       const seenIds = [...new Set((log || []).map((l: any) => l.question_id as string))];
@@ -305,7 +311,11 @@ export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { qui
       // how often each question is answered right; after about 30 answers its level follows that
       if (m.mode !== "tutorial") await db.rpc("question_stats_add", { _match: m.id, _seat: s.seat });
     }
-    if (s.profile_id) await addTopicScore(db, s.profile_id, m.topic_id, rewards?.monthXp ?? (s.is_bot ? 60 + s.score : 0), s.score, result === "win");
+    // weekly and all-time boards; a weekly tournament counts the best score of a real duel
+    if (s.profile_id) await db.rpc("add_score", {
+      _profile: s.profile_id, _topic: m.topic_id, _xp: Math.max(0, Math.round(rewards?.monthXp ?? (s.is_bot ? 60 + s.score : 0))),
+      _score: s.score, _best: m.mode === "duel" && m.ranked ? s.score : 0, _win: result === "win",
+    });
     await db.from("match_players").update({ finished: true, result, score: s.score, hits: s.hits, rights: s.rights, rewards })
       .eq("match_id", m.id).eq("seat", s.seat);
   }
@@ -322,17 +332,6 @@ export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { qui
     await broadcast(db, "match:" + m.id, "finished", { match_id: m.id });
   }
   return loadMatch(db, matchId);
-}
-
-async function addTopicScore(db: Db, profileId: string, topicId: string, xp: number, score: number, win: boolean) {
-  const month = new Date().toISOString().slice(0, 7) + "-01";
-  const { data: cur } = await db.from("topic_scores").select("*").eq("profile_id", profileId).eq("topic_id", topicId).eq("month", month).maybeSingle();
-  const row = {
-    profile_id: profileId, topic_id: topicId, month,
-    xp: (cur?.xp || 0) + Math.max(0, Math.round(xp)), best: Math.max(cur?.best || 0, score),
-    games: (cur?.games || 0) + 1, wins: (cur?.wins || 0) + (win ? 1 : 0),
-  };
-  await db.from("topic_scores").upsert(row, { onConflict: "profile_id,topic_id,month" });
 }
 
 // Saturday Quiz Cup: three games at the same table of four; best total wins the cup.

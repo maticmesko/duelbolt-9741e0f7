@@ -10,7 +10,9 @@ type Rules = {
   tLvl(xp: number): number;
   fullCfg(stored: unknown): Record<string, Record<string, number>>;
   loadProgress(cfg: unknown, stored: unknown): unknown;
-  computeRewards(cfg: unknown, P: unknown, W: { xp: number; coins: number }, o: Record<string, unknown>, t: number, tz: number): { lp: number };
+  computeRewards(cfg: unknown, P: unknown, W: { xp: number; coins: number; lp?: number }, o: Record<string, unknown>, t: number, tz: number): { lp: number; xp: number; coins: number };
+  refreshPeriods(cfg: unknown, P: unknown, xp: number, t: number, tz: number): void;
+  levelInfo(xp: number): { level: number };
 };
 let R: Rules;
 beforeAll(async () => {
@@ -65,15 +67,79 @@ describe("leaving a duel", () => {
     kind: "quiz", topicId: "t", ranked: true, practice: false, win: false, draw: false, quit: false, speed: false, topicOfDay: "x",
     score: 30, rights: 2, totalQ: 7, seats: 2, place: 1, computerSeats: 0, log: [], audio: false, ...extra,
   });
-  it("counts in the league exactly like a normal loss", () => {
-    const cfg = R.fullCfg({});
-    const lost = R.computeRewards(cfg, R.loadProgress(cfg, {}), { xp: 0, coins: 0 }, outcome({}), Date.now(), 0);
-    const left = R.computeRewards(cfg, R.loadProgress(cfg, {}), { xp: 0, coins: 0 }, outcome({ quit: true }), Date.now(), 0);
-    expect(left.lp).toBe(lost.lp);
+  const play = (lp: number, extra: Record<string, unknown>, stored: unknown = {}) => {
+    const cfg = R.fullCfg(stored), W = { xp: 0, coins: 0, lp };
+    const rw = R.computeRewards(cfg, R.loadProgress(cfg, {}), W, outcome(extra), Date.now(), 0);
+    return { rw, W };
+  };
+  it("a normal loss gives +5 league points", () => {
+    const { rw, W } = play(40, {});
+    expect(rw.lp).toBe(5);
+    expect(W.lp).toBe(45);
+  });
+  it("leaving costs 10 league points", () => {
+    const { rw, W } = play(40, { quit: true });
+    expect(rw.lp).toBe(-10);
+    expect(W.lp).toBe(30);
+  });
+  it("league points never go below 0", () => {
+    const { rw, W } = play(4, { quit: true });
+    expect(W.lp).toBe(0);
+    expect(rw.lp).toBe(-4);
   });
   it("a lost connection never takes league points away", () => {
-    const cfg = R.fullCfg({ leagues: { loss: -20 } });
-    const P = R.loadProgress(cfg, { season: { lp: 100 } });
-    expect(R.computeRewards(cfg, P, { xp: 0, coins: 0 }, outcome({ drop: true }), Date.now(), 0).lp).toBeGreaterThanOrEqual(0);
+    expect(play(100, { drop: true }, { leagues: { loss: -20 } }).rw.lp).toBeGreaterThanOrEqual(0);
+    expect(play(100, { drop: true, quit: true }).rw.lp).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("progress and economy", () => {
+  const DAY = 864e5, t0 = Date.UTC(2026, 11, 14, 12); // a Monday
+  const outcome = (extra: Record<string, unknown> = {}) => ({
+    kind: "quiz", topicId: "t", ranked: true, practice: false, win: true, draw: false, quit: false, speed: false, topicOfDay: "x",
+    score: 100, rights: 5, totalQ: 7, seats: 2, place: 0, computerSeats: 0, log: [], audio: false, ...extra,
+  });
+  it("gives every player 3 daily quests and new ones on the next local day", () => {
+    const cfg = R.fullCfg({}), P = R.loadProgress(cfg, {}) as { quests: { day: number; list: { id: string }[] } };
+    R.refreshPeriods(cfg, P, 5000, t0, 0);
+    expect(P.quests.list).toHaveLength(3);
+    const day = P.quests.day;
+    R.refreshPeriods(cfg, P, 5000, t0 + 11 * 3600e3, 0);          // 23:00 the same day
+    expect(P.quests.day).toBe(day);
+    R.refreshPeriods(cfg, P, 5000, t0 + 11 * 3600e3, -120);       // already past midnight two hours east
+    expect(P.quests.day).toBe(day + 1);
+  });
+  it("forgives one missed day a week and no more", () => {
+    const cfg = R.fullCfg({}), P = R.loadProgress(cfg, {}) as { streak: { count: number } };
+    const day = (n: number) => R.computeRewards(cfg, P, { xp: 0, coins: 0, lp: 0 }, outcome(), t0 + n * DAY, 0);
+    day(0); day(1);
+    expect(P.streak.count).toBe(2);
+    day(3);                       // Wednesday missed: the weekly freeze saves the streak
+    expect(P.streak.count).toBe(3);
+    day(5);                       // Friday missed in the same week: no second freeze
+    expect(P.streak.count).toBe(1);
+  });
+  it("starts a new season pass every 4 weeks", () => {
+    const cfg = R.fullCfg({}), P = R.loadProgress(cfg, {}) as { season: { n: number; xp: number; claimed: number[] } };
+    R.refreshPeriods(cfg, P, 0, t0, 0);
+    const n = P.season.n; P.season.xp = 900; P.season.claimed = [0, 1];
+    R.refreshPeriods(cfg, P, 0, t0 + 27 * DAY, 0);
+    expect(P.season.n === n || P.season.n === n + 1).toBe(true);
+    R.refreshPeriods(cfg, P, 0, t0 + 28 * DAY, 0);
+    expect(P.season.n).toBe(n + 1);
+    expect(P.season.xp).toBe(0);
+    expect(P.season.claimed).toEqual([]);
+  });
+  it("a themed event multiplies XP or coins, a topic event only in its topic", () => {
+    const cfg = R.fullCfg({});
+    const run = (events: unknown[], topicId = "t") => R.computeRewards(cfg, R.loadProgress(cfg, {}), { xp: 0, coins: 0, lp: 0 }, outcome({ events, topicId }), t0, 0);
+    const plain = run([]);
+    expect(run([{ kind: "xp", mult: 2 }]).xp).toBe(plain.xp * 2);
+    expect(run([{ kind: "coins", mult: 2 }]).coins).toBe(plain.coins * 2);
+    expect(run([{ kind: "topic", topic_id: "t", mult: 2 }]).xp).toBe(plain.xp * 2);
+    expect(run([{ kind: "topic", topic_id: "other", mult: 2 }]).xp).toBe(plain.xp);
+  });
+  it("has no level cap", () => {
+    expect(R.levelInfo(5_000_000).level).toBeGreaterThan(500);
   });
 });

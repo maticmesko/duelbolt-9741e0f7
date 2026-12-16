@@ -104,7 +104,7 @@ export async function broadcast(db: Db, topic: string, event: string, payload: u
 export async function publicSeats(db: Db, players: any[]) {
   const ids = players.map((p) => p.profile_id).filter(Boolean);
   const { data: cards } = ids.length
-    ? await db.from("profiles").select("id, username, look, country, level, league_points").in("id", ids)
+    ? await db.from("profiles").select("id, username, look, country, level, league, league_points").in("id", ids)
     : { data: [] };
   const byId: Record<string, any> = {};
   for (const c of cards || []) byId[c.id] = c;
@@ -122,6 +122,7 @@ export async function publicSeats(db: Db, players: any[]) {
         look: c?.look || null,
         country: c?.country || null,
         level: c?.level || 1,
+        league: c?.league || 0,
         league_points: c?.league_points || 0,
       };
     });

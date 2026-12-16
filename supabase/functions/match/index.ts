@@ -9,7 +9,7 @@
 // POST { action: "reveal",       match_id, q_index }          -> the other seats for that question, scores
 // POST { action: "floor_next",   match_id, start_in? }        -> floor duel: computer turn events + your question
 // POST { action: "floor_answer", match_id, q_index, choice }  -> choice -1 = pass
-// POST { action: "forfeit",      match_id }                   -> leaving: a loss, counted in the league like any other loss
+// POST { action: "forfeit",      match_id }                   -> leaving: a loss that costs league points (rules.exitLp, never below zero)
 // POST { action: "resume",       match_id, q_index, away_ms } -> back after a lost connection: the clock of the open question
 //        moves on by the time away (10 s per match at most); away for longer, the duel ends here
 //

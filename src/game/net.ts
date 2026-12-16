@@ -1,5 +1,5 @@
-// Backend calls for the game (step 3: identity, settings, consent, beta gate, delete account).
-// Game.tsx stays close to the prototype and calls these; nothing here touches XP, coins or matches.
+// Backend calls for the game: identity, settings, consent, beta gate, matches, rewards, boards, delete account.
+// Game.tsx stays close to the prototype and calls these.
 import { FunctionRegion } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -225,6 +225,17 @@ export async function report(profileId: string, questionId: string, reason: stri
   const r = await supabase.from("reports").insert({ profile_id: profileId, question_id: questionId, reason });
   if (r.error && r.error.code !== "23505") throw netError(r.error.code || "server", undefined, 500);
 }
+/* ---------- progress and economy: the server works out and stores every reward ---------- */
+// buy, equip, claim_quest, claim_streak, claim_tier, claim_holiday, welcome_gift, reward_ad, double_coins.
+// Answers with the new wallet: { toast, level_up, coins, xp, level, league, lp, progress }.
+export function act<T = Dict>(action: string, extra: Dict = {}) { return fn<T>("profile-action", { action, ...extra }); }
+// Weekly boards (Monday 00:00 UTC). scope: following | country | global; period: week | prev | all.
+export function board(topic: string | null, scope: string, period: string) {
+  return rpc<Dict[]>("leaderboard", { _topic: topic, _scope: scope, _period: period, _limit: 50 });
+}
+export function countryBoard(period: string) { return rpc<Dict[]>("country_board", { _period: period, _limit: 50 }); }
+// League, tournaments, themed events and last week's results for the signed-in player.
+export function weekInfo() { return rpc<Dict | null>("week_info"); }
 export function searchPlayers(q: string) { return rpc<Dict[]>("search_players", { _q: q }); }
 
 /* ---------- consent ---------- */

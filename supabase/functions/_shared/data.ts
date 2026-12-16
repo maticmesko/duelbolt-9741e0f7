@@ -453,7 +453,7 @@ export const GAME = {
    "floorSec": 30,
    "floorPenalty": 3,
    "revealMs": 1000,
-   "exitLp": 0,
+   "exitLp": 10,
    "minLive": 30
   },
   "econ": {
@@ -519,7 +519,9 @@ export const GAME = {
    "win": 25,
    "second": 10,
    "loss": 5,
-   "botHalf": true
+   "botHalf": true,
+   "promote": 150,
+   "stay": 50
   },
   "bots": {
    "skillAdj": 0,

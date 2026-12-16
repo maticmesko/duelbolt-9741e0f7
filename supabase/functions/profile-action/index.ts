@@ -11,12 +11,15 @@
 // POST { action: "claim_holiday", id }
 // POST { action: "welcome_gift" }                -> once, at the end of the first tour
 // POST { action: "reward_ad" }                   -> a finished rewarded ad (daily cap from app_config.ads)
+// POST { action: "double_coins", match_id }      -> a finished rewarded ad on the result screen: that match's coins once more
 // deno-lint-ignore-file no-explicit-any
 import { handler, caller, json, fail, Db, Caller } from "../_shared/supa.ts";
 import { GAME } from "../_shared/data.ts";
 import { addXp, dayNum, grant, itemOf, levelInfo, loadProgress, questDefs, refreshPeriods } from "../_shared/rules.ts";
 
 Deno.serve(handler(async (req, body, db) => {
+  // the week closes on the first request after Monday 00:00 UTC (league moves, tournament prizes), before the player is read
+  if (body.action === "sync") await db.rpc("close_week_if_due");
   const me = await caller(req, db);
   if (body.action === "sync" && Number.isFinite(Number(body.tz))) {
     const tz = Math.max(-840, Math.min(840, Math.round(Number(body.tz))));
@@ -41,7 +44,7 @@ Deno.serve(handler(async (req, body, db) => {
       if (body.action === "equip") fail(409, "item", "You do not own this yet.");
       const price = me.cfg.shop.prices[id] != null && it.price != null ? me.cfg.shop.prices[id] : it.price;
       if (price == null || me.cfg.shop.off[id]) fail(409, "item", "This item is not for sale.");
-      if (it.lvl && levelInfo(W.xp).level < it.lvl) fail(409, "item", "Reach level " + it.lvl + " first.");
+      // an item with a level is a free gift at that level (LEVEL_REWARDS); before that it can be bought with coins, as in the prototype
       if (W.coins < price) fail(409, "coins", "Not enough coins yet. Finish quests to earn more.");
       W.coins -= price; P.owned[kind].push(id); if (kind !== "emote") P.eq[kind] = id;
       toast = "Unlocked: " + (it.name || it.t);
@@ -52,7 +55,7 @@ Deno.serve(handler(async (req, body, db) => {
       const def = questDefs(me.cfg).find((x) => x.id === body.id);
       if (!q || !def || q.claimed || q.progress < def.goal) fail(409, "quest", "Not ready yet.");
       q.claimed = true; W.coins += def.r; levelUp = addXp(P, W, me.cfg.econ.questXp);
-      toast = "+" + def.r + " coins · +" + me.cfg.econ.questXp + " XP";
+      toast = "+" + def.r + " coins and +" + me.cfg.econ.questXp + " XP";
       break;
     }
     case "claim_streak": {
@@ -88,11 +91,26 @@ Deno.serve(handler(async (req, body, db) => {
       P.ads.n++; W.coins += A.rewardCoins; toast = "+" + A.rewardCoins + " coins";
       break;
     }
+    case "double_coins": {
+      const A = me.cfg.ads, dn = dayNum(now, me.tz);
+      if (!A.enabled) fail(409, "ads", "Ads are off.");
+      if (!P.ads || P.ads.day !== dn) P.ads = { day: dn, n: 0 };
+      if (P.ads.n >= A.rewardPerDay) fail(409, "ads", "No more reward ads today. Come back tomorrow.");
+      const { data: row } = await db.from("match_players").select("match_id, seat, rewards").eq("match_id", String(body.match_id || "")).eq("profile_id", me.profileId).maybeSingle();
+      const rw = row?.rewards as any;
+      if (!row || !rw || !(rw.coins > 0) || rw.doubled) fail(409, "ads", "Nothing to double.");
+      // marked first: two taps can pay only once
+      const { data: marked } = await db.from("match_players").update({ rewards: { ...rw, doubled: true } })
+        .eq("match_id", row.match_id).eq("seat", row.seat).is("rewards->doubled", null).select("seat");
+      if (!marked?.length) fail(409, "ads", "Nothing to double.");
+      P.ads.n++; W.coins += rw.coins; toast = "+" + rw.coins + " coins";
+      break;
+    }
     default: fail(400, "action", "Unknown action.");
   }
 
   await save(db, me, P, W);
-  return json({ ok: true, toast, level_up: levelUp, coins: W.coins, xp: W.xp, level: levelInfo(W.xp).level, progress: P });
+  return json({ ok: true, toast, level_up: levelUp, coins: W.coins, xp: W.xp, level: levelInfo(W.xp).level, league: me.profile.league || 0, lp: me.profile.league_points || 0, progress: P });
 }));
 
 function holidayNow(me: Caller) {

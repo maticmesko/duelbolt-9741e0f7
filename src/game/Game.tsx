@@ -613,6 +613,7 @@ var COUNTRIES = [
   { cc: 'NL', name: 'Netherlands' }, { cc: 'PL', name: 'Poland' }, { cc: 'SE', name: 'Sweden' }, { cc: 'XX', name: 'Other' }
 ];
 var CC_NAME = {}; COUNTRIES.forEach(function (c) { CC_NAME[c.cc] = c.name; });
+function ccName(cc) { if (CC_NAME[cc]) return CC_NAME[cc]; try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc) || cc; } catch (e) { return cc; } } /* countries outside the sign-up list still get a name on the country board */
 var WORLD = [
   { name: 'Aiko', f: true, cc: 'JP', country: 'Japan', x: 86, y: 36 }, { name: 'Haruto', f: false, cc: 'JP', country: 'Japan', x: 84, y: 40 },
   { name: 'Jonas', f: false, cc: 'DE', country: 'Germany', x: 51, y: 27 }, { name: 'Lena', f: true, cc: 'DE', country: 'Germany', x: 52, y: 29 },
@@ -702,6 +703,7 @@ var TILE_CC = ['c-coral', 'c-teal', 'c-amber', 'c-violet'];
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 function dayNum(t) { var d = new Date(t); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
 function weekNum(t) { var dn = dayNum(t), dow = new Date(t).getDay(); return dn - ((dow + 6) % 7); }
+function weekEndAt(t) { var d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 7); } /* the week ends on Monday 00:00 UTC for everyone */
 function fmtLeft(ms) { var m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + mm + 'm' : mm + 'm'; }
 function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function fmtAgo(ms) { var m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; }
@@ -803,14 +805,14 @@ var AD_PRE_S = 6, AD_POST_S = 5, AD_REWARD_S = 8, REWARD_COINS = 50, REWARD_PER_
 
 /* ---------- live-ops config (edited in the Admin panel, saved in this browser) ---------- */
 var CFG_DEFAULTS = {
-  rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1000, exitLp: 0, minLive: 30 },
+  rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1000, exitLp: 10, minLive: 30 },
   econ: { startCoins: 200, xpBase: 40, xpCorrect: 0, xpWin: 100, coinBase: 10, coinWin: 30, perfectCoins: 50, practicePct: 60, practiceCoinPct: 50, cupCoins: 500, cupXp: 300, questXp: 50, topicDayMult: 2 },
   shop: { prices: {}, off: {} },
   ads: { enabled: true, freeGames: 3, preSec: 6, postSec: 5, postEvery: 2, rewardSec: 8, rewardCoins: 50, rewardPerDay: 3, banner: true, house: true,
     net: { on: true, test: true, npa: false, pubId: 'ca-pub-0000000000000000', banner: '', inter: '', reward: '' }, campaigns: [] },
   events: { chaos: true, chaosTimer: 5, chaosMult: 2, cup: true, cupDay: 6, cupStart: 20, cupEnd: 23, holidays: true },
   quests: { off: {}, rewards: {} },
-  leagues: { silver: 100, gold: 250, diamond: 450, twist: 700, win: 25, second: 10, loss: 5, botHalf: true },
+  leagues: { silver: 100, gold: 250, diamond: 450, twist: 700, win: 25, second: 10, loss: 5, botHalf: true, promote: 150, stay: 50 },
   bots: { skillAdj: 0, chat: true, off: {} },
   topics: { off: {}, sponsor: {}, ofDay: '', custom: [] },
   questions: { off: {}, edit: {}, add: {} },
@@ -1045,7 +1047,7 @@ class Component extends React.Component {
     this.osReduced = false;
     try { this.osReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { }
     this.topicPick = null;
-    var st = { topic: null, report: null, tip: true, allTopics: false, tq: '', topicsTab: 'topics', tBoard: 'global', tPeriod: 'month', challenge: false, interests: null, screen: 'hub', tab: 'play', mode: 'classic', sound: true, music: true, theme: 'dark', cb: false, motion: true, haptics: true, v: 0, picking: null, multi: null, rules: false, exit: false,
+    var st = { topic: null, report: null, tip: true, allTopics: false, tq: '', topicsTab: 'topics', tBoard: 'global', tPeriod: 'week', challenge: false, interests: null, screen: 'hub', tab: 'play', mode: 'classic', sound: true, music: true, theme: 'dark', cb: false, motion: true, haptics: true, v: 0, picking: null, multi: null, rules: false, exit: false,
       emoteOpen: false, board: 'world', shopTab: 'table', cpu: { open: false, n: 2, lvl: 'normal' }, ob: { open: false, edit: false, name: '', look: newProfile().look, cc: 'SI' },
       room: { tab: 'host', guests: [], code: this.makeCode(), size: 2, copied: '', joinCode: '', joinMsg: '', k: 0 }, inviteCopied: '', shareMsg: '' };
     var pv = props && props.preview;
@@ -1075,6 +1077,57 @@ class Component extends React.Component {
   componentWillUnmount() { try { if (this.srv && this.srv.un) this.srv.un(); if (this.plUn) this.plUn(); this.plUn = null; this.roomDrop(); } catch (e) { } this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } }
   componentDidMount() { var self = this; if (!this.preview) { this.chTimer = setInterval(function () { try { self.checkChallenges(); } catch (e) { } }, 4000); this.booting = true; var bootEnd = function () { if (!self.booting) return; self.booting = false; self.bump(); }; try { document.fonts.ready.then(function () { setTimeout(bootEnd, 250); }); } catch (e) { } setTimeout(bootEnd, 1800); } var un = function () { self.audioUnlock(); }; try { document.addEventListener('pointerdown', un, { passive: true }); document.addEventListener('keydown', un); } catch (e) { } if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview) this.netBoot(); }
   /* ---------- server (net.ts): identity, settings, consent, beta gate, delete account. XP, coins, items, quests and matches stay on the local simulation until steps 4–5. ---------- */
+  /* ---------- progress and economy: coins, XP, items, quests, streak, season pass and league are worked out and stored on the server; the local profile only mirrors what it answers ---------- */
+  live() { return !!this.netOn && !this.preview; }
+  netWallet(r) {
+    if (!r) return; var P = this.prof, G = r.progress;
+    if (typeof r.coins === 'number') P.coins = r.coins;
+    if (typeof r.xp === 'number') P.xp = r.xp;
+    if (typeof r.league === 'number') P.league = r.league;
+    if (G && typeof G === 'object') { ['owned', 'eq', 'stats', 'quests', 'streak', 'season', 'week', 'ads', 'tx', 'best', 'played', 'done'].forEach(function (k) { if (G[k] && typeof G[k] === 'object') P[k] = G[k]; }); if (G.welcomeGift) P.welcomeGift = true; if (!P.owned.fx) P.owned.fx = ['confetti']; if (!P.eq.fx) P.eq.fx = 'confetti'; }
+    if (typeof r.lp === 'number') P.season.lp = r.lp;
+  }
+  /* daily roll-over and the wallet; also after every match, where the server has already paid out */
+  netSync() {
+    var self = this; if (!this.live()) return; this.syncAt = Date.now();
+    net.sync().then(function (r) { if (!r) return; self.netWallet(r); self.save(); self.bump(); }, function (e) { self.netFail(e); });
+    this.netWeek();
+  }
+  netSyncSoon(ms) { var self = this; clearTimeout(this.syncT); this.syncT = setTimeout(function () { self.netSync(); }, ms || 0); }
+  /* the running week: league, tournaments, themed events and what last week brought */
+  netWeek() {
+    var self = this;
+    net.weekInfo().then(function (w) {
+      if (!w) return; self.wk = w; var P = self.prof;
+      if (typeof w.league === 'number') P.league = w.league;
+      if (typeof w.lp === 'number') P.season.lp = w.lp;
+      self.weekNews(w.news || []); self.save(); self.bump();
+    }, function () { });
+  }
+  weekNews(news) {
+    var N = news[news.length - 1]; if (!N) return; var coins = 0; news.forEach(function (x) { coins += x.coins || 0; });
+    var up = N.league_to > N.league_from, down = N.league_to < N.league_from, lg = (LEAGUES[N.league_to] || LEAGUES[0]).n;
+    var msg = up ? 'New week. You moved up to ' + lg + ' league.' : down ? 'New week. You dropped to ' + lg + ' league.' : coins ? 'New week.' : '';
+    if (coins) msg += ' Tournament prize: +' + coins + ' coins.';
+    if (!msg) return; if (up || coins) this.sfx('promote'); this.toast(msg);
+  }
+  /* a claim or a shop action: the server decides and answers with the new wallet */
+  netAct(action, extra, snd, then) {
+    var self = this; if (this.actBusy) return; this.actBusy = true;
+    net.act(action, extra || {}).then(function (r) {
+      self.actBusy = false; var lv0 = levelInfo(self.prof.xp).level; self.netWallet(r); self.save();
+      if (r.level_up && r.level_up.level > lv0) { self.lvUp = { level: r.level_up.level, reward: r.level_up.reward, at: Date.now() }; self.sfx('lvlbig'); }
+      if (snd) self.sfx(snd); if (r.toast) self.toast(r.toast); if (then) then(r); self.bump();
+    }, function (e) { self.actBusy = false; self.netFail(e); });
+  }
+  /* leaderboards come from the server and are kept for a minute */
+  netBoard(key, loader) {
+    var self = this, B = this.boards = this.boards || {}, c = B[key];
+    if (c && (c.busy || Date.now() - c.at < 60000)) return c.rows;
+    B[key] = { busy: true, rows: c ? c.rows : null, at: 0 };
+    loader().then(function (rows) { B[key] = { rows: rows || [], at: Date.now() }; self.bump(); }, function () { B[key] = { rows: (c && c.rows) || [], at: Date.now() - 45000 }; self.bump(); });
+    return c ? c.rows : null;
+  }
   netFail(e) { if (e && e.code === 'beta') { this.betaNeed = true; if (!this.state.beta) this.setState({ beta: { code: '', err: '', busy: false } }); return; } this.toast((e && e.message) || 'Something went wrong. Try again.'); }
   /* the settings that live in the server prefs; netBoot keeps a copy so a change made while the boot is still running is not overwritten by the server values */
   prefsNow() { var S = this.state, P = this.prof; return { sound: S.sound, music: S.music, theme: S.theme, cb: S.cb, motion: S.motion, haptics: S.haptics, mode: S.mode, favs: (P.favs || []).slice(), tutDone: !!P.tutDone, tourDone: !!P.tourDone }; }
@@ -1093,6 +1146,7 @@ class Component extends React.Component {
       if (pf.country && FLAGS[pf.country]) P.cc = pf.country;
       if (pf.renamed_at) P.renamedAt = Date.parse(pf.renamed_at);
     }
+    if (pf.username) { this.netWallet({ coins: pv.coins, xp: pf.xp, league: pf.league, lp: pf.league_points, progress: pv.progress }); this.refreshPeriods(); }
     if (Array.isArray(pr.favs)) P.favs = pr.favs.slice();
     if (typeof pr.tutDone === 'boolean') P.tutDone = pr.tutDone;
     if (typeof pr.tourDone === 'boolean') P.tourDone = pr.tourDone;
@@ -1111,7 +1165,7 @@ class Component extends React.Component {
   netAfterConsent() { if (!this.netOn) return; if (this.betaNeed) { if (!this.state.beta) this.setState({ beta: { code: '', err: '', busy: false } }); return; } this.netName(0); }
   netName(n) {
     var self = this, P = this.prof;
-    if (this.srvName) { net.sync().catch(function (e) { self.netFail(e); }); this.netGo(); return; }
+    if (this.srvName) { this.netSync(); this.netGo(); return; }
     net.saveProfile(P.name, Object.assign({}, P.look), P.cc).then(function (v) {
       if (v === 'ok') { self.srvName = P.name; self.netName(0); return; }
       if (n >= 4) return;
@@ -1243,7 +1297,7 @@ class Component extends React.Component {
     var rw = r && r.finished && r.finished.rewards, P = this.prof; if (!rw) return;
     P.coins += rw.coins || 0; if (rw.xp) this.addXp(rw.xp); if (rw.lp) P.season.lp = Math.max(0, (P.season.lp || 0) + rw.lp); P.stats.games++;
     if (src === 'cup' && rw.cup) this.cupStep(rw.cup, null);
-    this.save(); this.bump();
+    this.save(); this.bump(); this.boards = {}; this.netSyncSoon(600);
   }
   /* a reload during a match: pick it up where the server has it */
   netResume() {
@@ -1385,7 +1439,7 @@ class Component extends React.Component {
       P.quests = { day: dn, list: pick.map(function (q) { return { id: q.id, progress: 0, claimed: false }; }) };
     }
     var sn = Math.floor((dn - SEASON_EPOCH) / 28) + 1;
-    if (P.season.n !== sn) { P.season = { n: sn, xp: 0, lp: Math.round((P.season.lp || 0) * 0.5), claimed: [] }; }
+    if (P.season.n !== sn) { P.season = { n: sn, xp: 0, lp: P.season.lp || 0, claimed: [] }; }
     var wk = weekNum(t);
     if (P.week.n !== wk) P.week = { n: wk, score: 0 };
     if (P.streak.last >= 0 && dn - P.streak.last > 2) { P.streak.count = 0; P.streak.claimed = []; }
@@ -1399,7 +1453,7 @@ class Component extends React.Component {
     else if (r.kind && P.owned[r.kind].indexOf(r.id) < 0) P.owned[r.kind].push(r.id);
     return rewardLabel(r);
   }
-  league() { return leagueOf(this.prof.season.lp || 0); }
+  league() { var P = this.prof; return typeof P.league === 'number' ? LEAGUES[Math.max(0, Math.min(LEAGUES.length - 1, P.league))] : leagueOf(P.season.lp || 0); } /* the league moves once a week on the server */
   events() {
     var t = this.now(), d = new Date(t), dow = d.getDay(), h = d.getHours(), mo = d.getMonth(), day = d.getDate();
     return {
@@ -1534,7 +1588,7 @@ class Component extends React.Component {
   toggleHaptics() { var self = this; this.setState({ haptics: !this.state.haptics }, function () { self.saveSettings(); self.haptic(30); }); }
   pickClassic() { var self = this; this.setState({ mode: 'classic' }, function () { self.saveSettings(); }); }
   pickExtreme() { var self = this; this.snd('twist'); var st = { mode: 'extreme' }; if (this.state.cpu && this.state.cpu.n > 2) st.cpu = Object.assign({}, this.state.cpu, { n: 2 }); if (this.state.room && this.state.room.size > 2) this.setRoom({ size: 2 }); this.setState(st, function () { self.saveSettings(); }); }
-  goTab(t) { if (t !== this.state.tab) { this.sfx('tab'); if (t === 'ranks') this.load('board', 500); } this.refreshPeriods(); this.setState({ screen: 'hub', tab: t }); }
+  goTab(t) { if (t !== this.state.tab) { this.sfx('tab'); if (t === 'ranks') this.load('board', 500); if (this.live() && this.srvName && Date.now() - (this.syncAt || 0) > 60000) this.netSync(); } this.refreshPeriods(); this.setState({ screen: 'hub', tab: t }); }
   goProfile() { this.goTab('profile'); }
   goQuests() { this.goTab('quests'); }
   goShop() { this.goTab('shop'); }
@@ -2022,7 +2076,7 @@ class Component extends React.Component {
     else if (F.result === 'loss') { tied = false; if (best === 0) { best = 1; for (var p2 = 2; p2 < g.n; p2++) if (H[p2] > H[best] || (H[p2] === H[best] && g.scores[p2] > g.scores[best])) best = p2; } }
     g.tieBreak = !tied && H.filter(function (x) { return x === H[best]; }).length > 1;
     g.pending = !!F.pending; if (!g.pending) g.absent = null;
-    g.draw = tied; g.winner = best; g.phase = 'over'; this.srvRw = F.rewards || null; this.netLeave(); this.finishGame();
+    g.draw = tied; g.winner = best; g.phase = 'over'; this.srvRw = F.rewards || null; this.lastMid = this.srv && this.srv.id; this.boards = {}; this.netLeave(); this.finishGame(); this.netSyncSoon(2500);
   }
   markSeen(g) { var P = this.prof, t = this.now(); P.seen = P.seen || {}; (g.log || []).forEach(function (l) { if (l.id) P.seen[l.id] = t; }); var ks = Object.keys(P.seen); if (ks.length > 4000) { ks.sort(function (a, b) { return P.seen[a] - P.seen[b]; }).slice(0, ks.length - 4000).forEach(function (k) { delete P.seen[k]; }); } }
   finishGame() { var self = this, g = this.g; this.markSeen(g); this.stopTune(); var win = g.winner === 0 && !g.draw, flaw = g.kind === 'quiz' && g.log.length && g.log.every(function (l) { return l.ok; }); this.later(function () { self.sfx(g.draw ? 'draw' : win ? (flaw ? 'perfect' : 'win') : 'lose'); }, g.kind === 'floor' ? 1000 : 200); this.later(function () { self.showResult(); }, g.kind === 'floor' ? 1300 : 600); }
@@ -2153,7 +2207,7 @@ class Component extends React.Component {
       var src = A.ctx.createBufferSource(), gn = A.ctx.createGain(), t = A.ctx.currentTime; src.buffer = b; src.loop = true; src.loopStart = pre; src.loopEnd = Math.min(b.duration, pre + FLOOR_LOOP);
       gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(SFX_DEF.floorclock[1], t + 0.03); src.connect(gn); gn.connect(A.sfx); src.start(t, pos); this.clk = { src: src, gain: gn, who: who }; } catch (e) { this.clk = null; } }
   clkStop(fade) { var c = this.clk, A = this.au; this.clk = null; if (!c || !A) return; try { var t = A.ctx.currentTime, f = fade == null ? 0.08 : fade; c.gain.gain.cancelScheduledValues(t); c.gain.gain.setValueAtTime(c.gain.gain.value, t); c.gain.gain.linearRampToValueAtTime(0, t + f); c.src.stop(t + f + 0.02); } catch (e) { } }
-  floorOver(loser) { var g = this.g, self = this; this.clkStop(0.02); var lag = this.fmLand(); if (lag > 0) setTimeout(function () { self.fmStop(0.12); self.sfx('floorout'); }, lag * 1000); else { this.fmStop(0.12); this.sfx('floorout'); } g.phase = 'over'; var FR = g.fin || {}; if (FR.result === 'win') loser = 1; else if (FR.result === 'loss') loser = 0; g.clocks[loser] = 0; g.winner = 1 - loser; g.loser = loser; this.srvRw = FR.rewards || null; this.netLeave(); this.bump(); this.finishGame(); }
+  floorOver(loser) { var g = this.g, self = this; this.clkStop(0.02); var lag = this.fmLand(); if (lag > 0) setTimeout(function () { self.fmStop(0.12); self.sfx('floorout'); }, lag * 1000); else { this.fmStop(0.12); this.sfx('floorout'); } g.phase = 'over'; var FR = g.fin || {}; if (FR.result === 'win') loser = 1; else if (FR.result === 'loss') loser = 0; g.clocks[loser] = 0; g.winner = 1 - loser; g.loser = loser; this.srvRw = FR.rewards || null; this.lastMid = this.srv && this.srv.id; this.boards = {}; this.netLeave(); this.bump(); this.finishGame(); this.netSyncSoon(2500); }
   actx() { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; if (!this.ac) this.ac = new AC(); if (this.ac.state === 'suspended') this.ac.resume(); return this.ac; }
   playTune(id) {
     this.stopTune(); if (this.frozen || !TUNES[id]) return;
@@ -2247,12 +2301,15 @@ class Component extends React.Component {
     });
   }
   scrollRanks() { try { var el = document.getElementById('bb-trank'); if (el) el.scrollIntoView({ behavior: this.motionOn() ? 'smooth' : 'auto', block: 'start' }); } catch (e) { } }
-  tPrev() { this.setState({ tPeriod: this.state.tPeriod === 'all' ? 'month' : 'prev' }); }
-  tNext() { this.setState({ tPeriod: this.state.tPeriod === 'prev' ? 'month' : 'all' }); }
+  tPrev() { this.setState({ tPeriod: this.state.tPeriod === 'all' ? 'week' : 'prev' }); }
+  tNext() { this.setState({ tPeriod: this.state.tPeriod === 'prev' ? 'week' : 'all' }); }
   closeInterests() { this.setState({ interests: null }); }
   finishInterests() { var I = this.state.interests; if (!I || I.length < 1) return; this.prof.favs = I.slice(); this.save(); this.sfx('reward'); this.setState({ interests: null }); if (!this.prof.tutDone) { var selfG = this; setTimeout(function () { selfG.guideOpen(); }, 500); return; } this.toast('Following ' + I.length + ' topics. Tap one to play.'); }
   toggleInterest(id) { var I = (this.state.interests || []).slice(), i = I.indexOf(id); if (i >= 0) I.splice(i, 1); else I.push(id); this.sfx(i >= 0 ? 'deselect' : 'select', { rate: i >= 0 ? 1 : 1 + Math.min(I.length, 8) * 0.04 }); this.setState({ interests: I }); }
   tours() {
+    /* this week's tournaments, places and prizes come from the server; prizes are paid there when the week ends */
+    if (this.live()) { var WK = this.wk, nowT = this.now(), endT = WK && WK.ends_at ? Date.parse(WK.ends_at) : weekEndAt(nowT), liveIds = this.liveTopics().map(function (t) { return t.id; });
+      return ((WK && WK.tours) || []).filter(function (x) { return liveIds.indexOf(x.topic_id) >= 0; }).map(function (x, i) { var t = topicById(x.topic_id); return { tid: t.id, key: WK.week + ':' + t.id, name: t.name + ' ' + TOUR_KIND[i % TOUR_KIND.length], ends: endT - nowT, players: x.players || 0, prize: x.prize, best: x.best || 0, rank: x.rank || 0 }; }); }
     var wk = weekNum(this.now()), r = TW.rng(wk * 97 + 5), live = this.liveTopics().filter(function (t) { return !t.audio; }), pick = shuffled(live, r).slice(0, 4), P = this.prof;
     var nextMon = new Date(this.now()); nextMon.setHours(0, 0, 0, 0); nextMon.setDate(nextMon.getDate() + (((8 - nextMon.getDay()) % 7) || 7));
     return pick.map(function (t, i) { var key = wk + ':' + t.id, best = (P.tours || {})[key] || 0, players = 300 + Math.floor(r() * 4000), prize = [300, 500, 400, 800][i];
@@ -2260,7 +2317,7 @@ class Component extends React.Component {
       return { tid: t.id, key: key, name: t.name + ' ' + TOUR_KIND[i], ends: nextMon - this.now(), players: players, prize: prize, best: best, rank: rank }; }, this);
   }
   playTour(T) { this.tourKey = T.key; this.snd('deal'); this.openLobby(false, T.tid); }
-  openTopic(id) { this.sfx('tap'); this.setState({ topic: id, tab: 'topics', screen: 'hub', tPeriod: 'month', tBoard: 'global', challenge: false }); try { var hm = document.querySelector('.tw .hub-main'); if (hm) hm.scrollTop = 0; } catch (e) { } }
+  openTopic(id) { this.sfx('tap'); this.setState({ topic: id, tab: 'topics', screen: 'hub', tPeriod: 'week', tBoard: 'global', challenge: false }); try { var hm = document.querySelector('.tw .hub-main'); if (hm) hm.scrollTop = 0; } catch (e) { } }
   closeTopic() { this.setState({ topic: null, challenge: false }); }
   topicBg(e) { if (e && e.target === e.currentTarget) this.closeTopic(); }
   topicOnline() { this.sfx('play'); var id = this.state.topic; this.setState({ topic: null, mode: 'classic' }); this.topicPick = id; this.openLobby(false, id); }
@@ -2723,7 +2780,8 @@ class Component extends React.Component {
   tourSkip() { this.tourEnd(true); }
   tourEnd(skipped) {
     this.tour = null; var P = this.prof, first = !P.tourDone; P.tourDone = true;
-    if (first && !P.welcomeGift) { P.welcomeGift = true; P.coins += 200; this.sfx('bigreveal'); this.later ? this.later(function () { }, 0) : 0; this.toast('Welcome gift: +200 coins. Have fun!'); }
+    if (first && !P.welcomeGift && this.live()) { P.welcomeGift = true; this.sfx('bigreveal'); this.netAct('welcome_gift'); }
+    else if (first && !P.welcomeGift) { P.welcomeGift = true; P.coins += 200; this.sfx('bigreveal'); this.later ? this.later(function () { }, 0) : 0; this.toast('Welcome gift: +200 coins. Have fun!'); }
     else if (!skipped) this.sfx('ding');
     this.save(); this.bump();
   }
@@ -2931,14 +2989,14 @@ class Component extends React.Component {
     }, 250);
   }
   finishAd() { this.lastAdAt = Date.now(); var A = this.ad, q = this.adQueued; this.ad = null; this.adQueued = null; this.bump(); if (A && A.then) A.then(); if (q) q(); }
-  claimAd() { var A = this.ad; if (!A || !A.done) return; if (A.kind === 'reward') { this.prof.coins += A.coins; this.prof.ads.n++; this.save(); this.toast('+' + A.coins + ' coins'); } this.finishAd(); }
+  claimAd() { var A = this.ad; if (!A || !A.done) return; if (A.kind === 'reward' && this.live()) { var thenA = A.then; A.then = null; this.netAct(A.mid ? 'double_coins' : 'reward_ad', A.mid ? { match_id: A.mid } : {}, null, function () { if (thenA) thenA(); }); } else if (A.kind === 'reward') { this.prof.coins += A.coins; this.prof.ads.n++; this.save(); this.toast('+' + A.coins + ' coins'); } this.finishAd(); }
   closeAd() { var A = this.ad; if (!A || A.kind !== 'reward') return; A.then = null; this.finishAd(); }
   watchRewardAd() { if (!this.adsLeftToday()) { this.toast('No more reward ads today. Come back tomorrow.'); return; } this.showAd('reward', null, { coins: REWARD_COINS }); }
   doubleCoins() {
     var r = this.result;
     if (!r || r.doubled || !this.adsLeftToday()) return;
     var self = this;
-    this.showAd('reward', function () { r.doubled = true; self.bump(); }, { coins: r.coins });
+    this.showAd('reward', function () { r.doubled = true; self.bump(); }, { coins: r.coins, mid: this.live() ? this.lastMid : null });
   }
   toggleNoAds() { this.prof.noAds = !this.prof.noAds; this.save(); this.toast(this.prof.noAds ? 'Simulated purchase: ads removed.' : 'Ads are back (demo).'); }
   postAd(fn) {
@@ -3236,26 +3294,30 @@ class Component extends React.Component {
   claimQuest(q) {
     var def = QUEST_POOL.filter(function (x) { return x.id === q.id; })[0];
     if (!def || q.claimed || q.progress < def.goal) return;
+    if (this.live()) return this.netAct('claim_quest', { id: q.id }, 'reward');
     q.claimed = true; this.prof.coins += def.r; this.addXp(CFG.econ.questXp); this.save(); this.sfx('reward'); this.toast('+' + def.r + ' coins and +' + CFG.econ.questXp + ' XP'); this.checkLevelUp();
   }
   checkLevelUp() { this.bump(); }
-  claimStreak(ms) { var S = this.prof.streak; if (S.count < ms.day || S.claimed.indexOf(ms.day) >= 0) return; S.claimed.push(ms.day); var l = this.grant(ms.r); this.save(); this.sfx('reward'); this.toast('Streak reward: ' + l); }
+  claimStreak(ms) { var S = this.prof.streak; if (S.count < ms.day || S.claimed.indexOf(ms.day) >= 0) return; if (this.live()) return this.netAct('claim_streak', { day: ms.day }, 'reward'); S.claimed.push(ms.day); var l = this.grant(ms.r); this.save(); this.sfx('reward'); this.toast('Streak reward: ' + l); }
   claimTier(i) {
     var Sx = this.prof.season, tier = Math.floor(Sx.xp / PASS_STEP);
     if (i >= tier || Sx.claimed.indexOf(i) >= 0) return;
+    if (this.live()) return this.netAct('claim_tier', { i: i }, 'promote');
     Sx.claimed.push(i); var l = this.grant(PASS_FREE[i]); this.save(); this.sfx('promote'); this.toast('Season reward: ' + l);
   }
   closeShopPv() { this.setState({ shopPv: null }); }
   shopAct(kind, it) {
     var P = this.prof, owned = P.owned[kind].indexOf(it.id) >= 0;
-    if (owned) { if (kind !== 'emote') { P.eq[kind] = it.id; this.save(); this.sfx('equip'); this.toast('Equipped: ' + it.name); } return; }
+    if (owned) { if (kind !== 'emote' && this.live()) return this.netAct('equip', { kind: kind, id: it.id }, 'equip'); if (kind !== 'emote') { P.eq[kind] = it.id; this.save(); this.sfx('equip'); this.toast('Equipped: ' + it.name); } return; }
     if (it.price == null || it.locked) return;
     if (P.coins < it.price) { this.toast('Not enough coins yet. Finish quests to earn more.'); return; }
+    if (this.live()) return this.netAct('buy', { kind: kind, id: it.id }, 'buy');
     P.coins -= it.price; P.owned[kind].push(it.id); if (kind !== 'emote') P.eq[kind] = it.id;
     this.save(); this.sfx('buy'); this.toast('Unlocked: ' + (it.name || it.t));
   }
   claimHoliday(id) {
-    var P = this.prof;
+    var P = this.prof, selfH = this;
+    if (this.live()) return this.netAct('claim_holiday', { id: id }, null, function () { selfH.snd('coin'); });
     if (P.owned.table.indexOf(id) < 0) P.owned.table.push(id);
     P.eq.table = id; this.save(); this.snd('coin'); this.toast('Equipped: ' + itemOf('table', id).name);
   }
@@ -3314,7 +3376,7 @@ class Component extends React.Component {
     if (this.source === 'tutorial') return this.finishTutorial();
     var g = this.g, live = g && g.winner < 0 && !this.result;
     if (live && this.srv) { var selfX = this, srcX = this.source, lvX = this.netLeave(true); if (lvX) lvX.then(function (r) { selfX.srvQuit(r, srcX); }, function () { }); }
-    if (live && this.source === 'online') { this.toast(CFG.rules.exitLp ? 'Left early. Counted as a loss (−' + CFG.rules.exitLp + ' season points).' : 'Left early. Counted as a loss.'); }
+    if (live && this.source === 'online') { this.toast(CFG.rules.exitLp ? 'Left early. Counted as a loss (−' + CFG.rules.exitLp + ' league points).' : 'Left early. Counted as a loss.'); }
     if (live && this.source === 'cup') this.cupForfeit();
     this.stopTune();
     if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup', exit: false }); return; } this.goHome(); }
@@ -3378,10 +3440,13 @@ class Component extends React.Component {
     var toFri = (5 - EV.dow + 7) % 7 || 7;
     evs.push({ cls: 'ev ev-chaos' + (EV.chaosLive ? ' live' : ''), live: EV.chaosLive, kicker: 'Weekend', title: 'Speed Weekend', sub: CFG.events.chaosTimer + ' seconds a question, double XP', cta: EV.chaosLive ? 'Play now' : 'Back on Friday', go: function () { if (EV.chaosLive) self.openLobby(true); else self.toast('Speed Weekend runs Friday to Sunday.'); } });
     evs.push({ cls: 'ev ev-cup' + (EV.cupLive ? ' live' : ''), live: EV.cupLive, kicker: 'Sat 20:00', title: 'Saturday Quiz Cup', sub: 'Four at a table. Win ' + CFG.econ.cupCoins + ' coins.', cta: EV.cupLive ? 'Enter the cup' : 'Practice the cup', go: function () { self.openCup(); } });
-    evs.push({ cls: 'ev ev-season ' + lg.cls, live: false, kicker: 'Season ' + P.season.n, title: lg.n + ' league', sub: this.seasonDaysLeft() + ' days left', cta: 'View ranks', go: function () { self.goTab('ranks'); } });
+    evs.push({ cls: 'ev ev-season ' + lg.cls, live: false, kicker: 'This week', title: lg.n + ' league', sub: 'Resets in ' + fmtLeft(weekEndAt(now) - now), cta: 'View ranks', go: function () { self.goTab('ranks'); } });
     if (EV.holiday === 'winter') evs.unshift({ cls: 'ev ev-winter live', live: true, kicker: 'December', title: 'Winter theme', sub: 'Free until 31 December', cta: P.owned.table.indexOf('winter') >= 0 ? (P.eq.table === 'winter' ? 'Equipped' : 'Equip') : 'Claim free theme', go: function () { self.claimHoliday('winter'); } });
     if (EV.holiday === 'summer') evs.unshift({ cls: 'ev ev-summer live', live: true, kicker: 'June', title: 'Summer theme', sub: 'A free sunny theme all month', cta: P.owned.table.indexOf('summer') >= 0 ? 'Equip' : 'Claim free theme', go: function () { self.claimHoliday('summer'); } });
     if (EV.holiday === 'valentine') evs.unshift({ cls: 'ev ev-valentine live', live: true, kicker: 'Valentine’s week', title: 'Play for Two', sub: 'Duels with a friend give double XP', cta: 'Challenge a friend', go: function () { self.openChallenge(); } });
+    /* themed events stored on the server (double XP, double coins, a topic bonus); the server applies them to the rewards */
+    ((!this.preview && this.wk && this.wk.events) || []).forEach(function (e) { var et = e.topic_id ? topicById(e.topic_id) : null, mu = '\u00d7' + (+e.mult || 2); if (e.kind === 'topic' && !et) return;
+      evs.unshift({ cls: 'ev ev-chaos live', live: true, kicker: 'Ends in ' + fmtLeft(Date.parse(e.ends_at) - now), title: e.title, sub: e.kind === 'topic' ? et.name + ' gives ' + mu + ' XP' : e.kind === 'coins' ? mu + ' coins for every game' : mu + ' XP for every game', cta: 'Play now', go: function () { if (et) self.openTopic(et.id); else self.openLobby(false); } }); });
     V.events = evs;
     // topics on the Play tab
     var liveT = this.liveTopics(), tod = this.topicOfDay(), favs = P.favs || [], spons = CFG.topics.sponsor || {};
@@ -3469,18 +3534,26 @@ class Component extends React.Component {
       var doneN = ((P.done || {})[tsT.id] || []).length, totalN = qCount(tsT.id);
       V.ts.illu = illuView(tsT.id); V.ts.bigCls = 'tp-art tc-' + tColor(tsT.id); V.ts.followers = fmtNum(topicFollowers(tsT.id) + (V.ts.fav ? 1 : 0)); V.ts.qcount = fmtNum(totalN); V.ts.lvlN = tLvl((P.tx || {})[tsT.id]);
       V.ts.donePct = totalN ? Math.round(100 * doneN / totalN) : 0; V.ts.doneLabel = doneN + ' of ' + totalN + ' questions done';
-      var dNow = new Date(now), mIdx = dNow.getFullYear() * 12 + dNow.getMonth(), MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], per = S.tPeriod;
-      var endM = new Date(dNow.getFullYear(), dNow.getMonth() + 1, 1);
-      V.tr = { title: per === 'all' ? 'ALL TIME' : per === 'prev' ? MN[(mIdx - 1) % 12].toUpperCase() : MN[mIdx % 12].toUpperCase(), left: per === 'month' ? 'Time left ' + fmtLeft(endM - now) : per === 'prev' ? 'Final standings' : 'Since launch',
-        prevLabel: per === 'all' ? MN[mIdx % 12] : per === 'prev' ? '' : MN[(mIdx - 1) % 12], hasPrev: per !== 'prev', nextLabel: per === 'prev' ? MN[mIdx % 12] : per === 'month' ? 'All time' : '', hasNext: per !== 'all',
+      var dNow = new Date(now), mIdx = dNow.getFullYear() * 12 + dNow.getMonth(), per = S.tPeriod;
+      /* rankings run by the week (Monday 00:00 UTC) */
+      V.tr = { title: per === 'all' ? 'All time' : per === 'prev' ? 'Last week' : 'This week', left: per === 'week' ? 'Time left ' + fmtLeft(weekEndAt(now) - now) : per === 'prev' ? 'Final standings' : 'Since launch',
+        prevLabel: per === 'all' ? 'This week' : per === 'prev' ? '' : 'Last week', hasPrev: per !== 'prev', nextLabel: per === 'prev' ? 'This week' : per === 'week' ? 'All time' : '', hasNext: per !== 'all',
         tabs: [['following', 'Following'], ['country', CC_NAME[P.cc] || 'Country'], ['global', 'Global']].map(function (x) { return { label: x[1], on: S.tBoard === x[0], cls: 'seg-b' + (S.tBoard === x[0] ? ' on' : ''), go: function () { if (S.tBoard !== x[0]) self.load('tboard', 450); self.setState({ tBoard: x[0] }); } }; }) };
-      var rr = TW.rng(hashStr(tsT.id + S.tBoard + per) % 99999 + 1), rows = [], base = per === 'all' ? 60000 : 24000;
-      var pool = S.tBoard === 'following' ? (P.friends.length ? P.friends.map(function (f) { return { user: f.name, cc: f.cc }; }) : FRIEND_NAMES.map(function (n) { return { user: n, cc: 'SI' }; })) : S.tBoard === 'country' ? SLO_NAMES.map(function (n) { return { user: n, cc: P.cc }; }) : WORLD;
-      pool.slice(0, 14).forEach(function (w) { rows.push({ name: w.user, cc: w.cc, xp: Math.round(base * Math.pow(rr(), 2.2)) }); });
-      var mineXp = per === 'all' ? (P.tx || {})[tsT.id] || 0 : per === 'prev' ? (P.txm || {})[(mIdx - 1) + ':' + tsT.id] || 0 : (P.txm || {})[mIdx + ':' + tsT.id] || 0;
-      rows.push({ name: P.name, cc: P.cc, xp: mineXp, me: true }); rows.sort(function (a, b) { return b.xp - a.xp; });
-      V.trows = rows.slice(0, 10).map(function (x, i) { return { rank: i + 1, name: x.name + (x.me ? ' (you)' : ''), look: x.me ? P.look : lookFromSeed(x.name), avCls: AVS[(x.me ? P.look : lookFromSeed(x.name)).bg], flag: FLAGS[x.cc] || FLAGS.XX, xp: x.xp >= 10000 ? (x.xp / 1000).toFixed(1) + 'K' : fmtNum(x.xp), cls: 'brow' + (x.me ? ' me' : '') + (i < 3 ? ' top' + (i + 1) : '') }; });
-      var myI = rows.findIndex(function (x) { return x.me; }); V.trMine = myI >= 10; V.trMy = { rank: myI + 1, xp: fmtNum(mineXp) }; V.ts.rankN = mineXp > 0 ? '#' + (myI + 1) : '\u2013';
+      if (this.live()) {
+        /* real rows from the server: world players look like everyone else */
+        var tData = this.netBoard(tsT.id + '|' + S.tBoard + '|' + per, function () { return net.board(tsT.id, S.tBoard, per); }), tMe = (tData || []).filter(function (x) { return x.is_me; })[0];
+        V.tr.loading = tData == null;
+        V.trows = (tData || []).slice(0, 10).map(function (x) { var lkT = x.is_me ? P.look : x.look && Object.keys(x.look).length ? Object.assign({}, newProfile().look, x.look) : lookFromSeed(x.username); return { rank: x.rank, name: x.username + (x.is_me ? ' (you)' : ''), look: lkT, avCls: AVS[lkT.bg] || AVS[1], flag: FLAGS[x.country] || FLAGS.XX, xp: x.points >= 10000 ? (x.points / 1000).toFixed(1) + 'K' : fmtNum(x.points), cls: 'brow' + (x.is_me ? ' me' : '') + (x.rank <= 3 ? ' top' + x.rank : '') }; });
+        V.trMine = !!tMe && !(tData || []).slice(0, 10).some(function (x) { return x.is_me; }); V.trMy = { rank: tMe ? tMe.rank : 0, xp: fmtNum(tMe ? tMe.points : 0) }; V.ts.rankN = tMe ? '#' + tMe.rank : '\u2013';
+      } else {
+  var rr = TW.rng(hashStr(tsT.id + S.tBoard + per) % 99999 + 1), rows = [], base = per === 'all' ? 60000 : 24000;
+        var pool = S.tBoard === 'following' ? (P.friends.length ? P.friends.map(function (f) { return { user: f.name, cc: f.cc }; }) : FRIEND_NAMES.map(function (n) { return { user: n, cc: 'SI' }; })) : S.tBoard === 'country' ? SLO_NAMES.map(function (n) { return { user: n, cc: P.cc }; }) : WORLD;
+        pool.slice(0, 14).forEach(function (w) { rows.push({ name: w.user, cc: w.cc, xp: Math.round(base * Math.pow(rr(), 2.2)) }); });
+        var mineXp = per === 'all' ? (P.tx || {})[tsT.id] || 0 : per === 'prev' ? (P.txm || {})[(mIdx - 1) + ':' + tsT.id] || 0 : (P.txm || {})[mIdx + ':' + tsT.id] || 0;
+        rows.push({ name: P.name, cc: P.cc, xp: mineXp, me: true }); rows.sort(function (a, b) { return b.xp - a.xp; });
+        V.trows = rows.slice(0, 10).map(function (x, i) { return { rank: i + 1, name: x.name + (x.me ? ' (you)' : ''), look: x.me ? P.look : lookFromSeed(x.name), avCls: AVS[(x.me ? P.look : lookFromSeed(x.name)).bg], flag: FLAGS[x.cc] || FLAGS.XX, xp: x.xp >= 10000 ? (x.xp / 1000).toFixed(1) + 'K' : fmtNum(x.xp), cls: 'brow' + (x.me ? ' me' : '') + (i < 3 ? ' top' + (i + 1) : '') }; });
+        var myI = rows.findIndex(function (x) { return x.me; }); V.trMine = myI >= 10; V.trMy = { rank: myI + 1, xp: fmtNum(mineXp) }; V.ts.rankN = mineXp > 0 ? '#' + (myI + 1) : '\u2013';
+      }
       V.challengeList = P.friends.concat(P.recent.filter(function (r) { return !P.friends.some(function (f) { return f.name === r.name; }); }).slice(0, 4)).slice(0, 8).map(function (f) { var on = self.isOnline(f.name); return { name: f.name, flag: FLAGS[f.cc] || FLAGS.XX, avCls: AVS[lookFromSeed(f.name).bg], look: lookFromSeed(f.name), status: on ? 'Online' : 'Plays later', stCls: 'fr-st' + (on ? ' on' : ''), go: function () { self.challengeFriend(f); } }; });
       V.hasChallengeList = V.challengeList.length > 0; V.noChallengeList = !V.hasChallengeList; V.showChallenge = !!S.challenge;
     } else { V.trows = []; V.challengeList = []; V.showChallenge = false; V.tr = {}; }
@@ -3504,13 +3577,15 @@ class Component extends React.Component {
       miles: STREAK_MILES.map(function (ms) { var cl = STK.claimed.indexOf(ms.day) >= 0; return { day: ms.day, reward: rewardLabel(ms.r), canClaim: STK.count >= ms.day && !cl, claimed: cl, cls: 'ms' + (STK.count >= ms.day ? ' got' : ''), claim: function () { self.claimStreak(ms); } }; }) };
     var SX = P.season, tier = Math.floor(SX.xp / PASS_STEP);
     V.ss = { n: SX.n, daysLeft: this.seasonDaysLeft() + ' days left', tier: Math.min(tier, 10), tierPct: tier >= 10 ? 100 : Math.round(100 * (SX.xp % PASS_STEP) / PASS_STEP), tierXpLabel: tier >= 10 ? 'pass complete' : (SX.xp % PASS_STEP) + ' / ' + PASS_STEP + ' XP to next tier',
-      tiers: PASS_FREE.map(function (r, i) { var cl = SX.claimed.indexOf(i) >= 0, got = i < tier; return { n: i + 1, free: rewardLabel(r), prem: rewardLabel(PASS_PREM[i]), canClaim: got && !cl, claimed: cl, cls: 'tier' + (got ? ' got' : ''), claim: function () { self.claimTier(i); } }; }) };
+      tiers: PASS_FREE.map(function (r, i) { var cl = SX.claimed.indexOf(i) >= 0, got = i < tier; return { n: i + 1, free: rewardLabel(r), prem: 'Coming soon', canClaim: got && !cl, claimed: cl, cls: 'tier' + (got ? ' got' : ''), claim: function () { self.claimTier(i); } }; }) };
 
     // ranks tab
     var nextL = LEAGUES[LEAGUES.indexOf(lg) + 1];
-    V.lg = { name: lg.n + ' league', cls: lg.cls, pct: nextL ? Math.round(100 * ((SX.lp || 0) - lg.min) / (nextL.min - lg.min)) : 100,
-      sub: nextL ? (SX.lp || 0) + ' points. ' + (nextL.min - (SX.lp || 0)) + ' more for ' + nextL.n + '.' : (SX.lp || 0) + ' points. Top league.',
-      ladder: LEAGUES.map(function (x) { return { name: x.n, min: x.min + '+', cls: 'ld ' + x.cls + (x === lg ? ' on' : '') }; }) };
+    /* weekly promotion and relegation: enough points this week moves up a league on Monday 00:00 UTC, too few moves down */
+    var lgUp = CFG.leagues.promote || 150, lgStay = CFG.leagues.stay || 50, lpW = SX.lp || 0, lgEnd = this.wk && this.wk.ends_at ? Date.parse(this.wk.ends_at) : weekEndAt(now);
+    V.lg = { name: lg.n + ' league', cls: lg.cls, pct: Math.max(0, Math.min(100, Math.round(100 * lpW / lgUp))), left: 'Resets in ' + fmtLeft(lgEnd - now),
+      sub: lpW >= lgUp ? (nextL ? lpW + ' points this week. You move up to ' + nextL.n + ' on Monday.' : lpW + ' points this week. You stay in the top league.') : lpW < lgStay && lg !== LEAGUES[0] ? lpW + ' points this week. ' + (lgStay - lpW) + ' more to stay in ' + lg.n + '.' : nextL ? lpW + ' points this week. ' + (lgUp - lpW) + ' more to move up to ' + nextL.n + '.' : lpW + ' points this week. Top league.',
+      ladder: LEAGUES.map(function (x) { return { name: x.n, min: '', cls: 'ld ' + x.cls + (x === lg ? ' on' : '') }; }) };
     V.lb2 = this.boardView(S.board, now);
     V.hof = this.hofView(now);
 
@@ -3674,7 +3749,7 @@ class Component extends React.Component {
     V.shopAds = { rewardSub: adsLeft ? adsLeft + ' of ' + REWARD_PER_DAY + ' left today' : 'Back tomorrow', canReward: adsLeft > 0, noReward: adsLeft <= 0,
       noAdsTitle: P.noAds ? 'Ads removed' : 'Remove ads', noAdsSub: P.noAds ? 'No ads before or between games. Reward ads stay optional.' : 'No ads before or between games · price set at launch',
       noAdsBtn: P.noAds ? 'Undo (demo)' : 'Simulate purchase' };
-    V.exitText = this.source === 'online' ? (CFG.rules.exitLp ? 'Leaving counts as a loss: −' + CFG.rules.exitLp + ' season points.' : 'Leaving counts as a loss.') : this.source === 'cup' ? 'Leaving knocks you out of the cup.' : 'This game won’t count.';
+    V.exitText = this.source === 'online' ? (CFG.rules.exitLp ? 'Leaving counts as a loss: −' + CFG.rules.exitLp + ' league points.' : 'Leaving counts as a loss.') : this.source === 'cup' ? 'Leaving knocks you out of the cup.' : 'This game won’t count.';
     V.showRules = !!S.rules;
     V.hasReport = !!S.report; var RP = S.report || {};
     V.rpt = { q: RP.text, cantSend: !RP.reason };
@@ -3707,7 +3782,7 @@ class Component extends React.Component {
       emailNote: AC.email ? AC.email : AC.pendingEmail ? 'Check your inbox for ' + AC.pendingEmail : '' };
     V.showStart = !!S.start && S.screen === 'hub' && !S.consent && !S.beta; if (V.showStart) { var sids = START_IDS.filter(function (x) { var t = topicById(x); return t && !t.audio; }).slice(0, 9); V.startTiles = sids.map(function (id) { var t = topicById(id); return { name: t.name, illu: illuView(id), cls: 'itile tc-' + tColor(id), pick: function () { self.startPick(id); } }; }); V.startMe = { name: P.name, look: P.look, avCls: AVS[P.look.bg] || AVS[1] }; }
     V.booting = !!this.booting;
-    V.busyBoard = this.isBusy('board'); V.busyTBoard = this.isBusy('tboard'); V.busyReport = this.isBusy('report'); V.notBusyReport = !V.busyReport; V.boardCls = 'board' + (V.busyBoard ? ' is-hidden' : ''); V.skel = [1, 2, 3, 4, 5, 6];
+    V.busyBoard = this.isBusy('board') || !!(V.lb2 && V.lb2.loading); V.busyTBoard = this.isBusy('tboard') || !!(V.tr && V.tr.loading); V.busyReport = this.isBusy('report'); V.notBusyReport = !V.busyReport; V.boardCls = 'board' + (V.busyBoard ? ' is-hidden' : ''); V.skel = [1, 2, 3, 4, 5, 6];
     var LG = S.legal && LEGAL[S.legal]; V.hasLegal = !!LG; V.legal = LG ? { title: LG.title, updated: 'Last updated ' + LG.updated, intro: LG.intro, sections: LG.sections.map(function (x, i) { return { h: (i + 1) + '. ' + x.h, p: x.p.map(function (t) { return { t: t }; }) }; }), other: S.legal === 'terms' ? 'Privacy Policy' : 'Terms of Use', isTerms: S.legal === 'terms', isPriv: S.legal !== 'terms' } : {};
     V.set.adsP = 'set-row' + (S.adsP ? ' on' : ''); V.set.ana = 'set-row' + (S.ana ? ' on' : ''); V.adsPOn = !!S.adsP; V.anaOn = !!S.ana;
     V.guide = { show: !!(this.guide && this.guide.open) && S.screen === 'hub' };
@@ -3801,6 +3876,22 @@ class Component extends React.Component {
     var dow = new Date(now).getDay(), frac = (((dow + 6) % 7) + new Date(now).getHours() / 24 + 0.3) / 7;
     var mp = this.meProfile(), rows = [];
     var mk = function (name, flag, av, score) { return { name: name, flag: flag, hasFlag: !!flag, av: av, score: score }; };
+    var tabsB = [['friends', 'Friends'], ['slo', CC_NAME[P.cc] || 'Country'], ['world', 'World'], ['countries', 'Countries']].map(function (t) { return { label: t[1], on: which === t[0], cls: 'seg-b' + (which === t[0] ? ' on' : ''), go: function () { if (which !== t[0]) self.load('board', 450); self.setState({ board: t[0] }); } }; });
+    if (this.live()) {
+      /* real rows from the server, this week (Monday 00:00 UTC); Countries adds up the points of each country's players */
+      var isC = which === 'countries', scope = which === 'friends' ? 'following' : which === 'slo' ? 'country' : 'global';
+      var data = isC ? this.netBoard('countries|week', function () { return net.countryBoard('week'); }) : this.netBoard('|' + scope + '|week', function () { return net.board(null, scope, 'week'); });
+      var all = (data || []).map(function (x) {
+        if (isC) return { rank: x.rank, name: ccName(x.country), flag: FLAGS[x.country] || FLAGS.XX, hasFlag: true, noAv: true, score: x.points, me: !!x.is_mine };
+        var lkB = x.is_me ? P.look : x.look && Object.keys(x.look).length ? Object.assign({}, newProfile().look, x.look) : lookFromSeed(x.username);
+        return { rank: x.rank, name: x.username + (x.is_me ? ' (you)' : ''), flag: FLAGS[x.country] || FLAGS.XX, hasFlag: true, av: AVS[lkB.bg] || AVS[1], look: lkB, score: x.points, me: !!x.is_me };
+      });
+      var showL = all.slice(0, 10), mineL = all.filter(function (x) { return x.me; })[0];
+      if (mineL && showL.indexOf(mineL) < 0) showL.push(mineL);
+      if (!mineL && !isC && data) showL.push({ rank: '\u2013', name: mp.name + ' (you)', flag: mp.flag, hasFlag: true, av: mp.av, look: P.look, score: 0, me: true });
+      return { resetIn: fmtLeft((this.wk && this.wk.ends_at ? Date.parse(this.wk.ends_at) : weekEndAt(now)) - now), loading: data == null, tabs: tabsB,
+        rows: showL.map(function (x) { return { rank: x.rank, name: x.name, initial: x.name.charAt(0).toUpperCase(), avCls: x.noAv ? undefined : x.av, look: x.look, noAv: !!x.noAv, flag: x.flag, hasFlag: x.hasFlag, score: fmtNum(x.score) + ' pts', cls: 'brow' + (x.me ? ' me' : '') + (x.rank <= 3 ? ' top' + x.rank : '') }; }) };
+    }
     if (which === 'friends') (P.friends.length ? P.friends.map(function (f) { return f.name; }) : FRIEND_NAMES).forEach(function (n, i) { rows.push(mk(n, FLAGS.SI, AVS[(i + 2) % 8], Math.round((200 + r() * 1400) * frac))); });
     else if (which === 'slo') for (var i = 0; i < 24; i++) rows.push(mk(SLO_NAMES[i % SLO_NAMES.length], (FLAGS[P.cc] || FLAGS.XX), AVS[i % 8], Math.round((300 + 2600 * Math.pow(r(), 1.6)) * frac)));
     else for (var j = 0; j < 24; j++) { var w = WORLD[(j * 7) % WORLD.length]; rows.push(mk(w.user, FLAGS[w.cc], AVS[j % 8], Math.round((500 + 4200 * Math.pow(r(), 1.8)) * frac))); }
@@ -3811,7 +3902,7 @@ class Component extends React.Component {
     if (meIdx >= 10) show.push(Object.assign({ rank: meIdx + 1 }, rows[meIdx]));
     var nextMon = new Date(now); nextMon.setHours(0, 0, 0, 0); nextMon.setDate(nextMon.getDate() + (((8 - nextMon.getDay()) % 7) || 7));
     return { resetIn: fmtLeft(nextMon - now),
-      tabs: [['friends', 'Friends'], ['slo', CC_NAME[P.cc] || 'Country'], ['world', 'World']].map(function (t) { return { label: t[1], on: which === t[0], cls: 'seg-b' + (which === t[0] ? ' on' : ''), go: function () { if (which !== t[0]) self.load('board', 450); self.setState({ board: t[0] }); } }; }),
+      tabs: tabsB.slice(0, 3),
       rows: show.map(function (x) { return { rank: x.rank, name: x.name, initial: x.name.charAt(0).toUpperCase(), avCls: x.av, flag: x.flag, hasFlag: x.hasFlag, score: fmtNum(x.score) + ' pts', cls: 'brow' + (x.me ? ' me' : '') + (x.rank <= 3 ? ' top' + x.rank : '') }; }) };
   }
   hofView(now) {

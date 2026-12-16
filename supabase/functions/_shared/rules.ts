@@ -191,14 +191,18 @@ export function refreshPeriods(cfg: Cfg, P: Progress, xp: number, t: number, tz:
     P.quests = { day: dn, list: pick.map((q) => ({ id: q.id, progress: 0, claimed: false })) };
   }
   const sn = Math.floor((dn - GAME.SEASON_EPOCH) / 28) + 1;
-  if (P.season.n !== sn) P.season = { n: sn, xp: 0, lp: Math.round((P.season.lp || 0) * 0.5), claimed: [] };
+  // a new free season pass every 4 weeks; league points are weekly and live in profiles.league_points
+  if (P.season.n !== sn) P.season = { n: sn, xp: 0, lp: 0, claimed: [] };
   const wk = weekNum(t, tz);
   if (P.week.n !== wk) P.week = { n: wk, score: 0 };
   if (P.streak.last >= 0 && dn - P.streak.last > 2) { P.streak.count = 0; P.streak.claimed = []; }
+  // one missed day is forgiven once a week; with this week's freeze already used the streak is over
+  if (P.streak.last >= 0 && dn - P.streak.last === 2 && P.streak.freezeWeek === wk) { P.streak.count = 0; P.streak.claimed = []; }
 }
 
 // Wallet = the columns that live outside progress (profiles.xp, player_private.coins).
-export type Wallet = { xp: number; coins: number };
+// lp = league points of the running week (profiles.league_points)
+export type Wallet = { xp: number; coins: number; lp?: number };
 
 export function rewardLabel(r: any): string {
   if (!r) return "";
@@ -222,7 +226,7 @@ export function addXp(P: Progress, W: Wallet, xp: number) {
   const after = levelInfo(W.xp).level;
   const labels: string[] = [];
   for (let L = before + 1; L <= after; L++) labels.push(grant(P, W, (GAME.LEVEL_REWARDS as any)[L] || { coins: 100 }));
-  return after > before ? { level: after, reward: labels.join(" · ") } : null;
+  return after > before ? { level: after, reward: labels.join(", ") } : null;
 }
 
 // computeRewards(): the result screen numbers, applied to progress + wallet.
@@ -239,7 +243,20 @@ export type MatchOutcome = {
   computerSeats: number;    // seats shown with a BOT tag (vs Computer, room computer seats)
   log: { id: string; ok: boolean; t: number | null }[];
   audio: boolean;
+  events?: GameEvent[];     // themed events running now (game_events)
 };
+export type GameEvent = { kind: "xp" | "coins" | "topic"; topic_id?: string | null; mult: number };
+// What the running events multiply for a game in this topic.
+export function eventMults(evs: GameEvent[] | undefined, topicId: string) {
+  let xp = 1, coins = 1;
+  for (const e of evs || []) {
+    const m = Math.max(1, Math.min(5, Number(e.mult) || 1));
+    if (e.kind === "xp") xp *= m;
+    else if (e.kind === "coins") coins *= m;
+    else if (e.kind === "topic" && e.topic_id === topicId) xp *= m;
+  }
+  return { xp, coins };
+}
 export function computeRewards(cfg: Cfg, P: Progress, W: Wallet, o: MatchOutcome, t: number, tz: number) {
   refreshPeriods(cfg, P, W.xp, t, tz);
   const EC = cfg.econ;
@@ -247,16 +264,17 @@ export function computeRewards(cfg: Cfg, P: Progress, W: Wallet, o: MatchOutcome
   const fast = o.kind === "quiz" ? o.log.filter((l) => l.ok && l.t != null && l.t < 2).length : 0;
   const match = o.kind === "floor" ? o.rights * 15 : o.score, finish = o.quit ? 0 : EC.xpBase, victory = o.win ? EC.xpWin : 0;
   let xp = match + finish + victory + correct * (EC.xpCorrect || 0);
-  const mult = (o.speed ? cfg.events.chaosMult : 1) * (o.topicId === o.topicOfDay ? EC.topicDayMult : 1);
-  xp *= mult;
-  let coins = EC.coinBase + (o.win ? EC.coinWin : 0) + (perfect ? EC.perfectCoins : 0);
+  const EM = eventMults(o.events, o.topicId);
+  const mult = (o.speed ? cfg.events.chaosMult : 1) * (o.topicId === o.topicOfDay ? EC.topicDayMult : 1) * EM.xp;
+  xp = Math.round(xp * mult);
+  let coins = Math.round((EC.coinBase + (o.win ? EC.coinWin : 0) + (perfect ? EC.perfectCoins : 0)) * EM.coins);
   if (o.practice) { xp = Math.round(xp * EC.practicePct / 100); coins = Math.round(coins * EC.practiceCoinPct / 100); }
   let lp = 0, half = false;
   if (o.ranked) {
     lp = Math.max(0, o.win ? cfg.leagues.win : (o.place === 1 && o.seats > 2 ? cfg.leagues.second : cfg.leagues.loss));
-    // leaving counts like any other loss in the league; a lost connection never costs league points
-    if (o.drop && !o.win) lp = Math.max(0, lp);
     if (o.computerSeats >= 2 && cfg.leagues.botHalf) { lp = Math.round(lp / 2); half = true; }
+    // leaving a duel costs league points (never below zero); a lost connection never does
+    if (o.quit && !o.drop && !o.win) { lp = -Math.max(0, cfg.rules.exitLp || 0); half = false; }
   }
   const dnp = dayNum(t, tz);
   P.played = P.played || {};
@@ -277,7 +295,7 @@ export function computeRewards(cfg: Cfg, P: Progress, W: Wallet, o: MatchOutcome
   if (!P.best[o.topicId] || o.score > P.best[o.topicId]) P.best[o.topicId] = o.score;
   P.played[dnp] = (P.played[dnp] || []).concat(newTopic ? [o.topicId] : []);
   for (const k of Object.keys(P.played)) if (+k < dnp - 2) delete P.played[k];
-  if (o.ranked) { const lp0 = P.season.lp || 0; P.season.lp = Math.max(0, lp0 + lp); lp = P.season.lp - lp0; }
+  if (o.ranked) { const lp0 = W.lp || 0; W.lp = Math.max(0, lp0 + lp); lp = W.lp - lp0; }
   const S0 = P.stats;
   S0.games++; if (o.win) S0.wins++;
   S0.correct = (S0.correct || 0) + correct;

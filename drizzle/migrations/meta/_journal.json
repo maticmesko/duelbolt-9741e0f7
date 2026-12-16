@@ -36,6 +36,13 @@
       "when": 1797427181860,
       "tag": "0004_question_level_override_on_staff_edit",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797428858732,
+      "tag": "0005_weekly_leagues_boards_events",
+      "breakpoints": true
     }
   ]
 }

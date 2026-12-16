@@ -1104,7 +1104,7 @@ class Component extends React.Component {
     loader().then(function (rows) { B[key] = { rows: rows || [], at: Date.now() }; self.bump(); }, function () { B[key] = { rows: (c && c.rows) || [], at: Date.now() - 45000 }; self.bump(); });
     return c ? c.rows : null;
   }
-  netFail(e) { if (e && e.code === 'beta') { this.betaNeed = true; if (!this.state.beta) this.setState({ beta: { code: '', err: '', busy: false } }); return; } this.toast((e && e.message) || 'Something went wrong. Try again.'); }
+  netFail(e) { if (e && e.code === 'beta') return; this.toast((e && e.message) || 'Something went wrong. Try again.'); }
   /* the settings that live in the server prefs; netBoot keeps a copy so a change made while the boot is still running is not overwritten by the server values */
   prefsNow() { var S = this.state, P = this.prof; return { sound: S.sound, music: S.music, theme: S.theme, cb: S.cb, motion: S.motion, haptics: S.haptics, mode: S.mode, favs: (P.favs || []).slice(), tutDone: !!P.tutDone, tourDone: !!P.tourDone }; }
   netBoot() { var self = this, k = this.bootK = (this.bootK || 0) + 1; this.prefs0 = this.prefsNow(); net.boot().then(function (r) { if (k !== self.bootK) return; self.netApply(r); }).catch(function (e) { if (k === self.bootK) self.netFail(e); }); }
@@ -1116,7 +1116,7 @@ class Component extends React.Component {
     if (r.cfg && r.cfg.rules) { try { loadCfg(r.cfg); window.localStorage.setItem('bb-admin', JSON.stringify({ cfg: r.cfg })); } catch (e) { } } /* kept for the next start, so Home paints with the live settings */
     try { applyTopics(r.topics); } catch (e) { }
     if (this.myPid && !this.plUn) this.plUn = net.listen('player:' + this.myPid, function (ev, p) { self.plHint(ev, p || {}); });
-    this.betaNeed = !!(r.cfg && r.cfg.beta && r.cfg.beta.inviteOnly) && !pv.beta_ok;
+    this.betaNeed = false; /* closed beta removed (v5): everyone plays straight away */
     if (pf.username) {
       P.name = pf.username; P.created = true;
       if (pf.look && typeof pf.look === 'object' && Object.keys(pf.look).length) { P.look = Object.assign({}, newProfile().look, pf.look); P.av = P.look.bg; }
@@ -3665,6 +3665,9 @@ class Component extends React.Component {
     if (becT.length >= 2) V.homeRowsB.push(row('Because you played ' + lastTopic.name, 'More from ' + lastTopic.cat, becT, this.goTopics));
     if (newR.length) V.homeRowsB.push(row('New in DUELBOLT', '', newR, this.goTopics));
     if (pickR.length) V.homeRowsB.push(row('Editor’s picks', 'Chosen by the DUELBOLT team, new every day', pickR, this.goTopics));
+    /* every category as its own row, so the whole catalogue is visible from Home (v5) */
+    var catsH = {}; liveT.forEach(function (t) { if (!t.audio || true) (catsH[t.cat] = catsH[t.cat] || []).push(t); });
+    Object.keys(catsH).sort(function (a, b) { return catsH[b].length - catsH[a].length || (a < b ? -1 : 1); }).forEach(function (c) { V.homeRowsB.push(row(c, catsH[c].length + ' topics', rot(catsH[c], dn0), function () { self.goTopics(); })); });
     // one spotlight instead of a wall of cards: live event > claimable quests > Floor duel intro > next event
     var live1 = evs.filter(function (e) { return e.live && !/ev-season|ev-quests/.test(e.cls); })[0], qEv = evs.filter(function (e) { return /ev-quests/.test(e.cls); })[0];
     var floorNew = !((P.stats && P.stats.floor) || 0) && !((P.tx && Object.keys(P.tx).length === 0));
@@ -3957,7 +3960,7 @@ class Component extends React.Component {
     var HP = S.help; V.showHelp = !!HP && !this.preview; V.help = HP ? { msg: HP.msg, email: HP.email, err: HP.err || '', hasErr: !!HP.err, busy: !!HP.busy, mail: LEGAL_MAIL, topics: HELP_TOPICS.map(function (t) { return { label: t[1], cls: 'reason' + (HP.topic === t[0] ? ' on' : ''), on: HP.topic === t[0] ? 'true' : 'false', pick: function () { self.helpSet({ topic: t[0] }); } }; }) } : {};
     V.showA2hs = !!S.a2hs && !this.preview; V.a2hs = S.a2hs ? { isPrompt: S.a2hs.kind === 'prompt', isIos: S.a2hs.kind === 'ios' } : {};
     V.dataNote = this.dataBusy ? 'Getting your data' : 'a copy of everything we store about you'; V.helpMail = LEGAL_MAIL;
-    var BT = S.beta; V.showBeta = !!BT && !S.consent && !this.preview; V.beta = BT ? { code: BT.code, err: BT.err || '', hasErr: !!BT.err, busy: !!BT.busy } : {};
+    var BT = S.beta; V.showBeta = false; V.beta = BT ? { code: BT.code, err: BT.err || '', hasErr: !!BT.err, busy: !!BT.busy } : {};
     /* hand-added sheets: a player's sheet (follow, challenge, block, report), the guest name, sending a challenge link */
     var PLS = S.pl; V.showPlayer = !!PLS && !this.preview;
     if (PLS) { var plLk = PLS.look && Object.keys(PLS.look).length ? Object.assign({}, newProfile().look, PLS.look) : lookFromSeed(PLS.name), plFol = P.friends.some(function (f) { return f.pid === PLS.pid || f.name === PLS.name; }), plBl = this.isBlocked(PLS.pid);

@@ -192,7 +192,7 @@ var CFG_DEFAULTS = {
   topics: { off: {}, sponsor: {}, ofDay: '', custom: [] },
   questions: { off: {}, edit: {}, add: {} },
   announce: { on: false, text: '', kind: 'info' },
-  beta: { inviteOnly: true },
+  beta: { inviteOnly: false },
   notify: { email: false }
 };
 var IMG_BLOB = {}; // canvas only
@@ -346,7 +346,7 @@ var FORMS = {
     ['bots.chat', 'Reactions from computer players', 'bool', {}], ['bots.skillAdj', 'Accuracy adjustment for all computer players', 'num', { min: -30, max: 30, unit: '% points', help: 'Negative makes them easier. Matching already picks an opponent near the player’s topic level.' }]
   ],
   beta: [
-    ['beta.inviteOnly', 'Invite only', 'bool', { help: 'While on, new players need an invite code after the consent window.' }]
+    ['beta.inviteOnly', 'Invite only (removed from the game)', 'bool', { help: 'The game no longer asks for invite codes.' }]
   ],
   announce: [
     ['announce.on', 'Show the announcement', 'bool', {}],

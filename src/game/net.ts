@@ -145,7 +145,7 @@ async function bootOnce(): Promise<Boot> {
   await ensureSession();
   const [state, cfgRow, tp] = await Promise.all([
     rpc<Dict>("my_state"),
-    supabase.from("app_config").select("cfg").eq("id", 1).maybeSingle(),
+    rpc<Dict>("game_config").catch(() => null),
     topics().catch(() => null),
   ]);
   if (!state) throw netError("profile", undefined, 409);
@@ -155,7 +155,7 @@ async function bootOnce(): Promise<Boot> {
   // Settings changed here and not saved yet win over what the server still has.
   if (priv) priv["prefs"] = { ...prefs, ...sendingPrefs, ...pendingPrefs };
   cacheSet(state);
-  return { state, cfg: ((cfgRow.data?.cfg as Dict | null) || {}) as Dict, account: await account(), topics: tp };
+  return { state, cfg: (cfgRow || {}) as Dict, account: await account(), topics: tp };
 }
 
 // Rolls quests, season, week and streak over on the server. Before the invite code and the

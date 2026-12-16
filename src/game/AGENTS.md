@@ -10,3 +10,4 @@
 - The public profile `/u/$name` reads `public_profile` (callable signed out) and must not boot a player session; "Challenge me" hands over to the game with `/?vs=<name>&t=<topic>`.
 - Challenge emails (`_shared/notify.ts`, Resend through the connector gateway) send only when `cfg.notify.email` is true and the Resend connection is linked; the default is false in all three config defaults.
 - Hand-added in `views.tsx` for social (re-apply if regenerated): `PlayerView`, `GuestView`, `SendView`, the `hasMore` buttons on player rows and challenge cards, the Blocked list, the `V.hasHero` / `V.noTopics` / `V.hasHof` guards on Home, Topics and Ranks.
+- Players read the live settings only through the `game_config()` database function (`net.ts` boot); the `app_config` table is readable by staff only. Why: a shared read rule on the table exposed editor details to every guest; add server-only settings keys to the function's strip list.

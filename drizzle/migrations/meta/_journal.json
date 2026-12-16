@@ -57,6 +57,13 @@
       "when": 1797431344192,
       "tag": "0007_social_fk_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797431617670,
+      "tag": "0008_app_config_staff_read_game_config_fn",
+      "breakpoints": true
     }
   ]
 }

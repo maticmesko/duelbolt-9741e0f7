@@ -1439,6 +1439,7 @@ export type Database = {
         }
       }
       follow: { Args: { _id: string }; Returns: undefined }
+      game_config: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

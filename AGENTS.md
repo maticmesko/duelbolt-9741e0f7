@@ -47,3 +47,10 @@ use the editor.
 - Duel rule numbers live in `cfg.rules` and league numbers in `cfg.leagues` (`app_config`), with the same defaults in three places: `GAME.CFG_DEFAULTS` in `supabase/functions/_shared/data.ts`, `CFG_DEFAULTS` in `Game.tsx` and in `Admin.tsx`. Change all three together. Why: server and client must time and score a duel the same way.
 - Question choice is server-only: the SQL function `question_pool` orders the pool (unseen first, then seen longest ago, without today's Daily Duel questions, published and visible only) and `pickPack`/`levelPlan` in `_shared/rules.ts` pick the mix. `finishMatch` records seen questions and answer stats (`question_stats_add`). Tests for these rules load `rules.ts` by path (`src/test/duelRules.test.ts`), because the functions are Deno code outside the app typecheck.
 - A lost connection in a match goes through `srvDrop` in `Game.tsx` and the `resume` action of `match`: every in-match call that can fail passes its retry as the third argument of `netMatchFail`. Why: the clock must pause and the same call must be repeated, not the player sent Home.
+
+## v5 (16 Dec 2026), hand-made in the repo
+- Topic colours: `TOPIC_HEX` + `.tt-<id>` classes; `tcls(tid)` gives both class names. The duel takes the topic colour via `setTopicColour` (`--tc` on <html>). Answers are neutral; colour only marks right/wrong.
+- `ILLU` holds the 62 hand-drawn topic illustrations (flat, drawn for each topic's own colour). The admin library (`ILLU_LIB`) has the same art.
+- Admin: To do start page, Ctrl/Cmd+K search, one-CSV import (+ pictures ZIP via fflate, loaded on demand), question table with inline edit and bulk actions. Drafts = `questions.published = false`.
+- Ads: own campaigns only (no Google, no house promo). Places: inter, banner, reward (video), topic (sponsored topic), duel (duel sponsor). Videos upload straight to the `question-photos` bucket under `ads/`. Views/clicks also go to `rpc ad_hit`.
+- Keep the "v5", "v5b", "lite mode" and "admin v5" blocks at the end of `src/game/main.css`.

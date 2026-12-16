@@ -180,7 +180,7 @@ var PERSONAS = [
 ];
 var LEAGUES = [{ n: 'Bronze', min: 0, cls: 'lg-bronze', lvl: 'easy' }, { n: 'Silver', min: 100, cls: 'lg-silver', lvl: 'normal' }, { n: 'Gold', min: 250, cls: 'lg-gold', lvl: 'normal' }, { n: 'Diamond', min: 450, cls: 'lg-diamond', lvl: 'hard' }, { n: 'Genius', min: 700, cls: 'lg-twist', lvl: 'hard' }];
 var CFG_DEFAULTS = {
-  rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1600, exitLp: 0 },
+  rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1000, exitLp: 0, minLive: 30 },
   econ: { startCoins: 200, xpBase: 40, xpCorrect: 0, xpWin: 100, coinBase: 10, coinWin: 30, perfectCoins: 50, practicePct: 60, practiceCoinPct: 50, cupCoins: 500, cupXp: 300, questXp: 50, topicDayMult: 2 },
   shop: { prices: {}, off: {} },
   ads: { enabled: true, freeGames: 3, preSec: 6, postSec: 5, postEvery: 2, rewardSec: 8, rewardCoins: 50, rewardPerDay: 3, banner: true, house: true,
@@ -305,7 +305,8 @@ var FORMS = {
     ['rules.audioSec', 'Seconds per tune (Name That Tune)', 'num', { min: 8, max: 40, unit: 's' }], ['rules.photoSec', 'Extra seconds for photo questions', 'num', { min: 0, max: 10, unit: 's' }], ['rules.minPts', 'Points for a right answer at the buzzer', 'num', { min: 0, max: 50, unit: 'pts' }],
     ['rules.maxPts', 'Points for an instant right answer', 'num', { min: 1, max: 100, unit: 'pts' }], ['rules.lastDouble', 'Last question counts double', 'bool', {}],
     ['rules.floorSec', 'Floor duel clock per player', 'num', { min: 10, max: 120, unit: 's' }], ['rules.floorPenalty', 'Floor duel: wrong answer or pass costs', 'num', { min: 0, max: 10, unit: 's' }],
-    ['rules.revealMs', 'Time to show the right answer', 'num', { min: 600, max: 4000, step: 100, unit: 'ms' }], ['rules.exitLp', 'Leaving an online game', 'num', { min: 0, max: 50, unit: 'league pts' }]
+    ['rules.revealMs', 'Time to show the right answer', 'num', { min: 600, max: 4000, step: 100, unit: 'ms' }], ['rules.exitLp', 'Leaving an online game', 'num', { min: 0, max: 50, unit: 'league pts' }],
+    ['rules.minLive', 'Published questions a topic needs before players see it', 'num', { min: 7, max: 500, unit: 'questions' }]
   ],
   econ: [
     ['econ.startCoins', 'Coins for a new player', 'num', { min: 0, max: 5000, unit: 'coins' }], ['econ.xpBase', 'Finish bonus (game finished)', 'num', { min: 0, max: 500, unit: 'XP' }],
@@ -522,7 +523,7 @@ class Component extends React.Component {
       Object.keys(d.questions.add).forEach(function (tid) { var cnt = 0;
         (d.questions.add[tid] || []).forEach(function (q) { if (!q.q && !q.a && !q.img) return; var ty = q.img ? (q.type === 'photo' ? 'photo' : 'photo_text') : 'text';
           if (qValid({ q: q.q, a: q.a, w1: q.w1, w2: q.w2, w3: q.w3, d: q.d, type: ty, img: q.img }, LIM)) return;
-          ops.qInserts.push({ topic_id: tid, question: q.q || '', right_answer: q.a, wrong1: q.w1, wrong2: q.w2, wrong3: q.w3, level: q.d || 2, photo_url: q.img || null, photo_type: q.img ? ty : null, photo_alt: q.alt || null, active: !q.off, checked_at: now }); cnt++; });
+          ops.qInserts.push({ topic_id: tid, question: q.q || '', right_answer: q.a, wrong1: q.w1, wrong2: q.w2, wrong3: q.w3, level: q.d || 2, photo_url: q.img || null, photo_type: q.img ? ty : null, photo_alt: q.alt || null, active: !q.off, published: true, checked_at: now }); cnt++; });
         if (cnt) logs.push([(cnt === 1 ? 'Added 1 question to ' : 'Imported ' + cnt + ' questions into ') + tname(tid), cnt === 1 ? 'publish' : 'import']); });
       // topics: your own topics, on/off, sponsor
       var svC = {}, dC = {}, extra = 0;

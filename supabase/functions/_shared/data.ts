@@ -452,8 +452,9 @@ export const GAME = {
    "lastDouble": true,
    "floorSec": 30,
    "floorPenalty": 3,
-   "revealMs": 1600,
-   "exitLp": 0
+   "revealMs": 1000,
+   "exitLp": 0,
+   "minLive": 30
   },
   "econ": {
    "startCoins": 200,

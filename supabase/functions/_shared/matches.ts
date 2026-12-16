@@ -9,6 +9,7 @@ import {
 
 export const GRACE_MS = 1500;           // network allowance on the answer deadline
 export const FLOOR_GRACE_MS = 250;      // network allowance per floor answer
+export const PAUSE_MS = 10000;          // a lost connection stops a player's clock for at most this long per match
 export const ORIG = ["right_answer", "wrong1", "wrong2", "wrong3"] as const;
 
 export type Seat = {
@@ -31,12 +32,22 @@ export async function createMatch(db: Db, cfg: Cfg, o: {
 
   let ids = o.questionIds;
   if (!ids) {
+    // questions none of the players has seen, without today's Daily Duel questions; the mix follows the lower topic level
     const players = o.seats.map((s) => s.profile_id).filter(Boolean);
-    const { data: ranked, error } = await db.rpc("rank_questions", { _topic: o.topicId, _players: players });
-    if (error) throw error;
+    const pool = async () => {
+      const { data, error } = await db.rpc("question_pool", { _topic: o.topicId, _players: players });
+      if (error) throw error;
+      return (data || []) as (Ranked & { total: number; topic_level: number; daily_ready: boolean })[];
+    };
+    let ranked = await pool();
+    if (o.mode !== "tutorial" && ranked[0] && !ranked[0].daily_ready) {
+      // the first match of the day: today's Daily Duel takes its questions first
+      const D = await ensureDaily(db, cfg);
+      if (D?.topic_id === o.topicId) ranked = await pool();
+    }
     const n = o.rounds || (o.mode === "tutorial" ? 3 : cfg.rules.rounds || 7);
-    if (o.mode !== "tutorial" && (ranked || []).length < (cfg.rules.rounds || 7)) fail(409, "topic", "This topic needs more questions.");
-    const list: Ranked[] = o.mode === "floor" ? floorOrder(ranked).slice(0, 150) : pickPack(ranked, n);
+    if (o.mode !== "tutorial" && (ranked.length < (cfg.rules.rounds || 7) || (ranked[0]?.total || 0) < (cfg.rules.minLive || 0))) fail(409, "topic", "This topic needs more questions.");
+    const list: Ranked[] = o.mode === "floor" ? floorOrder(ranked).slice(0, 150) : pickPack(ranked, n, ranked[0]?.topic_level || 1);
     ids = list.map((q) => q.id);
   }
   const rules: any = { ...cfg.rules, audio: !!topic.audio, speed: !!o.speed, botLevel: o.botLevel || "normal", skillAdj: cfg.bots?.skillAdj || 0, ...(o.extraRules || {}) };
@@ -55,6 +66,33 @@ export async function createMatch(db: Db, cfg: Cfg, o: {
   const { error: e2 } = await db.from("match_players").insert(rows);
   if (e2) throw e2;
   return m;
+}
+
+// Topics the game shows: switched on and with enough published questions (same rule and order as the client).
+export async function liveTopics(db: Db, cfg: Cfg): Promise<any[]> {
+  const [{ data: topics }, { data: counts }] = await Promise.all([
+    db.from("topics").select("id, audio, sort").eq("active", true).order("sort"),
+    db.rpc("topic_question_counts"),
+  ]);
+  const n: Record<string, number> = {};
+  for (const c of counts || []) n[c.topic_id] = Number(c.questions) || 0;
+  const need = Math.max(cfg.rules.rounds || 7, cfg.rules.minLive || 0);
+  return (topics || []).filter((t: any) => !cfg.topics?.off?.[t.id] && (n[t.id] || 0) >= need);
+}
+
+// Today's Daily Duel: one topic and the same 3 easy / 3 medium / 1 hard questions for everyone.
+export async function ensureDaily(db: Db, cfg: Cfg) {
+  const day = new Date().toISOString().slice(0, 10);
+  let { data: D } = await db.from("daily_duels").select("*").eq("day", day).maybeSingle();
+  if (D) return D;
+  const live = (await liveTopics(db, cfg)).filter((t: any) => !t.audio);
+  if (!live.length) return null;
+  const tid = live[hashStr("daily:" + day) % live.length].id;
+  const { data: ranked } = await db.rpc("question_pool", { _topic: tid, _players: [] });
+  const ids = pickPack(ranked || [], cfg.rules.rounds || 7, 5).map((q) => q.id);
+  await db.from("daily_duels").upsert({ day, topic_id: tid, question_ids: ids }, { onConflict: "day", ignoreDuplicates: true });
+  ({ data: D } = await db.from("daily_duels").select("*").eq("day", day).single());
+  return D;
 }
 
 // A world player for an empty seat: near the player's level, a country not already at the table.
@@ -198,7 +236,9 @@ export async function seatTotals(db: Db, m: any, upTo?: number, all = false) {
 // ------------------------------------------------------------------ finish
 // Called when every seat has a landed answer for the last question (quiz modes), when a floor
 // clock runs out, or when a player leaves. Safe to call more than once.
-export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { quitSeat?: number; asyncSeat?: number } = {}) {
+// dropSeat = a player whose connection was lost for longer than the pause allows: the duel ends here with the
+// scores as they are (a floor duel goes to the player who stayed) and costs that player no league points.
+export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { quitSeat?: number; asyncSeat?: number; dropSeat?: number } = {}) {
   const { m, players } = await loadMatch(db, matchId);
   if (m.status === "done" && opts.asyncSeat == null) return { m, players };
   const totals = await seatTotals(db, m);
@@ -212,12 +252,15 @@ export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { qui
   let draw = present.filter((s: any) => s.hits === best.hits && s.score === best.score).length > 1;
   if (m.mode === "floor" && m.floor?.loser != null) { best = seats.find((s: any) => s.seat !== m.floor.loser); draw = false; }
   if (opts.quitSeat != null && present.length === 1) { best = present[0]; draw = false; }
+  if (opts.dropSeat != null) {
+    await db.from("match_players").update({ dropped: true }).eq("match_id", m.id).eq("seat", opts.dropSeat);
+    if (m.mode === "floor") { best = seats.find((s: any) => s.seat !== opts.dropSeat) || best; draw = false; }
+  }
 
   const order = seats.slice().sort((a: any, b: any) => b.score - a.score);
   const computerSeats = seats.filter((s: any) => s.shown_as_computer).length;
   const now = Date.now();
-  const { data: topicRows } = await db.from("topics").select("id, sort").eq("active", true).order("sort");
-  const live = (topicRows || []).filter((t: any) => !cfg.topics?.off?.[t.id]);
+  const live = await liveTopics(db, cfg);
 
   // the seats whose result is decided now
   const decided = opts.asyncSeat != null ? seats.filter((s: any) => s.seat === opts.asyncSeat) : seats;
@@ -236,8 +279,8 @@ export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { qui
       rewards = computeRewards(cfg, P, W, {
         kind: m.mode === "floor" ? "floor" : "quiz", topicId: m.topic_id,
         ranked: ["duel", "floor", "cup"].includes(m.mode) && m.ranked,
-        practice: m.mode === "cpu" || m.mode === "practice",
-        win: result === "win", draw: result === "draw", quit: s.seat === opts.quitSeat || s.left_early,
+        practice: m.mode === "cpu" || m.mode === "practice" || !!m.rules.solo,
+        win: result === "win", draw: result === "draw", quit: s.seat === opts.quitSeat || s.left_early, drop: s.seat === opts.dropSeat || s.dropped,
         speed: !!m.rules.speed, topicOfDay: tod,
         score: s.score, rights: s.rights, totalQ: m.mode === "floor" ? (log || []).length : m.question_ids.length,
         seats: seats.length, place: order.findIndex((x: any) => x.seat === s.seat), computerSeats,
@@ -259,6 +302,8 @@ export async function finishMatch(db: Db, cfg: Cfg, matchId: string, opts: { qui
       const seenIds = [...new Set((log || []).map((l: any) => l.question_id as string))];
       const seen = seenIds.map((qid) => ({ profile_id: s.profile_id, question_id: qid, seen_at: new Date().toISOString() }));
       if (seen.length) await db.from("question_seen").upsert(seen, { onConflict: "profile_id,question_id" });
+      // how often each question is answered right; after about 30 answers its level follows that
+      if (m.mode !== "tutorial") await db.rpc("question_stats_add", { _match: m.id, _seat: s.seat });
     }
     if (s.profile_id) await addTopicScore(db, s.profile_id, m.topic_id, rewards?.monthXp ?? (s.is_bot ? 60 + s.score : 0), s.score, result === "win");
     await db.from("match_players").update({ finished: true, result, score: s.score, hits: s.hits, rights: s.rights, rewards })

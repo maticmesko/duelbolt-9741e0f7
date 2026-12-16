@@ -404,11 +404,13 @@ export type Database = {
         Row: {
           bot_skill: number | null
           bot_speed: number | null
+          dropped: boolean
           finished: boolean
           hits: number
           is_bot: boolean
           left_early: boolean
           match_id: string
+          paused_ms: number
           profile_id: string | null
           result: string | null
           rewards: Json | null
@@ -421,11 +423,13 @@ export type Database = {
         Insert: {
           bot_skill?: number | null
           bot_speed?: number | null
+          dropped?: boolean
           finished?: boolean
           hits?: number
           is_bot?: boolean
           left_early?: boolean
           match_id: string
+          paused_ms?: number
           profile_id?: string | null
           result?: string | null
           rewards?: Json | null
@@ -437,11 +441,13 @@ export type Database = {
         Update: {
           bot_skill?: number | null
           bot_speed?: number | null
+          dropped?: boolean
           finished?: boolean
           hits?: number
           is_bot?: boolean
           left_early?: boolean
           match_id?: string
+          paused_ms?: number
           profile_id?: string | null
           result?: string | null
           rewards?: Json | null
@@ -476,6 +482,7 @@ export type Database = {
           match_id: string | null
           mode: string
           profile_id: string
+          rematch_of: string | null
           speed: boolean
           topic_id: string
         }
@@ -488,6 +495,7 @@ export type Database = {
           match_id?: string | null
           mode: string
           profile_id: string
+          rematch_of?: string | null
           speed?: boolean
           topic_id: string
         }
@@ -499,6 +507,7 @@ export type Database = {
           match_id?: string | null
           mode?: string
           profile_id?: string
+          rematch_of?: string | null
           speed?: boolean
           topic_id?: string
         }
@@ -515,6 +524,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_queue_rematch_of_fkey"
+            columns: ["rematch_of"]
+            isOneToOne: false
+            referencedRelation: "matches"
             referencedColumns: ["id"]
           },
           {
@@ -796,10 +812,12 @@ export type Database = {
           created_by: string | null
           id: string
           level: number
+          level_override: boolean
           photo_alt: string | null
           photo_type: string | null
           photo_url: string | null
           plays: number
+          published: boolean
           question: string
           right_answer: string
           rights: number
@@ -818,10 +836,12 @@ export type Database = {
           created_by?: string | null
           id?: string
           level?: number
+          level_override?: boolean
           photo_alt?: string | null
           photo_type?: string | null
           photo_url?: string | null
           plays?: number
+          published?: boolean
           question?: string
           right_answer: string
           rights?: number
@@ -839,10 +859,12 @@ export type Database = {
           created_by?: string | null
           id?: string
           level?: number
+          level_override?: boolean
           photo_alt?: string | null
           photo_type?: string | null
           photo_url?: string | null
           plays?: number
+          published?: boolean
           question?: string
           right_answer?: string
           rights?: number
@@ -1161,6 +1183,21 @@ export type Database = {
           online: boolean
           username: string
         }[]
+      }
+      question_pool: {
+        Args: { _players: string[]; _topic: string }
+        Returns: {
+          daily_ready: boolean
+          fresh: boolean
+          id: string
+          level: number
+          topic_level: number
+          total: number
+        }[]
+      }
+      question_stats_add: {
+        Args: { _match: string; _seat: number }
+        Returns: undefined
       }
       rank_questions: {
         Args: { _players: string[]; _topic: string }

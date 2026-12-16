@@ -9,7 +9,9 @@
 // POST { action: "reveal",       match_id, q_index }          -> the other seats for that question, scores
 // POST { action: "floor_next",   match_id, start_in? }        -> floor duel: computer turn events + your question
 // POST { action: "floor_answer", match_id, q_index, choice }  -> choice -1 = pass
-// POST { action: "forfeit",      match_id }
+// POST { action: "forfeit",      match_id }                   -> leaving: a loss, counted in the league like any other loss
+// POST { action: "resume",       match_id, q_index, away_ms } -> back after a lost connection: the clock of the open question
+//        moves on by the time away (10 s per match at most); away for longer, the duel ends here
 //
 // Every action reads what it needs in one database call (match_ctx) and writes in one more step:
 // the database is far from most players, so each extra round trip is felt as a pause in the game.
@@ -17,7 +19,7 @@
 import { handler, userIdOf, gate, loadCfg, json, fail, broadcast, publicSeats, Db } from "../_shared/supa.ts";
 import {
   seatOf, getRound, questionView, secOf, isLast, botQuizRow, seatTotals,
-  finishMatch, rightPos, floorBotTurn, GRACE_MS, FLOOR_GRACE_MS,
+  finishMatch, rightPos, floorBotTurn, GRACE_MS, FLOOR_GRACE_MS, PAUSE_MS,
 } from "../_shared/matches.ts";
 import { qPts } from "../_shared/rules.ts";
 
@@ -27,7 +29,7 @@ Deno.serve(handler(async (req, body, db) => {
   const id = String(body.match_id || "");
   if (!id) fail(400, "match", "match_id is required.");
   const act = body.action, qi = Number(body.q_index);
-  const needsQ = act === "next" || act === "answer" || act === "reveal" || act === "floor_answer";
+  const needsQ = act === "next" || act === "answer" || act === "reveal" || act === "floor_answer" || act === "resume";
   const c = await ctx(req, db, id, needsQ && Number.isInteger(qi) ? qi : null);
   switch (act) {
     case "state": return json(await state(db, c));
@@ -37,6 +39,7 @@ Deno.serve(handler(async (req, body, db) => {
     case "floor_next": return json(await floorNext(db, c, Number(body.start_in)));
     case "floor_answer": return json(await floorAnswer(db, c, qi, Number(body.choice)));
     case "forfeit": return json(await forfeit(db, c));
+    case "resume": return json(await resume(db, c, qi, Number(body.away_ms)));
     default: return fail(400, "action", "Unknown action.");
   }
 }));
@@ -95,7 +98,7 @@ async function next(db: Db, c: Ctx, qi: number, startIn = 0) {
   const round = c.round, q = c.q, sec = secOf(m, q);
   // The clock may start a little later than now (the reveal of the last question and the intro of this one
   // are still on screen). Capped at what the game really shows, so nobody gets long to read ahead.
-  const cap = qi === 0 ? 7000 : (m.rules.revealMs || 1600) + 2600 + (m.mode === "tutorial" ? 1700 : 0);
+  const cap = qi === 0 ? 7000 : (m.rules.revealMs || 1000) + 2600 + (m.mode === "tutorial" ? 1700 : 0);
   let sentAt = Date.now() + Math.max(0, Math.min(cap, startIn || 0));
   let others = answers.filter((a: any) => a.q_index === qi && a.seat !== mySeat);
   if (rows[qi]) sentAt = Date.parse(rows[qi].sent_at);   // reconnect: same clock keeps running
@@ -157,8 +160,16 @@ async function reveal(db: Db, c: Ctx, qi: number) {
   if (!c.round || !c.q) fail(400, "round", "No such question.");
   const round = c.round, q = c.q, sec = secOf(m, q), now = Date.now();
   const rows = answers.filter((a: any) => a.q_index === qi);
+  const async = m.mode === "challenge";   // the other side plays at another time: never wait for them
+  // a real player who has gone quiet may have lost the connection: their clock waits for what is left of the pause
+  const pauseLeft = (seat: number) => {
+    const p = players.find((x: any) => x.seat === seat);
+    return !async && p && p.profile_id && !p.is_bot && !p.left_early ? Math.max(0, PAUSE_MS - (p.paused_ms || 0)) : 0;
+  };
+  const gone: number[] = [];
   // seats that never answered (closed the app, lost signal) are timed out
-  const lost = rows.filter((r: any) => !r.answered_at && now > Date.parse(r.sent_at) + sec * 1000 + GRACE_MS);
+  const lost = rows.filter((r: any) => !r.answered_at && now > Date.parse(r.sent_at) + sec * 1000 + GRACE_MS + pauseLeft(r.seat));
+  for (const r of lost) if (pauseLeft(r.seat) > 0) gone.push(r.seat);
   await Promise.all(lost.map((r: any) => {
     const set = { answered_at: new Date(Date.parse(r.sent_at) + sec * 1000).toISOString(), choice: -1, correct: false, points: 0 };
     Object.assign(r, set);
@@ -168,12 +179,12 @@ async function reveal(db: Db, c: Ctx, qi: number) {
   for (const r of rows) bySeat[r.seat] = r;
   // you may only see the others after your own answer (or your time out)
   if (!bySeat[mySeat]?.answered_at && m.mode !== "floor") fail(409, "early", "Answer first.");
-  const async = m.mode === "challenge";   // the other side plays at another time: never wait for them
   // a live human who has not even opened the question in time counts as a time out
   const firstSent = Math.min(...rows.map((r: any) => Date.parse(r.sent_at)));
   for (const p of players) {
     if (bySeat[p.seat] || async || !p.profile_id || p.is_bot || p.left_early) continue;
-    if (now > firstSent + sec * 1000 + GRACE_MS + 3000) {
+    if (now > firstSent + sec * 1000 + GRACE_MS + 3000 + pauseLeft(p.seat)) {
+      if (pauseLeft(p.seat) > 0) gone.push(p.seat);
       const r = { match_id: id, seat: p.seat, q_index: qi, question_id: q.id, sent_at: new Date(firstSent).toISOString(), answered_at: new Date(firstSent + sec * 1000).toISOString(), choice: -1, correct: false, points: 0 };
       await db.from("match_answers").upsert(r, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true });
       bySeat[p.seat] = r; answers.push(r);
@@ -186,7 +197,7 @@ async function reveal(db: Db, c: Ctx, qi: number) {
     }
     if (async && !r) return { seat: p.seat, landed: false, later: true };
     const landsAt = r?.answered_at ? Date.parse(r.answered_at) : r ? Date.parse(r.sent_at) + sec * 1000 : null;
-    const wait = { seat: p.seat, landed: false, wait_ms: landsAt ? Math.max(0, landsAt - now) : 1000 };
+    const wait = { seat: p.seat, landed: false, wait_ms: Math.max(p.is_bot ? 0 : 600, landsAt ? landsAt - now : 1000) };
     // a computer seat's answer is already decided: the player has answered, so it can travel now and the
     // client shows it when it lands, without asking again
     return p.is_bot && r?.answered_at ? { ...wait, soon: { choice: r.choice, correct: r.correct, points: r.points, ms: r.ms } } : wait;
@@ -194,7 +205,17 @@ async function reveal(db: Db, c: Ctx, qi: number) {
   const everyone = others.every((o: any) => o.landed || o.later);
   const soon = !everyone && others.every((o: any) => o.landed || o.later || o.soon);
   let result: any = null;
-  if (everyone && qi === m.question_ids.length - 1) {
+  if (gone.length && players.length === 2) {
+    // a duel does not go on without the other player: it ends here, with the score as it stands
+    const done = await finishMatch(db, c.me.cfg, id, { dropSeat: gone[0] });
+    const meRow = done.players.find((p: any) => p.seat === mySeat);
+    const [seats, totals] = await Promise.all([publicSeats(db, done.players), seatTotals(db, done.m)]);
+    result = { result: meRow?.result ?? null, pending: false, rewards: meRow?.rewards ?? null, seats, totals, dropped: gone[0] };
+  } else if (gone.length) {
+    // a bigger table plays on; that player's pause is used up
+    await db.from("match_players").update({ paused_ms: PAUSE_MS }).eq("match_id", id).in("seat", gone);
+  }
+  if (!result && everyone && qi === m.question_ids.length - 1) {
     const done = async ? await finishMatch(db, c.me.cfg, id, { asyncSeat: mySeat }) : await finishMatch(db, c.me.cfg, id);
     const meRow = done.players.find((p: any) => p.seat === mySeat);
     const [seats, totals] = await Promise.all([publicSeats(db, done.players), seatTotals(db, done.m)]);
@@ -215,7 +236,7 @@ async function floorNext(db: Db, c: Ctx, startIn = 0) {
   // the first question of the duel may be asked for during the VS countdown: its clock starts when that ends
   const lead = F.qi === 0 ? Math.max(0, Math.min(7000, startIn || 0)) : 0;
   const events: any[] = [];
-  let save: Promise<any> | null = null;
+  let save: Promise<any> | null = null, drop: number | null = null;
   if (!F.over && F.turn !== mySeat) {
     const opp = players.find((p: any) => p.seat === F.turn);
     if (opp?.is_bot) {
@@ -246,16 +267,16 @@ async function floorNext(db: Db, c: Ctx, startIn = 0) {
         put.length ? db.from("match_answers").upsert(put, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true }) : null,
         db.from("matches").update({ floor: F }).eq("id", id),
       ]);
-    } else if (now - Math.max(F.turnAt, 0) > F.clocks[F.turn] + 5000) {
-      // the other human stopped playing: their clock has run out
-      F.clocks[F.turn] = 0; F.over = true; F.loser = F.turn;
+    } else if (now - Math.max(F.turnAt, 0) > F.clocks[F.turn] + 1500 + Math.max(0, PAUSE_MS - (opp?.paused_ms || 0))) {
+      // the other human stopped playing (a lost connection that did not come back): their clock has run out
+      F.clocks[F.turn] = 0; F.over = true; F.loser = F.turn; drop = F.turn;
       save = db.from("matches").update({ floor: F }).eq("id", id);
     }
   }
   if (F.over) {
     await save;
-    const done = await finishMatch(db, c.me.cfg, id);
-    return { events, floor: F, finished: myResult(done, mySeat), server_now: now };
+    const done = await finishMatch(db, c.me.cfg, id, drop != null ? { dropSeat: drop } : {});
+    return { events, floor: F, finished: myResult(done, mySeat), dropped: drop, server_now: now };
   }
   if (F.turn !== mySeat) { await save; return { events, floor: F, wait: true, server_now: now }; }
   // your turn: the question at F.qi; your clock starts at turnAt
@@ -322,4 +343,46 @@ async function forfeit(db: Db, c: Ctx) {
   const done = await finishMatch(db, c.me.cfg, id, { quitSeat: mySeat });
   await broadcast(db, "match:" + id, "left", { seat: mySeat });
   return { ok: true, finished: myResult(done, mySeat) };
+}
+
+// ------------------------------------------------------------------ back after a lost connection
+// The player's clock stood still while they were away: the open question (or floor turn) starts that much later.
+// Each player has 10 s of this per match. Away for longer, the duel ends here: the score as it stands decides
+// (a floor duel goes to the player who stayed) and the league is left alone for the player who dropped.
+async function resume(db: Db, c: Ctx, qi: number, away: number) {
+  const { m, players, answers } = c, id = m.id;
+  const mySeat = seatOf(players, c.me.profileId);
+  const me = players.find((p: any) => p.seat === mySeat);
+  if (m.status !== "live") return { ended: true, finished: me?.finished ? { result: me.result, rewards: me.rewards } : null, server_now: Date.now() };
+  const left = Math.max(0, PAUSE_MS - (me.paused_ms || 0));
+  away = Number.isFinite(away) ? Math.max(0, away) : 0;
+  if (away > left + 1500) {
+    if (m.mode === "floor" && !m.floor.over) { m.floor.over = true; m.floor.loser = mySeat; await db.from("matches").update({ floor: m.floor }).eq("id", id); }
+    const done = await finishMatch(db, c.me.cfg, id, { dropSeat: mySeat });
+    if (players.some((p: any) => p.seat !== mySeat && p.profile_id && !p.is_bot)) await broadcast(db, "match:" + id, "left", { seat: mySeat, dropped: true });
+    return { ended: true, dropped: true, finished: myResult(done, mySeat), server_now: Date.now() };
+  }
+  const now = Date.now();
+  if (m.mode === "floor") {
+    const F = m.floor;
+    const shift = !F.over && F.turn === mySeat ? Math.round(Math.min(away, left, Math.max(0, now - F.turnAt))) : 0;
+    if (shift > 0) {
+      F.turnAt += shift;
+      await Promise.all([
+        db.from("matches").update({ floor: F }).eq("id", id),
+        db.from("match_players").update({ paused_ms: (me.paused_ms || 0) + shift }).eq("match_id", id).eq("seat", mySeat),
+      ]);
+    }
+    return { ok: true, floor: F, paused_ms: (me.paused_ms || 0) + shift, server_now: Date.now() };
+  }
+  const row = answers.find((a: any) => a.seat === mySeat && a.q_index === qi && !a.answered_at);
+  if (!row || !c.q) return { ok: true, paused_ms: me.paused_ms || 0, server_now: Date.now() };
+  const sent = Date.parse(row.sent_at), shift = Math.round(Math.min(away, left, Math.max(0, now - sent)));
+  if (shift > 0) {
+    await Promise.all([
+      db.from("match_answers").update({ sent_at: new Date(sent + shift).toISOString() }).eq("match_id", id).eq("seat", mySeat).eq("q_index", qi).is("answered_at", null),
+      db.from("match_players").update({ paused_ms: (me.paused_ms || 0) + shift }).eq("match_id", id).eq("seat", mySeat),
+    ]);
+  }
+  return { ok: true, q_index: qi, sent_at: sent + shift, deadline: sent + shift + secOf(m, c.q) * 1000, paused_ms: (me.paused_ms || 0) + shift, server_now: Date.now() };
 }

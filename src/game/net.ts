@@ -110,7 +110,8 @@ const FN_REGION = FunctionRegion.UsWest2; // where this project's database lives
 /* ---------- edge functions: errors come as the platform's {code, message} or ours {error, message} ---------- */
 async function fnOnce(name: string, body: Dict): Promise<{ data: unknown; error: NetError | null }> {
   // Run the function next to the database, not next to the player: one long hop instead of one per query.
-  const r = await supabase.functions.invoke(name, { body, region: FN_REGION });
+  // A request that hangs counts as no connection after 6 s, so a duel can pause instead of freezing.
+  const r = await supabase.functions.invoke(name, { body, region: FN_REGION, timeout: 6000 });
   if (!r.error) return { data: r.data, error: null };
   const res = (r.error as { context?: unknown }).context;
   if (res instanceof Response) {
@@ -185,17 +186,19 @@ export async function topics(): Promise<Topics> {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // A lost connection or a server hiccup is retried; a refusal from the game ({error, message}) is final.
 async function call<T>(name: string, body: Dict, tries: number): Promise<T> {
+  const at = Date.now();
   for (let n = 0; ; n++) {
     try { return await fn<T>(name, body); }
     catch (e) {
-      const er = e as NetError;
+      const er = e as NetError & { at?: number };
+      if (er && typeof er === "object") er.at = at;   // when the first try went out: a duel pauses its clock from there
       if (n >= tries - 1 || !(er.status === 0 || er.status >= 500)) throw e;
       await sleep(600 * (n + 1));
     }
   }
 }
 export function mm<T = Dict>(body: Dict, tries = 3) { return call<T>("matchmaking", body, tries); }
-export function match<T = Dict>(body: Dict, tries = 5) { return call<T>("match", body, tries); }
+export function match<T = Dict>(body: Dict, tries = 2) { return call<T>("match", body, tries); }
 
 // Realtime broadcast hints from the edge functions (match:<id>, player:<profile id>). Returns the unsubscribe.
 export function listen(topic: string, on: (event: string, payload: Dict) => void): () => void {
@@ -215,6 +218,12 @@ export function matchSave(m: Dict | null) {
 
 export function dailyBoard(day: string) {
   return rpc<Dict[]>("daily_board", { _day: day, _limit: 3 });
+}
+// Report a question. One open report per player and question: a second one is simply fine.
+export async function report(profileId: string, questionId: string, reason: string) {
+  await ensureSession();
+  const r = await supabase.from("reports").insert({ profile_id: profileId, question_id: questionId, reason });
+  if (r.error && r.error.code !== "23505") throw netError(r.error.code || "server", undefined, 500);
 }
 export function searchPlayers(q: string) { return rpc<Dict[]>("search_players", { _q: q }); }
 

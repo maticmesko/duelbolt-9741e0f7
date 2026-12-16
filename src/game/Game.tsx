@@ -803,7 +803,7 @@ var AD_PRE_S = 6, AD_POST_S = 5, AD_REWARD_S = 8, REWARD_COINS = 50, REWARD_PER_
 
 /* ---------- live-ops config (edited in the Admin panel, saved in this browser) ---------- */
 var CFG_DEFAULTS = {
-  rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1600, exitLp: 0 },
+  rules: { rounds: 7, qSec: 10, photoSec: 2, audioSec: 15, minPts: 10, maxPts: 20, lastDouble: true, floorSec: 30, floorPenalty: 3, revealMs: 1000, exitLp: 0, minLive: 30 },
   econ: { startCoins: 200, xpBase: 40, xpCorrect: 0, xpWin: 100, coinBase: 10, coinWin: 30, perfectCoins: 50, practicePct: 60, practiceCoinPct: 50, cupCoins: 500, cupXp: 300, questXp: 50, topicDayMult: 2 },
   shop: { prices: {}, off: {} },
   ads: { enabled: true, freeGames: 3, preSec: 6, postSec: 5, postEvery: 2, rewardSec: 8, rewardCoins: 50, rewardPerDay: 3, banner: true, house: true,
@@ -922,7 +922,7 @@ function pickPack(bank, n, mySeen, opps, now, rr) { var plan = levelPlan(n), use
   return out.sort(function (a, b) { return (a.d || 2) - (b.d || 2); }); }
 function floorOrder(bank, mySeen, opps, now) { var ranked = rankQs(bank, mySeen || {}, opps || [], now, Math.random), by = { 1: [], 2: [], 3: [] }; ranked.forEach(function (q) { by[Math.min(3, Math.max(1, q.d || 2))].push(q); });
   var out = [], take = function (L, k) { for (var i = 0; i < k && by[L].length; i++) out.push(by[L].shift()); }; take(1, 3); take(2, 5); while (by[1].length + by[2].length + by[3].length) { take(2, 1); take(3, 2); if (!by[2].length && !by[3].length) take(1, 3); } return out; }
-function tLvl(xp) { return Math.floor(Math.sqrt((xp || 0) / 40)) + 1; }
+function tLvl(xp) { return Math.min(10, Math.floor(Math.sqrt((xp || 0) / 40)) + 1); } /* topic level, 1–10 */
 function parseTune(s) { var NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 }; return s.split(' ').map(function (tok) { var p = tok.split(':'), len = p[1] ? parseFloat(p[1]) : 1; if (p[0] === '-') return { f: 0, l: len }; var m = /^([A-G]#?)(\d)$/.exec(p[0]); var midi = 12 * (+m[2] + 1) + NOTE[m[1]]; return { f: 440 * Math.pow(2, (midi - 69) / 12), l: len }; }); }
 var TOPIC_ICON = { globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9',
   mountain: 'M3 19l6-10 4 6 2-3 6 7z', planet: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM4 15.5c-2 2.3 1.2 3.5 8 1.3s10.3-5.6 8.2-7.6c-.7-.7-2.2-.7-4 0',
@@ -1083,7 +1083,7 @@ class Component extends React.Component {
     var self = this, st = r.state || {}, pf = st.profile || {}, pv = st.private || {}, pr = net.mergePrefs(pv.prefs || {}, this.prefs0 || {}, this.prefs0 ? this.prefsNow() : {}), P = this.prof, S = {};
     this.prefs0 = null;
     this.netOn = true; this.acct = r.account || null; this.srvName = pf.username || ''; this.myPid = pf.id || null;
-    if (r.cfg && r.cfg.rules) { try { loadCfg(r.cfg); } catch (e) { } }
+    if (r.cfg && r.cfg.rules) { try { loadCfg(r.cfg); window.localStorage.setItem('bb-admin', JSON.stringify({ cfg: r.cfg })); } catch (e) { } } /* kept for the next start, so Home paints with the live settings */
     try { applyTopics(r.topics); } catch (e) { }
     if (this.myPid && !this.plUn) this.plUn = net.listen('player:' + this.myPid, function (ev, p) { self.plHint(ev, p || {}); });
     this.betaNeed = !!(r.cfg && r.cfg.beta && r.cfg.beta.inviteOnly) && !pv.beta_ok;
@@ -1170,7 +1170,7 @@ class Component extends React.Component {
   /* stop following the match (and tell the server when the player walks out of a live one) */
   netLeave(forfeit) {
     var SV = this.srv; this.srv = null; this.enterK = (this.enterK || 0) + 1; if (!SV) return null;
-    try { if (SV.un) SV.un(); } catch (e) { } net.matchSave(null);
+    try { if (SV.un) SV.un(); } catch (e) { } net.matchSave(null); this.lastId = SV.id;
     return forfeit ? net.match({ action: 'forfeit', match_id: SV.id }, 3) : null;
   }
   /* realtime hints on match:<id>; the calls stay the source of truth, so a lost hint only waits for the next poll */
@@ -1178,7 +1178,7 @@ class Component extends React.Component {
     var g = this.g; if (this.srv !== SV || !g || g.phase === 'over') return; var pl = SV.pOf[p.seat];
     if (ev === 'answered' && g.kind === 'quiz') { if (!pl || p.q_index !== g.i) return; if (g.phase === 'q' && g.picks[pl] == null) { g.picks[pl] = -2; this.sfx('opp'); this.bump(); } if (g.sent && (g.phase === 'q' || g.phase === 'wait')) this.srvPoll(g, g.i, 0); }
     else if (ev === 'floor' && g.kind === 'floor') { if (pl === 1 && g.turn === 1 && g.phase === 'q') this.floorNext(); }
-    else if (ev === 'left' && pl !== 0) this.srvCheckDone(false, pl);
+    else if (ev === 'left' && pl !== 0) { if (p.dropped) { g.checking = false; this.toast(this.pf(pl).name + ' lost the connection. The duel ended here.'); this.srvCheckDone(true); } else this.srvCheckDone(false, pl); }
   }
   /* the match ended outside the normal flow (the other player left, or we lost track): take the result from the server */
   srvCheckDone(retry, who) {
@@ -1193,13 +1193,50 @@ class Component extends React.Component {
     }, function (e) { g.checking = false; if (retry && self.g === g) { self.g.phase = 'over'; self.netMatchFail(e, true); } });
   }
   /* a match call failed for good: an ended match shows its result; anything else goes back Home (a live match is picked up again after a reload) */
-  netMatchFail(e, hard) {
+  netMatchFail(e, hard, again) {
     var g = this.g; if (!g || this.result || (g.phase === 'over' && !hard)) return;
+    if (!hard && again && e && e.status === 0 && this.srv) { this.srvDrop(g, e, again); return; }
     if (!hard && e && (e.code === 'status' || e.code === 'over')) { this.srvCheckDone(true); return; }
     var SV = this.srv; this.srv = null; if (SV) { try { if (SV.un) SV.un(); } catch (x) { } if (!(e && e.status === 0)) net.matchSave(null); }
     this.stopTune(); if (this.source === 'tutorial') { this.tut = null; this.tut2 = null; }
     if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup', exit: false }); } else this.goHome();
     this.netFail(e);
+  }
+  /* the connection dropped mid-duel: the clock stands still for up to 10 s. Back in time, the server moves the open question's clock on by the time away
+     and play goes on (again = the call that failed); any longer and the duel ends here */
+  srvDrop(g, e, again) {
+    var SV = this.srv, self = this; if (!SV || this.g !== g || g.phase === 'over') return;
+    if (g.drop) { g.drop.again = again; return; }
+    var D = g.drop = { at: Math.min(Date.now(), (e && e.at) || Date.now()), again: again };
+    if (g.kind === 'quiz' && g.phase === 'q') g.frozenLeft = Math.max(0, g.sec - (D.at - g.t0) / 1000);
+    net.matchSave({ id: SV.id, i: g.i || 0, source: this.source, drop: D.at });
+    this.toast('Connection lost. Reconnecting…'); this.bump();
+    var tryIt = function () {
+      if (self.g !== g || self.srv !== SV || g.drop !== D) return;
+      net.match({ action: 'resume', match_id: SV.id, q_index: g.kind === 'floor' ? (g.qi || 0) : g.i, away_ms: Date.now() - D.at }, 1).then(function (r) {
+        if (self.g !== g || self.srv !== SV || g.drop !== D) return;
+        g.drop = null; g.frozenLeft = null; net.matchSave({ id: SV.id, i: g.i || 0, source: self.source });
+        if (r.ended) { self.toast('The connection was lost for too long, so the duel ended here.'); self.srvCheckDone(true); return; }
+        if (g.kind === 'quiz' && r.sent_at) { g.srvT0 = r.sent_at - SV.off; if (g.phase === 'q' || g.phase === 'wait') g.t0 = g.srvT0; g.deadline = r.deadline; }
+        if (g.kind === 'floor') g.lastT = Date.now();
+        self.toast('Back online.'); self.bump(); if (D.again) D.again();
+      }, function (e2) {
+        if (self.g !== g || self.srv !== SV || g.drop !== D) return;
+        if (e2 && e2.status === 0) { if (Date.now() - D.at < 10000) self.later(tryIt, 1000); else self.srvDropOut(g, D); return; }
+        g.drop = null; g.frozenLeft = null; self.netMatchFail(e2, true);
+      });
+    };
+    this.later(tryIt, 700);
+  }
+  /* still no connection after 10 s: the duel ends here. The server closes it as soon as it hears from this device again */
+  srvDropOut(g, D) {
+    var SV = this.srv, self = this, src = this.source; if (!SV) return; var id = SV.id, n = 0;
+    this.srv = null; try { if (SV.un) SV.un(); } catch (x) { }
+    this.stopTune(); if (src === 'tutorial') { this.tut = null; this.tut2 = null; }
+    if (src === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup', exit: false }); } else this.goHome();
+    this.toast('The connection was lost for too long, so the duel ended here.');
+    var close = function () { net.match({ action: 'resume', match_id: id, away_ms: Date.now() - D.at }, 1).then(function (r) { net.matchSave(null); if (r && r.ended) self.srvQuit(r, src); }, function (e) { if (e && e.status === 0 && ++n < 40) setTimeout(close, 3000); else net.matchSave(null); }); };
+    setTimeout(close, 3000);
   }
   /* left a live match: the server counted it; mirror what it paid out */
   srvQuit(r, src) {
@@ -1211,6 +1248,8 @@ class Component extends React.Component {
   /* a reload during a match: pick it up where the server has it */
   netResume() {
     var M = net.matchSaved(), self = this; if (!M || !M.id || this.g || this.state.screen !== 'hub') return;
+    /* the connection was lost in that match for longer than the pause allows: the server closes it */
+    if (M.drop && Date.now() - M.drop > 11500) { net.matchSave(null); net.match({ action: 'resume', match_id: M.id, away_ms: Date.now() - M.drop }, 2).then(function (r) { if (r && r.ended) { self.srvQuit(r, M.source); self.toast('The connection was lost for too long, so the duel ended here.'); } }, function () { }); return; }
     net.match({ action: 'state', match_id: M.id }, 2).then(function (st) {
       if (self.g || self.state.screen !== 'hub' || st.status !== 'live' || st.my_result) { net.matchSave(null); return; }
       if (M.source === 'tutorial') { net.matchSave(null); net.match({ action: 'forfeit', match_id: M.id }, 1).catch(function () { }); return; }
@@ -1231,6 +1270,7 @@ class Component extends React.Component {
   /* realtime hints on player:<profile id> */
   plHint(ev, p) {
     if (ev === 'matched') { if (this.lobby) this.lobby.pollAt = 0; }
+    else if (ev === 'rematch') { if (this.result && this.lastId && this.lastId === p.match_id && !this.rematch) { this.sfx('ding'); this.toast((p.from || 'Your opponent') + ' wants a rematch. Tap Rematch to play again.'); } }
     else if (ev === 'challenged') { if (this.state.screen === 'hub') { this.sfx('ding'); this.toast((p.from || 'A player') + ' challenged you. Play it from Home.'); } this.checkChallenges(true); }
   }
   dailyLoad() {
@@ -1752,7 +1792,7 @@ class Component extends React.Component {
     this.frozen = false; this.snd('deal');
     this.chaos = chaos === true; this.shuffleBots();
     var lvl = levelInfo(this.prof.xp).level;
-    /* the server finds the opponent: a real player who is waiting, otherwise a world player takes the seat after 1.5–6 s */
+    /* the server finds the opponent: it waits up to 10 s for a real player on this topic, then a world player takes the seat */
     this.lobby = { t0: this.now(), limit: 15000, slots: [null], done: false, full: false, withBots: false, scan: 0, lvl: lvl, plan: [], qid: null, found: null, pollAt: 0, busy: true };
     var self = this, L = this.lobby;
     /* asked once the screen has switched: the mode picked just before (Duel or Floor duel) is in the state by then */
@@ -1845,7 +1885,7 @@ class Component extends React.Component {
     var pool = favs.length ? favs : live.map(function (t) { return t.id; });
     return pool[Math.floor(Math.random() * pool.length)];
   }
-  liveTopics() { var need = CFG.rules.rounds || 7; return TOPICS.filter(function (t) { return !CFG.topics.off[t.id] && qCount(t.id) >= need; }); }
+  liveTopics() { var need = Math.max(CFG.rules.rounds || 7, this.preview ? 0 : CFG.rules.minLive || 0); /* a topic shows once it has that many published questions */ return TOPICS.filter(function (t) { return !CFG.topics.off[t.id] && qCount(t.id) >= need; }); }
   topicOfDay() { if (CFG.topics.ofDay) return CFG.topics.ofDay; var on = this.liveTopics(); return on.length ? on[dayNum(this.now()) % on.length].id : TOPICS[0].id; }
   makeQ(raw) { var opts = shuffled([raw.a].concat(raw.w)); if (raw.img) this.preImg(raw.img); return { id: raw.id, q: (raw.qt === 'photo' || !raw.q) && raw.img ? 'Photo question' + (raw.alt ? ': ' + raw.alt : '') : raw.q, txt: raw.qt === 'photo' ? '' : raw.q, img: raw.img || '', qt: raw.qt || 'text', alt: raw.alt || '', a: raw.a, opts: opts, right: opts.indexOf(raw.a), d: raw.d || 2, tune: raw.tune }; }
   preImg(url) { this.imgs = this.imgs || {}; if (!url || this.imgs[url]) return this.imgs[url]; var im = new Image(); im.decoding = 'async'; im.src = url; this.imgs[url] = im; return im; }
@@ -1866,7 +1906,7 @@ class Component extends React.Component {
     var resumed = !g.pre || g.pre.qi !== qi; if (resumed) this.srvPre(g, qi, intro);
     var P = g.pre, t1 = Date.now() + intro, go = function () {
       if (self.g !== g || g.i !== qi || g.phase !== 'intro') return;
-      if (P.e) { g.pre = null; self.netMatchFail(P.e); return; }
+      if (P.e) { g.pre = null; self.netMatchFail(P.e, false, function () { SV.resume = true; self.nextQ(); }); return; }
       var r = P.r, Q = P.Q; g.qs[qi] = Q; g.sec = r.sec || g.baseSec; g.srvT0 = r.sent_at - SV.off; g.others = r.others || []; g.deadline = r.deadline;
       var show = function () {
         if (self.g !== g || g.i !== qi || g.phase !== 'intro') return;
@@ -1901,10 +1941,10 @@ class Component extends React.Component {
       P.r = r; P.Q = self.srvQ(r.question); if (P.Q.img) self.preImg(P.Q.img); if (P.cb) P.cb();
     }, function (e) { P.e = e; if (P.cb) P.cb(); });
   }
-  tickLoop() { var g = this.g, self = this; if (!g || g.phase !== 'q') return; var left = g.sec - (Date.now() - g.t0) / 1000; if (left <= 0) { this.timeUp(); return; } var sl = Math.ceil(left); if (sl <= 3 && g.lastTick !== sl && g.picks[0] == null) { g.lastTick = sl; this.sfx('urgent', { rate: 1 + (3 - sl) * 0.06 }); this.haptic(8); } this.bump(); this.later(function () { self.tickLoop(); }, 100); }
+  tickLoop() { var g = this.g, self = this; if (!g || g.phase !== 'q') return; if (g.drop) { this.later(function () { self.tickLoop(); }, 200); return; } var left = g.sec - (Date.now() - g.t0) / 1000; if (left <= 0) { this.timeUp(); return; } var sl = Math.ceil(left); if (sl <= 3 && g.lastTick !== sl && g.picks[0] == null) { g.lastTick = sl; this.sfx('urgent', { rate: 1 + (3 - sl) * 0.06 }); this.haptic(8); } this.bump(); this.later(function () { self.tickLoop(); }, 100); }
   answer0() { this.answer(0); } answer1() { this.answer(1); } answer2() { this.answer(2); } answer3() { this.answer(3); }
   answer(k) {
-    var g = this.g; if (!g || this.result) return;
+    var g = this.g; if (!g || this.result || g.drop) return;
     if (g.kind === 'floor') { this.floorAnswer(k); return; }
     if (g.phase !== 'q' || g.picks[0] != null) return;
     g.picks[0] = k; g.times[0] = (Date.now() - g.t0) / 1000; this.sfx('lock'); this.haptic(15); this.bump(); this.srvAnswer(k);
@@ -1914,7 +1954,7 @@ class Component extends React.Component {
   srvAnswer(k) {
     var g = this.g, SV = this.srv, self = this, qi = g.i; if (!SV || g.sent) return; g.sent = true;
     net.match({ action: 'answer', match_id: SV.id, q_index: qi, choice: k }).then(function (r) { self.srvLanded(g, qi, r); },
-      function (e) { if (self.g !== g || g.i !== qi) return; if (e && e.code === 'answered') { self.srvPoll(g, qi, 0); return; } self.netMatchFail(e); });
+      function (e) { if (self.g !== g || g.i !== qi) return; if (e && e.code === 'answered') { self.srvPoll(g, qi, 0); return; } self.netMatchFail(e, false, function () { g.sent = false; self.srvAnswer(k); }); });
   }
   /* reveal when every seat is in; otherwise wait for the slowest tap, the next realtime hint or the 3 s poll */
   srvLanded(g, qi, r) {
@@ -1938,7 +1978,7 @@ class Component extends React.Component {
     this.later(function () {
       if (self.g !== g || g.i !== qi || g.pollN !== n || g.phase === 'reveal' || g.phase === 'over') return;
       net.match({ action: 'reveal', match_id: SV.id, q_index: qi }).then(function (r) { if (g.pollN === n) self.srvLanded(g, qi, r); },
-        function (e) { if (self.g !== g || g.i !== qi || g.pollN !== n) return; if (e && e.code === 'early') { self.srvPoll(g, qi, 600); return; } self.netMatchFail(e); });
+        function (e) { if (self.g !== g || g.i !== qi || g.pollN !== n) return; if (e && e.code === 'early') { self.srvPoll(g, qi, 600); return; } self.netMatchFail(e, false, function () { self.srvPoll(g, qi, 0); }); });
     }, ms);
   }
   maybeReveal() { }
@@ -1960,7 +2000,7 @@ class Component extends React.Component {
     this.sfx(okMe ? (g.bolt ? 'fast' : 'correct') : g.picks[0] == null ? 'timeup' : 'wrong'); if (okMe) this.later(function () { self.sfx('land'); }, 420);
     if (okMe) { var stk = 0; for (var li = g.log.length - 1; li >= 0 && g.log[li].ok; li--) stk++; if (stk >= 2) this.later(function () { self.sfx('combo', { rate: Math.min(1.5, 1 + (stk - 2) * 0.09) }); }, 650); }
     this.haptic(okMe ? (g.bolt ? [20, 40, 60] : 20) : [40, 30, 40]);
-    if (r.finished) g.fin = r.finished;
+    if (r.finished) { g.fin = r.finished; if (r.finished.dropped != null && SV.pOf[r.finished.dropped]) this.toast(this.pf(SV.pOf[r.finished.dropped]).name + ' lost the connection. The duel ended here.'); }
     this.bump();
     var hold = CFG.rules.revealMs + (this.tut2 ? 1600 : 0), nx = g.i + 1, lastN = nx === g.qs.length - 1 && CFG.rules.lastDouble;
     /* the next question is asked for now, with its clock set to start when this reveal and its intro are over */
@@ -1992,7 +2032,7 @@ class Component extends React.Component {
     var n = g.fn = (g.fn || 0) + 1; g.phase = 'wait'; g.picked = null; this.bump();
     var pre = g.fpre; g.fpre = null;
     (pre && Date.now() - pre.at < pre.ttl ? pre.p : net.match({ action: 'floor_next', match_id: SV.id })).then(function (r) { if (self.g !== g || g.fn !== n || g.phase === 'over') return; self.floorServe(r); },
-      function (e) { if (self.g === g && g.fn === n) self.netMatchFail(e); });
+      function (e) { if (self.g === g && g.fn === n) self.netMatchFail(e, false, function () { self.floorNext(); }); });
   }
   /* ask for the next turn ahead (while the right/wrong flash or the VS countdown runs); the server times everything, so the answer only has to be here in time */
   floorPre(lead) { var g = this.g, SV = this.srv; if (!g || !SV || g.phase === 'over') return; var p = net.match({ action: 'floor_next', match_id: SV.id, start_in: lead || 0 }).then(function (r) { r.off = r.server_now - Date.now(); return r; }); p.catch(function () { }); g.fpre = { p: p, at: Date.now(), ttl: (lead || 0) + 1500 }; }
@@ -2003,7 +2043,7 @@ class Component extends React.Component {
     var g = this.g, SV = this.srv, self = this, evs = (r.events || []).slice(), n = g.fn; SV.off = r.off != null ? r.off : r.server_now - Date.now();
     var mine = function () {
       if (self.g !== g || g.fn !== n || g.phase === 'over') return;
-      if (r.finished) { self.floorSync(r.floor); g.fin = r.finished; self.floorOver(SV.pOf[r.floor.loser] != null ? SV.pOf[r.floor.loser] : 1); return; }
+      if (r.finished) { if (r.dropped != null && SV.pOf[r.dropped]) self.toast(self.pf(SV.pOf[r.dropped]).name + ' lost the connection. The duel ended here.'); self.floorSync(r.floor); g.fin = r.finished; self.floorOver(SV.pOf[r.floor.loser] != null ? SV.pOf[r.floor.loser] : 1); return; }
       if (r.wait) {
         /* a real opponent is answering: their clock runs; the next hint (or the 3 s poll) brings the turn back */
         self.floorSync(r.floor); var late = r.floor && r.floor.turnAt ? Math.max(0, r.server_now - r.floor.turnAt) / 1000 : 0; g.clocks[1] = Math.max(0, g.clocks[1] - late);
@@ -2033,7 +2073,7 @@ class Component extends React.Component {
     var g = this.g, SV = this.srv, self = this; if (!SV || g.phase !== 'q' || g.turn !== 0 || g.picked != null) return; g.picked = k; this.sfx('lock'); this.bump();
     net.match({ action: 'floor_answer', match_id: SV.id, q_index: g.qi, choice: k }).then(function (r) {
       if (self.g !== g || g.phase === 'over') return; g.q.right = r.right; g.q.a = g.q.opts[r.right]; g.syncF = r.floor; if (r.finished) g.fin = r.finished; else self.floorPre(); self.floorResolve(0, !!r.ok);
-    }, function (e) { if (self.g !== g) return; if (e && (e.code === 'turn' || e.code === 'over')) { self.floorNext(); return; } self.netMatchFail(e); });
+    }, function (e) { if (self.g !== g) return; if (e && (e.code === 'turn' || e.code === 'over')) { self.floorNext(); return; } self.netMatchFail(e, false, function () { g.picked = null; self.floorAnswer(k); }); });
   }
   floorResolve(who, ok, then) {
     var g = this.g, self = this; g.flash = { who: who, ok: ok, at: Date.now(), dur: ok ? 650 : 900 }; if (who === 0) g.log.push({ id: g.q.id, q: g.q.q, a: g.q.a, mine: g.q.opts[g.picked], ok: ok, t: 9 });
@@ -2052,17 +2092,17 @@ class Component extends React.Component {
   floorPass() { this.floorSkip(false); }
   /* pass, or your clock ran out (timeout): the server takes the penalty off and says if the duel is over */
   floorSkip(timeout) {
-    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.kind !== 'floor' || g.phase !== 'q' || g.turn !== 0 || g.picked != null) return;
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.kind !== 'floor' || g.phase !== 'q' || g.turn !== 0 || g.picked != null || g.drop) return;
     g.picked = -1; if (!timeout) { this.sfx('pass'); this.sfx('penalty', { delay: 0.14 }); } this.bump();
     net.match({ action: 'floor_answer', match_id: SV.id, q_index: g.qi, choice: -1 }).then(function (r) {
       if (self.g !== g || g.phase === 'over') return;
       g.log.push({ id: g.q.id, q: g.q.q, a: g.q.opts[r.right], mine: timeout ? null : 'Passed', ok: false, pass: true }); self.floorSync(r.floor);
       if (r.finished) { g.fin = r.finished; self.floorOver(0); return; } self.floorNext();
-    }, function (e) { if (self.g !== g) return; if (e && (e.code === 'turn' || e.code === 'over')) { self.floorNext(); return; } self.netMatchFail(e); });
+    }, function (e) { if (self.g !== g) return; if (e && (e.code === 'turn' || e.code === 'over')) { self.floorNext(); return; } self.netMatchFail(e, false, function () { g.picked = null; self.floorSkip(timeout); }); });
   }
   floorLoop() {
     var g = this.g, self = this; if (!g || g.kind !== 'floor' || g.phase === 'over' || this.result) return;
-    if (this.state.exit) { g.lastT = Date.now(); if (this.clk) this.clkStop(); this.fmTick(); this.later(function () { self.floorLoop(); }, 150); return; }
+    if (this.state.exit || g.drop) { g.lastT = Date.now(); if (this.clk) this.clkStop(); this.fmTick(); this.later(function () { self.floorLoop(); }, 150); return; }
     var now = Date.now(), dt = (now - g.lastT) / 1000; g.lastT = now;
     if (g.phase === 'q') { g.clocks[g.turn] = Math.max(0, g.clocks[g.turn] - dt); if (g.clocks[g.turn] <= 0 && g.turn === 0 && g.picked == null) this.floorSkip(true); var c = g.clocks[g.turn]; if (Math.floor(c) !== Math.floor(c + dt) && c < 5 && g.turn === 0) this.haptic(10); }
     this.fmTick();
@@ -2249,7 +2289,8 @@ class Component extends React.Component {
   }
   sendReportNow() {
     var R0 = this.state.report; if (!R0 || !R0.reason) return;
-    try { var list = JSON.parse(window.localStorage.getItem('bb-reports') || '[]'); list.unshift({ id: R0.id, q: R0.text, reason: R0.reason, by: this.prof.name, t: Date.now(), status: 'open' }); window.localStorage.setItem('bb-reports', JSON.stringify(list.slice(0, 200))); } catch (e) { }
+    var self = this; if (!this.preview) { if (this.myPid && R0.id) net.report(this.myPid, R0.id, R0.reason).catch(function (e) { self.netFail(e); }); }
+    else try { var list = JSON.parse(window.localStorage.getItem('bb-reports') || '[]'); list.unshift({ id: R0.id, q: R0.text, reason: R0.reason, by: this.prof.name, t: Date.now(), status: 'open' }); window.localStorage.setItem('bb-reports', JSON.stringify(list.slice(0, 200))); } catch (e) { }
     if (this.result) { this.result.reported = this.result.reported || {}; this.result.reported[R0.id] = true; }
     this.setState({ report: null }); this.toast('Thanks. A moderator will check this question.');
   }
@@ -2257,11 +2298,12 @@ class Component extends React.Component {
   closeCpu() { this.setState({ cpu: Object.assign({}, this.state.cpu, { open: false }) }); }
   cpuBg(e) { if (e && e.target === e.currentTarget) this.closeCpu(); }
   playCpu() {
-    var c = this.state.cpu, tid = this.topicPick || this.randomTopic(false); if (this.preview) return;
+    var c = this.state.cpu, xm = this.state.mode === 'extreme', tid = this.topicPick || this.randomTopic(xm); if (this.preview) return;
+    var fl = xm && !topicById(tid).audio; /* Floor duel vs Computer runs on the server too (solo, mode floor) */
     this.botLevel = c.lvl; this.chaos = false; this.shuffleBots();
-    this.setState({ cpu: Object.assign({}, c, { open: false }), mode: 'classic' });
+    this.setState({ cpu: Object.assign({}, c, { open: false }), mode: fl ? 'extreme' : 'classic' });
     this.snd('deal');
-    this.netSolo(tid, 'cpu', c.lvl);
+    this.netSolo(tid, fl ? 'floor' : 'cpu', c.lvl);
   }
   /* vs Computer and the practice duel: the server seats a computer player (the only seats with a BOT tag) */
   netSolo(tid, mode, lvl, after) {
@@ -3021,17 +3063,33 @@ class Component extends React.Component {
       if (self.source === 'cup') return self.cupContinue();
       if (self.source === 'room') { self.topicPick = self.g ? self.g.tid : null; self.goHome(); self.openRoom(); return; }
       /* vs Computer again: a new match on the same topic and level */
-      self.result = null; self.netSolo(self.g ? self.g.tid : self.randomTopic(false), 'cpu', self.botLevel || 'normal');
+      self.result = null; self.netSolo(self.g ? self.g.tid : self.randomTopic(false), self.g && self.g.mode === 'extreme' ? 'floor' : 'cpu', self.botLevel || 'normal');
     });
   }
   resHome() { if (this.source === 'tutorial') return this.tutEdit(); var self = this; this.postAd(function () { self.resHome2(); }); }
   resHome2() { if (this.source === 'challenge') { this.goHome(); this.setState({ tab: 'play' }); this.chAt = 0; var selfC = this; setTimeout(function () { selfC.checkChallenges(true); }, 300); return; } if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup' }); return; } this.goHome(); }
 
-  /* ---------- rematch (simulated) ---------- */
+  /* ---------- rematch: the same topic, and the same opponent when they accept within 10 s; otherwise the server seats a new one ---------- */
   startRematch() {
-    /* a rematch is a new search on the same topic: the server finds the opponent */
-    var g = this.g, tid = g ? g.tid : null; this.result = null;
-    this.setState({ mode: g && g.mode === 'extreme' ? 'extreme' : 'classic' }); this.openLobby(this.chaos, tid);
+    var g = this.g, self = this, tid = g ? g.tid : null, id = this.lastId; if (this.rematch) return;
+    var search = function () { self.rematch = null; self.result = null; self.setState({ mode: g && g.mode === 'extreme' ? 'extreme' : 'classic' }); self.openLobby(self.chaos, tid); };
+    if (!id || !g || this.preview) { search(); return; }
+    var R = this.rematch = { list: [{ p: 1, status: 'wait' }], t0: Date.now(), qid: null }; this.bump();
+    var enter = function (r) {
+      if (self.rematch !== R) { net.match({ action: 'forfeit', match_id: r.match_id }, 2).catch(function () { }); return; }
+      R.list[0].status = r.rematch ? 'yes' : 'no'; self.sfx(r.rematch ? 'join' : 'swap'); self.bump();
+      self.later(function () { if (self.rematch === R) self.netEnter(r, 'online'); }, r.rematch ? 800 : 1300);
+    };
+    var poll = function () {
+      if (self.rematch !== R) return;
+      net.mm({ action: 'poll', queue_id: R.qid }, 1).then(function (r) { if (self.rematch !== R) return; if (r.status === 'found') enter(r); else self.later(poll, 1000); },
+        function (e) { if (self.rematch !== R) return; if (e && e.code === 'queue') search(); else self.later(poll, 1500); });
+    };
+    net.mm({ action: 'rematch', match_id: id }).then(function (r) {
+      if (self.rematch !== R) { if (r.status === 'found') net.match({ action: 'forfeit', match_id: r.match_id }, 2).catch(function () { }); else net.mm({ action: 'cancel' }, 1).catch(function () { }); return; }
+      if (r.status === 'found') self.later(function () { enter(r); }, Math.max(0, 900 - (Date.now() - R.t0)));
+      else { R.qid = r.queue_id; self.later(poll, 1000); }
+    }, function () { if (self.rematch === R) search(); });
   }
   rematchCheck() {
     var R = this.rematch, self = this;
@@ -3044,7 +3102,7 @@ class Component extends React.Component {
     });
     var tid0 = this.g ? this.g.tid : null, md0 = this.g ? this.g.mode : null; this.later(function () { self.rematch = null; self.topicPick = tid0; self.startGame(profiles.length, 'online', profiles, md0); }, 700);
   }
-  cancelRematch() { this.rematch = null; this.goHome(); }
+  cancelRematch() { var R = this.rematch; this.rematch = null; if (R && R.qid && !this.preview) net.mm({ action: 'cancel' }, 1).catch(function () { }); this.goHome(); }
 
   /* ---------- share card ---------- */
   makeShare() {
@@ -3256,7 +3314,7 @@ class Component extends React.Component {
     if (this.source === 'tutorial') return this.finishTutorial();
     var g = this.g, live = g && g.winner < 0 && !this.result;
     if (live && this.srv) { var selfX = this, srcX = this.source, lvX = this.netLeave(true); if (lvX) lvX.then(function (r) { selfX.srvQuit(r, srcX); }, function () { }); }
-    if (live && this.source === 'online') { this.toast(CFG.rules.exitLp ? 'Left early. Counted as a loss (−' + CFG.rules.exitLp + ' season points).' : 'Left early. Counted as a loss, no season points.'); }
+    if (live && this.source === 'online') { this.toast(CFG.rules.exitLp ? 'Left early. Counted as a loss (−' + CFG.rules.exitLp + ' season points).' : 'Left early. Counted as a loss.'); }
     if (live && this.source === 'cup') this.cupForfeit();
     this.stopTune();
     if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup', exit: false }); return; } this.goHome(); }
@@ -3328,7 +3386,7 @@ class Component extends React.Component {
     // topics on the Play tab
     var liveT = this.liveTopics(), tod = this.topicOfDay(), favs = P.favs || [], spons = CFG.topics.sponsor || {};
     var tView = function (t) { var xp = (P.tx || {})[t.id] || 0, lv = tLvl(xp), lo = Math.pow(lv - 1, 2) * 40, hi = Math.pow(lv, 2) * 40, cc = tColor(t.id);
-      return { id: t.id, name: t.name, d: TOPIC_ICON[t.ic], cls: 'tcard tc-' + cc + (t.id === tod ? ' tod' : ''), lvl: 'Lv ' + lv, pct: Math.round(100 * (xp - lo) / (hi - lo)), audio: !!t.audio, tod: t.id === tod, fav: favs.indexOf(t.id) >= 0, sponsored: !!(spons[t.id] && spons[t.id].name), sponsor: spons[t.id] && spons[t.id].name ? 'Sponsored by ' + spons[t.id].name : '', open: function () { self.openTopic(t.id); } }; };
+      return { id: t.id, name: t.name, d: TOPIC_ICON[t.ic], cls: 'tcard tc-' + cc + (t.id === tod ? ' tod' : ''), lvl: 'Lv ' + lv, pct: Math.min(100, Math.round(100 * (xp - lo) / (hi - lo))), audio: !!t.audio, tod: t.id === tod, fav: favs.indexOf(t.id) >= 0, sponsored: !!(spons[t.id] && spons[t.id].name), sponsor: spons[t.id] && spons[t.id].name ? 'Sponsored by ' + spons[t.id].name : '', open: function () { self.openTopic(t.id); } }; };
     var ordered = liveT.slice().sort(function (a, b) { var fa = favs.indexOf(a.id) >= 0 ? 0 : 1, fb = favs.indexOf(b.id) >= 0 ? 0 : 1; if (a.id === tod) return -1; if (b.id === tod) return 1; return fa - fb; });
     V.topics = ordered.slice(0, S.allTopics ? 99 : 8).map(tView); V.topicsMore = ordered.length > 8; V.topicsMoreLabel = S.allTopics ? 'Show fewer' : 'All ' + ordered.length + ' topics';
     // home: followed topics + quest card
@@ -3616,7 +3674,7 @@ class Component extends React.Component {
     V.shopAds = { rewardSub: adsLeft ? adsLeft + ' of ' + REWARD_PER_DAY + ' left today' : 'Back tomorrow', canReward: adsLeft > 0, noReward: adsLeft <= 0,
       noAdsTitle: P.noAds ? 'Ads removed' : 'Remove ads', noAdsSub: P.noAds ? 'No ads before or between games. Reward ads stay optional.' : 'No ads before or between games · price set at launch',
       noAdsBtn: P.noAds ? 'Undo (demo)' : 'Simulate purchase' };
-    V.exitText = this.source === 'online' ? (CFG.rules.exitLp ? 'Leaving counts as a loss: −' + CFG.rules.exitLp + ' season points.' : 'Leaving counts as a loss and earns no season points.') : this.source === 'cup' ? 'Leaving knocks you out of the cup.' : 'This game won’t count.';
+    V.exitText = this.source === 'online' ? (CFG.rules.exitLp ? 'Leaving counts as a loss: −' + CFG.rules.exitLp + ' season points.' : 'Leaving counts as a loss.') : this.source === 'cup' ? 'Leaving knocks you out of the cup.' : 'This game won’t count.';
     V.showRules = !!S.rules;
     V.hasReport = !!S.report; var RP = S.report || {};
     V.rpt = { q: RP.text, cantSend: !RP.reason };

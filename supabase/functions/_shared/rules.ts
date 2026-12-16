@@ -62,7 +62,8 @@ export function levelInfo(xp: number) {
   while (left >= need) { left -= need; lvl++; need = 100 + 25 * (lvl - 1); }
   return { level: lvl, into: left, need, pct: Math.round(100 * left / need) };
 }
-export function tLvl(xp: number) { return Math.floor(Math.sqrt((xp || 0) / 40)) + 1; }
+// topic level, 1–10
+export function tLvl(xp: number) { return Math.min(10, Math.floor(Math.sqrt((xp || 0) / 40)) + 1); }
 export function leagueOf(lp: number) {
   let l: any = GAME.LEAGUES[0];
   for (const x of GAME.LEAGUES) if (lp >= x.min) l = x;
@@ -70,31 +71,38 @@ export function leagueOf(lp: number) {
 }
 
 // ---------------------------------------------------------------- question picking (pickPack / floorOrder)
-export type Ranked = { id: string; level: number };
-export function levelPlan(n: number): number[] {
+export type Ranked = { id: string; level: number; fresh?: boolean };
+// How many easy / medium / hard questions a 7-question duel has, by the lower topic level at the table.
+export function mixFor(topicLevel: number): number[] {
+  return topicLevel <= 3 ? [4, 2, 1] : topicLevel <= 6 ? [3, 3, 1] : [2, 3, 2];
+}
+export function levelPlan(n: number, topicLevel = 1): number[] {
   if (n <= 3) return [1, 1, 2].slice(0, n);
-  const n1 = Math.round(n * 2 / 7), n3 = Math.round(n * 2 / 7), n2 = n - n1 - n3, out: number[] = [];
+  const mx = mixFor(topicLevel), out: number[] = [];
+  const n3 = Math.max(1, Math.round(n * mx[2] / 7)), n1 = Math.min(n - n3, Math.round(n * mx[0] / 7)), n2 = n - n1 - n3;
   for (let i = 0; i < n1; i++) out.push(1);
   for (let i = 0; i < n2; i++) out.push(2);
   for (let i = 0; i < n3; i++) out.push(3);
   return out;
 }
-// ranked = rank_questions() output: freshest for the whole table first
-export function pickPack(ranked: Ranked[], n: number): Ranked[] {
-  const plan = levelPlan(Math.min(n, ranked.length)), used: Record<string, boolean> = {}, out: Ranked[] = [];
+// ranked = question_pool() output: questions nobody at the table has seen first, then the ones seen longest ago.
+// Unseen questions go first; when a level has none left, the nearest level is used (the easier one when both are
+// as near). The pack runs easy to hard, so the last (double) question is the hardest.
+export function pickPack(ranked: Ranked[], n: number, topicLevel = 1): Ranked[] {
+  const plan = levelPlan(Math.min(n, ranked.length), topicLevel), used: Record<string, boolean> = {}, out: Ranked[] = [];
+  const lv = (q: Ranked) => Math.min(3, Math.max(1, q.level || 2));
   for (const L of plan) {
-    let pick: Ranked | null = null;
-    for (let dist = 0; dist <= 2 && !pick; dist++) {
-      for (const q of ranked) {
-        const d = q.level || 2;
-        if (used[q.id] || Math.abs(d - L) !== dist) continue;
-        const lowerLeft = ranked.some((x) => !used[x.id] && Math.abs((x.level || 2) - L) === dist && (x.level || 2) < L);
-        if (dist === 0 || d <= L || !lowerLeft) { pick = q; break; }
+    let pick: Ranked | undefined;
+    for (const freshOnly of [true, false]) {
+      for (let dist = 0; dist <= 2 && !pick; dist++) {
+        const c = ranked.filter((q) => !used[q.id] && (!freshOnly || q.fresh !== false) && Math.abs(lv(q) - L) === dist);
+        if (c.length) pick = c.find((q) => lv(q) <= L) || c[0];
       }
+      if (pick) break;
     }
     if (pick) { used[pick.id] = true; out.push(pick); }
   }
-  return out.sort((a, b) => (a.level || 2) - (b.level || 2));
+  return out.sort((x, y) => lv(x) - lv(y));
 }
 export function floorOrder(ranked: Ranked[]): Ranked[] {
   const by: Record<number, Ranked[]> = { 1: [], 2: [], 3: [] };
@@ -224,6 +232,7 @@ export type MatchOutcome = {
   ranked: boolean;          // online duel, floor duel, cup
   practice: boolean;        // vs Computer, practice
   win: boolean; draw: boolean; quit: boolean;
+  drop?: boolean;           // the connection was lost for too long: the duel ended, the league is left alone
   speed: boolean;           // Speed Weekend lobby (chaos multiplier)
   topicOfDay: string;
   score: number; rights: number; totalQ: number; seats: number; place: number;
@@ -245,7 +254,8 @@ export function computeRewards(cfg: Cfg, P: Progress, W: Wallet, o: MatchOutcome
   let lp = 0, half = false;
   if (o.ranked) {
     lp = Math.max(0, o.win ? cfg.leagues.win : (o.place === 1 && o.seats > 2 ? cfg.leagues.second : cfg.leagues.loss));
-    if (o.quit) lp = 0;
+    // leaving counts like any other loss in the league; a lost connection never costs league points
+    if (o.drop && !o.win) lp = Math.max(0, lp);
     if (o.computerSeats >= 2 && cfg.leagues.botHalf) { lp = Math.round(lp / 2); half = true; }
   }
   const dnp = dayNum(t, tz);

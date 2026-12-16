@@ -120,7 +120,7 @@ export async function loadAll(isAdmin: boolean): Promise<Dict> {
   const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
   const [topics, questions, cfgRows, audit, reports, adStats, dash, players, bots, beta] = await Promise.all([
     need(db().from("topics").select("*").order("sort").order("id"), "topics"),
-    allRows("questions", "id, topic_id, question, right_answer, wrong1, wrong2, wrong3, level, photo_url, photo_type, photo_alt, active, checked_at, plays, rights, created_at", "id"),
+    allRows("questions", "id, topic_id, question, right_answer, wrong1, wrong2, wrong3, level, photo_url, photo_type, photo_alt, active, checked_at, plays, rights, created_at, published", "id"),
     need(db().from("app_config").select("cfg").eq("id", 1), "settings"),
     need(db().from("admin_audit").select("id, user_id, action, detail, at").order("at", { ascending: false }).limit(200), "the audit log"),
     need(db().from("reports").select("id, question_id, profile_id, reason, note, status, created_at").order("created_at", { ascending: false }).limit(500), "reports"),
@@ -253,4 +253,12 @@ export async function setEventActive(id: string, active: boolean) {
 }
 export async function deleteEvent(id: string) {
   await changed(db().from("game_events").delete().eq("id", id).select("id"), "that event");
+}
+
+/* ---------- v5 admin: question table bulk actions ---------- */
+export async function setPublished(ids: string[], published: boolean) {
+  for (let i = 0; i < ids.length; i += 200) await changed(db().from("questions").update({ published }).in("id", ids.slice(i, i + 200)).select("id"), "those questions");
+}
+export async function deleteQuestions(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 200) await changed(db().from("questions").delete().in("id", ids.slice(i, i + 200)).select("id"), "those questions");
 }

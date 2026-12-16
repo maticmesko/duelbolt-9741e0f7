@@ -3229,8 +3229,8 @@ class Component extends React.Component {
       level: rw.level, lvlPct: rw.pct, canShare: !!this.makeShare(), quests: rw.quests, hasQuests: rw.quests.length > 0, canNewTable: this.source === 'online',
       tUp: this.tUp ? t.name + ': topic level ' + this.tUp + ' reached' : '', hasTUp: !!this.tUp, log: g.log.slice(0, 12), reported: {},
       qu: { two: g.n === 2, multi: g.n > 2, title: g.pending ? 'SENT!' : g.draw ? 'DRAW!' : w === 0 ? 'YOU WIN!' : g.n === 2 ? 'YOU LOSE' : wp.name.toUpperCase() + ' WINS', titleCls: 'qu-t ' + (g.pending || g.draw ? 'draw' : w === 0 ? 'win' : 'lose'), topic: t.name,
-        meName: me0.name, meLook: me0.look, meAv: me0.av, meSc: g.kind === 'floor' ? g.rights[0] : (g.hits || g.rights)[0], mePts: g.kind === 'floor' ? 'right' : g.scores[0] + ' pts', meLv: 'Level ' + lvlNow.level, meCls: 'qu-p ' + (g.draw ? 'drew' : w === 0 ? 'won' : 'lost'),
-        opName: opp.name, opLook: opp.look, opAv: opp.av, opSc: g.pending ? '?' : g.kind === 'floor' ? g.rights[1] : (g.hits || g.rights)[1], opPts: g.pending ? 'plays later' : g.kind === 'floor' ? 'right' : g.scores[1] + ' pts', opLv: this.asyncCh && this.asyncCh.daily ? 'Played today' : this.source === 'challenge' ? (g.pending ? (this.asyncCh && this.asyncCh.link ? 'Your link' : 'Friend') : 'Friend, level ' + (opp.level || 1)) : opp.kind === 'bot' ? 'Computer' : 'Level ' + (opp.level || 1), opCls: 'qu-p ' + (g.draw ? 'drew' : w === 1 ? 'won' : 'lost'),
+        meName: me0.name, meLook: me0.look, meAv: me0.av, meSc: g.kind === 'floor' ? g.rights[0] : g.scores[0], mePts: g.kind === 'floor' ? 'right' : 'points', meLv: 'Level ' + lvlNow.level, meCls: 'qu-p ' + (g.draw ? 'drew' : w === 0 ? 'won' : 'lost'),
+        opName: opp.name, opLook: opp.look, opAv: opp.av, opSc: g.pending ? '?' : g.kind === 'floor' ? g.rights[1] : g.scores[1], opPts: g.pending ? 'plays later' : g.kind === 'floor' ? 'right' : 'points', opLv: this.asyncCh && this.asyncCh.daily ? 'Played today' : this.source === 'challenge' ? (g.pending ? (this.asyncCh && this.asyncCh.link ? 'Your link' : 'Friend') : 'Friend, level ' + (opp.level || 1)) : opp.kind === 'bot' ? 'Computer' : 'Level ' + (opp.level || 1), opCls: 'qu-p ' + (g.draw ? 'drew' : w === 1 ? 'won' : 'lost'),
         boxes: [{ k: 'Match score', v: rw.match, c: 'b-amber' }, { k: 'Finish bonus', v: '+' + rw.finish, c: 'b-teal' }, { k: 'Victory bonus', v: '+' + rw.victory, c: 'b-sky' }].concat(Math.abs(rw.mult * rw.practiceMult / 100 - 1) > 0.01 ? [{ k: rw.practice ? 'Practice' : 'Bonus', v: '×' + ((rw.mult * rw.practiceMult) / 100).toFixed(1), c: 'b-violet' }] : []).concat([{ k: 'Total XP', v: rw.xp, c: 'b-coral' }]),
         me: { name: me0.name, avCls: me0.av, look: me0.look }, op: { name: opp.name, avCls: opp.av, look: opp.look }, lvlNext: lvlNow.level + 1,
         lvl: lvlNow.level, ringGain: Math.min(100, Math.round(100 * rw.xp / Math.max(1, lvlNow.need))), ringPct: lvlNow.pct, toNext: lvlNow.need - lvlNow.into, gained: rw.xp,
@@ -3657,13 +3657,16 @@ class Component extends React.Component {
 
     var pickIds = (CFG.topics.picks && CFG.topics.picks.length ? CFG.topics.picks : EDITOR_PICKS).concat(TOPICS.filter(function (t) { return t.custom; }).map(function (t) { return t.id; }));
     var picksT = rot(liveT.filter(function (t) { return pickIds.indexOf(t.id) >= 0 && favs.indexOf(t.id) < 0 && t.id !== hid; }), dn0 * 2).slice(0, 6);
-    var usedR = {}; usedR[hid] = 1; mineT.slice(0, 8).forEach(function (t) { usedR[t.id] = 1; });
+    var usedR = {}; usedR[hid] = 1; (mineT.length >= 3 ? mineT.slice(0, 8) : []).forEach(function (t) { usedR[t.id] = 1; });
     var fresh = function (list, k) { var out = list.filter(function (t) { return !usedR[t.id]; }).slice(0, k); out.forEach(function (t) { usedR[t.id] = 1; }); return out; };
     var trendT = fresh(rot(popT, Math.floor(dn0 / 7)), 8), becT = lastTopic ? fresh(sameCat, 8) : [], newR = fresh(newT, 8), pickR = fresh(picksT.concat(rot(liveT, dn0)), 6);
+    /* v5c: Trending and New sit right under the Daily Duel; Your topics only once there are 3+ */
+    V.homeRowsA = [];
+    if (trendT.length) V.homeRowsA.push(row('Trending this week', 'Most played by everyone right now', trendT, this.goTopics));
+    if (newR.length) V.homeRowsA.push(row('New in DUELBOLT', '', newR, this.goTopics));
+    if (!noTopics && mineT.length >= 3) V.homeRowsA.push(row('Your topics', '', mineT.slice(0, 8), null, true));
     V.homeRowsB = [];
-    if (trendT.length) V.homeRowsB.push(row('Trending this week', 'Most played by everyone right now', trendT, this.goTopics));
     if (becT.length >= 2) V.homeRowsB.push(row('Because you played ' + lastTopic.name, 'More from ' + lastTopic.cat, becT, this.goTopics));
-    if (newR.length) V.homeRowsB.push(row('New in DUELBOLT', '', newR, this.goTopics));
     if (pickR.length) V.homeRowsB.push(row('Editor’s picks', 'Chosen by the DUELBOLT team, new every day', pickR, this.goTopics));
     /* every category as its own row, so the whole catalogue is visible from Home (v5) */
     var catsH = {}; liveT.forEach(function (t) { if (!t.audio || true) (catsH[t.cat] = catsH[t.cat] || []).push(t); });
@@ -4006,7 +4009,7 @@ class Component extends React.Component {
       var gt = topicById(g.tid);
       setTopicColour(g.tid);
       V.qPlayers = g.scores.map(function (sc, p) { var pr = self.pf(p), em = self.emo[p], answered = g.kind === 'quiz' && g.phase === 'q' && g.picks[p] != null, rev = g.kind === 'quiz' && g.phase === 'reveal';
-        return { name: p === 0 ? pr.name : pr.name, avCls: pr.av, look: pr.look, flag: pr.flag, hasFlag: !!pr.flag && p > 0, isBot: pr.kind === 'bot', sCls: 'qp-s' + (g.phase === 'reveal' && g.last && g.last[p] > 0 ? ' bump' : ''), score: g.absent && g.absent[p] ? '?' : g.kind === 'floor' ? g.rights[p] : (g.hits || g.rights)[p], unit: 'right', pts: g.absent && g.absent[p] ? 'plays later' : (rev && g.last[p] > 0 ? '+' + g.last[p] + ' pts' : sc + ' pts'), ptsCls: 'qp-pts' + (rev && g.last[p] > 0 ? ' up' : ''), rightsLabel: g.rights[p] + ' right', clockCls: 'qp-cl' + (g.kind === 'floor' && g.clocks[p] < 5 ? ' low' : ''), state: g.kind === 'floor' && g.phase !== 'over' && g.turn !== p ? 'Paused' : '', cls: 'qp' + (p === 0 ? ' qme' : '') + (answered ? ' qdone' : '') + (g.kind === 'floor' && g.turn === p && g.phase !== 'over' ? ' qturn' : '') + (g.winner === p ? ' qwin' : ''),
+        return { name: p === 0 ? pr.name : pr.name, avCls: pr.av, look: pr.look, flag: pr.flag, hasFlag: !!pr.flag && p > 0, isBot: pr.kind === 'bot', sCls: 'qp-s' + (g.phase === 'reveal' && g.last && g.last[p] > 0 ? ' bump' : ''), score: g.absent && g.absent[p] ? '?' : g.kind === 'floor' ? g.rights[p] : sc, unit: g.kind === 'floor' ? 'right' : 'pts', pts: g.absent && g.absent[p] ? 'plays later' : (rev && g.last[p] > 0 ? '+' + g.last[p] : ''), ptsCls: 'qp-pts' + (rev && g.last[p] > 0 ? ' up' : ''), rightsLabel: g.rights[p] + ' right', clockCls: 'qp-cl' + (g.kind === 'floor' && g.clocks[p] < 5 ? ' low' : ''), state: g.kind === 'floor' && g.phase !== 'over' && g.turn !== p ? 'Paused' : '', cls: 'qp' + (p === 0 ? ' qme' : '') + (answered ? ' qdone' : '') + (g.kind === 'floor' && g.turn === p && g.phase !== 'over' ? ' qturn' : '') + (g.winner === p ? ' qwin' : ''),
           answered: answered, gain: rev && g.last[p] > 0 ? '+' + g.last[p] + ' pts' : '', hasGain: false, miss: rev && !(g.last[p] > 0), hasEmote: !!em, emote: em ? em.text : '',
           clock: g.kind === 'floor' ? g.clocks[p].toFixed(1) : '', clockPct: g.kind === 'floor' ? Math.round(100 * g.clocks[p] / CFG.rules.floorSec) : 0, low: g.kind === 'floor' && g.clocks[p] < 5 }; });
       V.qPlayersCls = 'qplayers n' + g.n;

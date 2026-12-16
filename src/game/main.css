@@ -2609,3 +2609,17 @@ html.bb-lite .tw .fx-fireworks .fxd:nth-child(n+13){display:none}
 .tw .res-sp img{height:26px;max-width:100px;border-radius:6px;object-fit:contain;background:#fff;padding:2px 6px}
 .adm .cvid{display:flex;flex-direction:column;gap:8px}
 .adm .cprev-v{width:100%;aspect-ratio:16/9;border-radius:12px;background:#000}
+
+/* v5c (16 Dec 2026): compact Daily Duel, result rewards as a clean list, points lead */
+@media (min-width:480px){.tw .daily{grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"art t go";align-items:center}.tw .dl-art{width:72px;height:72px}.tw .dl-go{align-self:center;width:auto;padding-inline:18px;white-space:nowrap}}
+.tw .sheet-res .qu-boxes{display:flex;flex-direction:column;gap:0;margin:6px 0 14px;grid-template-columns:none}
+.tw .sheet-res .qu-box{display:flex;flex-direction:row;box-shadow:none;text-align:left;justify-content:space-between;align-items:center;border:0;border-radius:0;background:none;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07);min-height:0}
+.tw .sheet-res .qu-box span{font-size:15px;font-weight:600;color:rgba(255,255,255,.66);text-transform:none;letter-spacing:0;white-space:normal}
+.tw .sheet-res .qu-box b{font-size:19px!important;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.tw .sheet-res .qu-box:last-child{border-bottom:0;margin-top:4px;padding-top:12px;border-top:2px solid var(--tc,#FF7A66)}
+.tw .sheet-res .qu-box:last-child span{color:#fff;font-weight:800}
+.tw .sheet-res .qu-box:last-child b{font-size:28px!important;color:var(--tc,#FF7A66)}
+.tw .sheet-res .res-more>summary{pointer-events:none}.tw .sheet-res .res-more>summary::after{content:none}
+.tw .sheet-res .res-more>summary::-webkit-details-marker{display:none}
+.tw .qu-sc{font-variant-numeric:tabular-nums}
+.tw .qp-row .qp-s{font-variant-numeric:tabular-nums}

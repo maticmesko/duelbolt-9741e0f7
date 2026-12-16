@@ -3379,7 +3379,7 @@ class Component extends React.Component {
     evs.push({ cls: 'ev ev-chaos' + (EV.chaosLive ? ' live' : ''), live: EV.chaosLive, kicker: 'Weekend', title: 'Speed Weekend', sub: CFG.events.chaosTimer + ' seconds a question, double XP', cta: EV.chaosLive ? 'Play now' : 'Back on Friday', go: function () { if (EV.chaosLive) self.openLobby(true); else self.toast('Speed Weekend runs Friday to Sunday.'); } });
     evs.push({ cls: 'ev ev-cup' + (EV.cupLive ? ' live' : ''), live: EV.cupLive, kicker: 'Sat 20:00', title: 'Saturday Quiz Cup', sub: 'Four at a table. Win ' + CFG.econ.cupCoins + ' coins.', cta: EV.cupLive ? 'Enter the cup' : 'Practice the cup', go: function () { self.openCup(); } });
     evs.push({ cls: 'ev ev-season ' + lg.cls, live: false, kicker: 'Season ' + P.season.n, title: lg.n + ' league', sub: this.seasonDaysLeft() + ' days left', cta: 'View ranks', go: function () { self.goTab('ranks'); } });
-    if (EV.holiday === 'winter') evs.unshift({ cls: 'ev ev-winter live', live: true, kicker: 'December', title: 'Winter theme', sub: 'A free snowy theme all month', cta: P.owned.table.indexOf('winter') >= 0 ? (P.eq.table === 'winter' ? 'Equipped' : 'Equip') : 'Claim free theme', go: function () { self.claimHoliday('winter'); } });
+    if (EV.holiday === 'winter') evs.unshift({ cls: 'ev ev-winter live', live: true, kicker: 'December', title: 'Winter theme', sub: 'Free until 31 December', cta: P.owned.table.indexOf('winter') >= 0 ? (P.eq.table === 'winter' ? 'Equipped' : 'Equip') : 'Claim free theme', go: function () { self.claimHoliday('winter'); } });
     if (EV.holiday === 'summer') evs.unshift({ cls: 'ev ev-summer live', live: true, kicker: 'June', title: 'Summer theme', sub: 'A free sunny theme all month', cta: P.owned.table.indexOf('summer') >= 0 ? 'Equip' : 'Claim free theme', go: function () { self.claimHoliday('summer'); } });
     if (EV.holiday === 'valentine') evs.unshift({ cls: 'ev ev-valentine live', live: true, kicker: 'Valentine’s week', title: 'Play for Two', sub: 'Duels with a friend give double XP', cta: 'Challenge a friend', go: function () { self.openChallenge(); } });
     V.events = evs;
@@ -3463,7 +3463,7 @@ class Component extends React.Component {
     V.intN = II.length; V.intCant = II.length < 1; V.intLabel = II.length < 1 ? 'Pick at least one' : 'Follow ' + II.length + (II.length === 1 ? ' topic' : ' topics');
     V.interestTiles = liveT.map(function (t) { var on = II.indexOf(t.id) >= 0; return { name: t.name, cat: t.cat, illu: illuView(t.id), on: on, cls: 'itile tc-' + tColor(t.id) + (on ? ' on' : ''), pick: function () { self.toggleInterest(t.id); } }; });
     var tsT = S.topic ? topicById(S.topic) : null; V.hasTopic = !!tsT && S.screen === 'hub';
-    if (tsT) { var tv = tView(tsT); V.ts = Object.assign(tv, { cat: tsT.cat, desc: tsT.cat, playTitle: tsT.audio ? 'Play' : 'Play Duel', playSub: tsT.audio ? 'Hear a tune, name it. ' + CFG.rules.audioSec + ' s each.' : Math.min(CFG.rules.rounds, qCount(tsT.id)) + ' questions, most right answers wins', floorSub: 'Each player has a ' + CFG.rules.floorSec + '\u00a0s clock', canFloor: !tsT.audio, best: P.best && P.best[tsT.id] ? 'Best ' + P.best[tsT.id] : 'Not played yet', count: qCount(tsT.id) + ' questions', xp: fmtNum((P.tx || {})[tsT.id] || 0) + ' XP', favLabel: tv.fav ? 'Following' : 'Follow topic', favCls: 'btn btn-s btn-sm' + (tv.fav ? ' on' : ''), todNote: tv.tod ? 'Topic of the day, ×' + CFG.econ.topicDayMult + ' XP' : '' }); }
+    if (tsT) { var tv = tView(tsT); V.ts = Object.assign(tv, { cat: tsT.cat, desc: tsT.cat, playTitle: tsT.audio ? 'Play' : 'Play Duel', playSub: tsT.audio ? 'Hear a tune, name it. ' + CFG.rules.audioSec + ' s each.' : Math.min(CFG.rules.rounds, qCount(tsT.id)) + ' questions \u00b7 ' + CFG.rules.qSec + '\u00a0s each', floorSub: CFG.rules.floorSec + '\u00a0s on each clock', canFloor: !tsT.audio, best: P.best && P.best[tsT.id] ? 'Best ' + P.best[tsT.id] : 'Not played yet', count: qCount(tsT.id) + ' questions', xp: fmtNum((P.tx || {})[tsT.id] || 0) + ' XP', favLabel: tv.fav ? 'Following' : 'Follow topic', favCls: 'btn btn-s btn-sm' + (tv.fav ? ' on' : ''), todNote: tv.tod ? 'Topic of the day, ×' + CFG.econ.topicDayMult + ' XP' : '' }); }
     else V.ts = {};
     if (tsT) {
       var doneN = ((P.done || {})[tsT.id] || []).length, totalN = qCount(tsT.id);
@@ -3480,7 +3480,7 @@ class Component extends React.Component {
       var mineXp = per === 'all' ? (P.tx || {})[tsT.id] || 0 : per === 'prev' ? (P.txm || {})[(mIdx - 1) + ':' + tsT.id] || 0 : (P.txm || {})[mIdx + ':' + tsT.id] || 0;
       rows.push({ name: P.name, cc: P.cc, xp: mineXp, me: true }); rows.sort(function (a, b) { return b.xp - a.xp; });
       V.trows = rows.slice(0, 10).map(function (x, i) { return { rank: i + 1, name: x.name + (x.me ? ' (you)' : ''), look: x.me ? P.look : lookFromSeed(x.name), avCls: AVS[(x.me ? P.look : lookFromSeed(x.name)).bg], flag: FLAGS[x.cc] || FLAGS.XX, xp: x.xp >= 10000 ? (x.xp / 1000).toFixed(1) + 'K' : fmtNum(x.xp), cls: 'brow' + (x.me ? ' me' : '') + (i < 3 ? ' top' + (i + 1) : '') }; });
-      var myI = rows.findIndex(function (x) { return x.me; }); V.trMine = myI >= 10; V.trMy = { rank: myI + 1, xp: fmtNum(mineXp) };
+      var myI = rows.findIndex(function (x) { return x.me; }); V.trMine = myI >= 10; V.trMy = { rank: myI + 1, xp: fmtNum(mineXp) }; V.ts.rankN = mineXp > 0 ? '#' + (myI + 1) : '\u2013';
       V.challengeList = P.friends.concat(P.recent.filter(function (r) { return !P.friends.some(function (f) { return f.name === r.name; }); }).slice(0, 4)).slice(0, 8).map(function (f) { var on = self.isOnline(f.name); return { name: f.name, flag: FLAGS[f.cc] || FLAGS.XX, avCls: AVS[lookFromSeed(f.name).bg], look: lookFromSeed(f.name), status: on ? 'Online' : 'Plays later', stCls: 'fr-st' + (on ? ' on' : ''), go: function () { self.challengeFriend(f); } }; });
       V.hasChallengeList = V.challengeList.length > 0; V.noChallengeList = !V.hasChallengeList; V.showChallenge = !!S.challenge;
     } else { V.trows = []; V.challengeList = []; V.showChallenge = false; V.tr = {}; }
@@ -3802,7 +3802,7 @@ class Component extends React.Component {
     var mp = this.meProfile(), rows = [];
     var mk = function (name, flag, av, score) { return { name: name, flag: flag, hasFlag: !!flag, av: av, score: score }; };
     if (which === 'friends') (P.friends.length ? P.friends.map(function (f) { return f.name; }) : FRIEND_NAMES).forEach(function (n, i) { rows.push(mk(n, FLAGS.SI, AVS[(i + 2) % 8], Math.round((200 + r() * 1400) * frac))); });
-    else if (which === 'slo') for (var i = 0; i < 24; i++) rows.push(mk(SLO_NAMES[i % SLO_NAMES.length], FLAGS.SI, AVS[i % 8], Math.round((300 + 2600 * Math.pow(r(), 1.6)) * frac)));
+    else if (which === 'slo') for (var i = 0; i < 24; i++) rows.push(mk(SLO_NAMES[i % SLO_NAMES.length], (FLAGS[P.cc] || FLAGS.XX), AVS[i % 8], Math.round((300 + 2600 * Math.pow(r(), 1.6)) * frac)));
     else for (var j = 0; j < 24; j++) { var w = WORLD[(j * 7) % WORLD.length]; rows.push(mk(w.user, FLAGS[w.cc], AVS[j % 8], Math.round((500 + 4200 * Math.pow(r(), 1.8)) * frac))); }
     rows.push({ name: mp.name + ' (you)', flag: mp.flag, hasFlag: true, av: mp.av, score: P.week.score, me: true });
     rows.sort(function (a, b) { return b.score - a.score; });
@@ -3811,7 +3811,7 @@ class Component extends React.Component {
     if (meIdx >= 10) show.push(Object.assign({ rank: meIdx + 1 }, rows[meIdx]));
     var nextMon = new Date(now); nextMon.setHours(0, 0, 0, 0); nextMon.setDate(nextMon.getDate() + (((8 - nextMon.getDay()) % 7) || 7));
     return { resetIn: fmtLeft(nextMon - now),
-      tabs: [['friends', 'Friends'], ['slo', 'Slovenia'], ['world', 'World']].map(function (t) { return { label: t[1], on: which === t[0], cls: 'seg-b' + (which === t[0] ? ' on' : ''), go: function () { if (which !== t[0]) self.load('board', 450); self.setState({ board: t[0] }); } }; }),
+      tabs: [['friends', 'Friends'], ['slo', CC_NAME[P.cc] || 'Country'], ['world', 'World']].map(function (t) { return { label: t[1], on: which === t[0], cls: 'seg-b' + (which === t[0] ? ' on' : ''), go: function () { if (which !== t[0]) self.load('board', 450); self.setState({ board: t[0] }); } }; }),
       rows: show.map(function (x) { return { rank: x.rank, name: x.name, initial: x.name.charAt(0).toUpperCase(), avCls: x.av, flag: x.flag, hasFlag: x.hasFlag, score: fmtNum(x.score) + ' pts', cls: 'brow' + (x.me ? ' me' : '') + (x.rank <= 3 ? ' top' + x.rank : '') }; }) };
   }
   hofView(now) {

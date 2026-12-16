@@ -2417,6 +2417,59 @@ body{margin:0;background:#0B1130}
 .lib-b.on .lib-t{box-shadow:0 0 0 3px #0E1433,0 0 0 5px #FFFFFF}
 .lib-b:focus-visible{outline:3px solid #FFC447;outline-offset:2px}
 
+/* ===== DUELBOLT v5 (16 Dec 2026): calmer, more "designed" ===== */
+/* surfaces: one fill, no outline rings; highlights are a tint, not a glowing border */
+.tw{--surf:rgba(255,255,255,.055);--surf-hi:rgba(255,255,255,.09);--hair:rgba(255,255,255,.08)}
+.tw .pchip,.tw .stat-chip,.tw .btn-s,.tw .seg,.tw .tabs,.tw .chi,.tw .tlv,.tw .lv-i,.tw .set-row,.tw .prof-card,.tw .item,.tw .sp-card,.tw .quest,.tw .tour,.tw .ti-free,.tw .lseat.search{box-shadow:none}
+.tw .btn-s{background:var(--surf-hi)}
+.tw .quest,.tw .item,.tw .sp-card,.tw .set-row,.tw .prof-card,.tw .lv-i,.tw .chi,.tw .tlv,.tw .tour{background:var(--surf)}
+.tw .quest.full{box-shadow:none;background:rgba(255,196,71,.12)}
+.tw .item.eq{box-shadow:none;background:rgba(52,209,191,.12)}
+.tw .streak-card,.tw .invite-card,.tw .ev-winter{background:var(--surf);box-shadow:none}
+.tw .league-card{background:var(--surf);box-shadow:none}
+.tw .lg-badge{transform:none;box-shadow:none}
+.tw .daily{background:var(--surf);box-shadow:none}
+.tw .daily::before{display:none}
+.tw .fr-search{background:var(--surf);box-shadow:none}
+.tw .fr-search:focus-within{box-shadow:inset 0 0 0 2px #FFC447}
+/* lists: plain rows with hairlines instead of a box per row */
+.tw .board{gap:0}
+.tw .board .brow{background:none;border-radius:0;box-shadow:inset 0 -1px 0 var(--hair)}
+.tw .board .brow.me{background:rgba(52,209,191,.12);border-radius:12px;box-shadow:none}
+/* nothing tilted that is supposed to sit still */
+.tw .tp-art,.tw .tc-i,.tw .qdot,.tw .rl-i,.tw .sw-back .back{transform:none}
+/* background: no grain, no spotlight; snow and stars are sparse and quiet */
+.tw .tbl::before,.tw .tbl::after{display:none}
+.tw,.tw .tb-midnight{--tbg:linear-gradient(180deg,#111A4A 0%,#0B1130 55%,#090D26 100%)}
+.tw .snow .flake{opacity:.45}
+.tw .snow .flake:nth-child(n+15){display:none}
+/* type: one scale. Page 30, section 19, card 17, body 15, small 13; 800 instead of 900 */
+.tw .pane-t,.tw .tp-t{font-weight:800;font-size:30px;line-height:1.1;letter-spacing:-.015em}
+.tw .tp-t{margin:10px 0 0}
+.tw .tp-d{margin:2px 0 14px;font-size:15px}
+.tw .pane-t2{font-weight:800;font-size:19px;letter-spacing:-.01em}
+.tw .sh-t{font-weight:800;font-size:24px}
+.tw .hint{font-size:14px}
+/* topic page: straight, centred play buttons; stats without a box */
+.tw .tp-play{justify-content:center;gap:10px;padding:0 18px;text-align:center}
+.tw .tp-play > svg{width:20px;height:20px;flex:none}
+.tw .tpp-t{align-items:center;text-align:center}
+.tw .tpp-t b{font-weight:800;font-size:22px;letter-spacing:-.01em}
+.tw .tp-floor .tpp-t b{font-size:19px}
+.tw .tpp-t small{font-size:13px;font-weight:700;opacity:.7}
+.tw .tp-b{justify-content:center;font-weight:800;font-size:16px;text-align:center}
+.tw .tpb-t{text-align:center}
+.tw .tp-stats{background:none;box-shadow:none;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);border-radius:0}
+.tw .tp-stats div+div{box-shadow:inset 1px 0 0 var(--hair)}
+.tw .tp-stats b{font-weight:800;font-size:28px}
+.tw .chi.ch-play,.tw .chi.ch-done.r-won,.tw .chi.ch-done.r-lost,.tw .lv-i.fr,.tw .ms.got,.tw .ti-free,.tw .tier.got .ti-free,.tw .ti-prem{box-shadow:none}
+.tw .chi.ch-play{background:rgba(255,196,71,.12)}
+.tw .lv-i.fr{background:rgba(255,196,71,.09)}
+.tw .ti-free{background:var(--surf)}.tw .tier.got .ti-free{background:rgba(255,196,71,.12)}
+.tw .ti-prem{background:rgba(172,143,255,.1)}
+.tw.light .chi.ch-play,.tw.light .lv-i.fr,.tw.light .item.eq,.tw.light .quest.full,.tw.light .tier.got .ti-free{box-shadow:none}
+.tw.light{--surf:rgba(14,20,51,.05);--surf-hi:rgba(14,20,51,.08);--hair:rgba(14,20,51,.1)}
+
 /* ===== lite mode (weak phones; set by perf.ts on <html>) ===== */
 html.bb-lite .tbl::after{display:none}
 html.bb-lite .tw .vign{background:radial-gradient(ellipse 120% 90% at 50% 50%,rgba(0,0,0,0) 64%,rgba(3,5,18,.35) 100%)}

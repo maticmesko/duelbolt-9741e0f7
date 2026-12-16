@@ -2416,3 +2416,15 @@ body{margin:0;background:#0B1130}
 .lib-b:hover .lib-t{transform:translateY(-2px)}
 .lib-b.on .lib-t{box-shadow:0 0 0 3px #0E1433,0 0 0 5px #FFFFFF}
 .lib-b:focus-visible{outline:3px solid #FFC447;outline-offset:2px}
+
+/* ===== lite mode (weak phones; set by perf.ts on <html>) ===== */
+html.bb-lite .tbl::after{display:none}
+html.bb-lite .tw .vign{background:radial-gradient(ellipse 120% 90% at 50% 50%,rgba(0,0,0,0) 64%,rgba(3,5,18,.35) 100%)}
+html.bb-lite .tw .scrim,html.bb-lite .tw .full-ban{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.bb-lite .tw .scrim{background:rgba(5,8,24,.84)}
+html.bb-lite .tw .hero-art .illu,html.bb-lite .tw .vs-bolt svg,html.bb-lite .tw .bolt-fx svg,html.bb-lite .tw .gd-volt,html.bb-lite .tw .res-volt,html.bb-lite .tw .lv-volt,html.bb-lite .tw .rl-wrap::before,html.bb-lite .tw .rl-wrap::after,html.bb-lite .tw .rl-strip.rl-spin{filter:none}
+html.bb-lite .tw .vs-ov.step-n .vs-mid,html.bb-lite .tw .vs-ov.step-go .vs-side,html.bb-lite .tw .vs-ov.step-go .vs-mid{filter:none}
+html.bb-lite .tw .volt .v-glow{display:none}
+html.bb-lite .tw .live-dot,html.bb-lite .tw .opt.right::before,html.bb-lite .tw .q-img.loading::after,html.bb-lite .tw .lv-dot,html.bb-lite .tw .gt-hole,html.bb-lite .tw .qcard.last,html.bb-lite .tw .sheet-res .qu-p.won .qu-av,html.bb-lite .tw .q-ring .ring-t.low,html.bb-lite .tw .eqz i{animation:none}
+html.bb-lite .tw,html.bb-lite .tw *{--bka:none!important;--tba:none!important}
+html.bb-lite .tw .fx-fireworks .fxd:nth-child(n+13){display:none}

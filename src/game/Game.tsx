@@ -4,6 +4,7 @@
 import * as React from "react";
 import { AppView } from "./views";
 import * as net from "./net";
+import "./perf";
 
 /* ---------- topics (meta only: the questions live on the server; n = how many, until the live counts load) ---------- */
 var TOPICS = [

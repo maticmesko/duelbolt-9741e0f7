@@ -43,6 +43,13 @@
       "when": 1797428858732,
       "tag": "0005_weekly_leagues_boards_events",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797430230007,
+      "tag": "0006_social_follow_block_report",
+      "breakpoints": true
     }
   ]
 }

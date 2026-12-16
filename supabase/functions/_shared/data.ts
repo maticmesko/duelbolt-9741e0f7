@@ -538,6 +538,9 @@ export const GAME = {
    "on": false,
    "text": "",
    "kind": "info"
+  },
+  "notify": {
+   "email": false
   }
  }
 };

@@ -19,6 +19,7 @@ const SAY: Dict = {
   validation_failed: "Enter a valid email address.",
   over_email_send_rate_limit: "Too many emails sent. Try again later.",
   over_request_rate_limit: "Too many tries. Wait a moment.",
+  blocked: "You cannot challenge this player.",
 };
 export function sayError(code: string, status: number): string {
   const m = SAY[code];
@@ -313,3 +314,16 @@ export async function deleteAccount() {
   slot[SLOT] = null; booting = null; // a boot still in flight belongs to the deleted player
   cacheClear(); matchSave(null);
 }
+
+/* ---------- social: follows, blocks, reports, who is playing, cup champions ---------- */
+// { following, followers_new, blocked, suggest } for the signed-in player.
+export function social() { return rpc<Dict | null>("my_social"); }
+export function follow(id: string) { return rpc<void>("follow", { _id: id }); }
+export function unfollow(id: string) { return rpc<void>("unfollow", { _id: id }); }
+export function blockPlayer(id: string) { return rpc<void>("block_player", { _id: id }); }
+export function unblockPlayer(id: string) { return rpc<void>("unblock_player", { _id: id }); }
+// reason: name | cheat | abuse | other; place: where it was reported from (profile, result, challenge, home).
+export function reportPlayer(id: string, reason: string, place: string) { return rpc<void>("report_player", { _id: id, _reason: reason, _place: place }); }
+export async function playerCard(id: string) { const rows = await rpc<Dict[]>("player_cards", { _ids: [id] }); return (rows || [])[0] || null; }
+export function playingNow() { return rpc<Dict[]>("playing_now", { _limit: 10 }); }
+export function cupHall() { return rpc<Dict[]>("cup_hall", { _limit: 5 }); }

@@ -21,6 +21,7 @@ import { handler, caller, json, fail, broadcast, publicSeats, Db, Caller } from 
 import { createMatch, pickWorldBots, computerSeat, loadMatch, finishMatch, getRound, botQuizRow, ensureDaily, liveTopics } from "../_shared/matches.ts";
 import { events, hashStr, levelInfo, loadProgress } from "../_shared/rules.ts";
 import { GAME } from "../_shared/data.ts";
+import { mailChallenge } from "../_shared/notify.ts";
 
 const PAIR_WINDOW_MS = 20000;
 const WAIT_MS = 10000;          // how long a search (or a rematch request) waits for a real player
@@ -47,20 +48,25 @@ Deno.serve(handler(async (req, body, db) => {
 
 const myLevel = (me: Caller) => levelInfo(me.profile.xp).level;
 const botLevelFor = (me: Caller) => ((GAME.LEAGUES as any[])[me.profile.league || 0] || (GAME.LEAGUES as any[])[0]).lvl;
+// players I blocked and players who blocked me: never matched, never challenged
+async function blockedIds(db: Db, me: Caller): Promise<string[]> {
+  const { data } = await db.from("blocks").select("profile_id, blocked_id").or(`profile_id.eq.${me.profileId},blocked_id.eq.${me.profileId}`).limit(500);
+  return (data || []).map((b: any) => (b.profile_id === me.profileId ? b.blocked_id : b.profile_id));
+}
 const code6 = () => Array.from(crypto.getRandomValues(new Uint8Array(6))).map((b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
 
 // ------------------------------------------------------------------ online duel / floor duel
 async function queue(db: Db, me: Caller, topicId: string, mode: "duel" | "floor", speed: boolean) {
   if (!topicId) fail(400, "topic", "Pick a topic.");
   if (speed && !events(me.cfg, Date.now(), me.tz).chaosLive) speed = false;
-  await db.from("match_queue").delete().eq("profile_id", me.profileId);
+  const [, blocked] = await Promise.all([db.from("match_queue").delete().eq("profile_id", me.profileId), blockedIds(db, me)]);
 
   // 1) somebody real is waiting for the same topic and mode: play them
   const since = new Date(Date.now() - PAIR_WINDOW_MS).toISOString();
   const { data: waiting } = await db.from("match_queue").select("*")
     .eq("topic_id", topicId).eq("mode", mode).eq("speed", speed).is("match_id", null).is("rematch_of", null).gt("created_at", since)
-    .neq("profile_id", me.profileId).order("created_at").limit(3);
-  for (const w of waiting || []) {
+    .neq("profile_id", me.profileId).order("created_at").limit(8);
+  for (const w of (waiting || []).filter((x: any) => !blocked.includes(x.profile_id)).slice(0, 3)) {
     const m = await createMatch(db, me.cfg, {
       mode, topicId, ranked: true, createdBy: me.profileId, speed, botLevel: botLevelFor(me),
       seats: [{ profile_id: w.profile_id }, { profile_id: me.profileId }],
@@ -94,6 +100,7 @@ async function poll(db: Db, me: Caller, queueId: string) {
   // take ourselves out of the queue first, so nobody can pair with us while we fill
   const { data: mine } = await db.from("match_queue").delete().eq("id", row.id).is("match_id", null).select("id");
   if (!mine?.length) return poll(db, me, queueId);   // a real player paired with us just now
+  const blocked = await blockedIds(db, me);
   let skip: string[] = [];
   if (row.rematch_of) {
     // the rematch was not taken up in time: a new opponent on the same topic (a real player who is waiting, else a world player)
@@ -102,8 +109,8 @@ async function poll(db: Db, me: Caller, queueId: string) {
     const since = new Date(Date.now() - PAIR_WINDOW_MS).toISOString();
     const { data: waiting } = await db.from("match_queue").select("*")
       .eq("topic_id", row.topic_id).eq("mode", row.mode).eq("speed", row.speed).is("match_id", null).is("rematch_of", null).gt("created_at", since)
-      .neq("profile_id", me.profileId).order("created_at").limit(3);
-    for (const w of waiting || []) {
+      .neq("profile_id", me.profileId).order("created_at").limit(8);
+    for (const w of (waiting || []).filter((x: any) => !blocked.includes(x.profile_id)).slice(0, 3)) {
       const m = await createMatch(db, me.cfg, {
         mode: row.mode, topicId: row.topic_id, ranked: true, createdBy: me.profileId, speed: !!row.speed, botLevel: botLevelFor(me),
         seats: [{ profile_id: w.profile_id }, { profile_id: me.profileId }],
@@ -116,7 +123,7 @@ async function poll(db: Db, me: Caller, queueId: string) {
       await db.from("matches").delete().eq("id", m.id);
     }
   }
-  const bots = await pickWorldBots(db, myLevel(me), 1, [me.profileId, ...skip]);
+  const bots = await pickWorldBots(db, myLevel(me), 1, [me.profileId, ...skip, ...blocked]);
   const m = await createMatch(db, me.cfg, {
     mode: row.mode, topicId: row.topic_id, ranked: true, createdBy: me.profileId, botLevel: botLevelFor(me),
     speed: !!row.speed,
@@ -136,6 +143,8 @@ async function rematch(db: Db, me: Caller, matchId: string) {
   if (!mine || !opp || m.status !== "done" || !["duel", "floor"].includes(m.mode) || m.rules?.solo || players.length !== 2) fail(409, "rematch", "Search again.");
   const speed = !!m.rules?.speed && events(me.cfg, Date.now(), me.tz).chaosLive;
   const base = { mode: m.mode, topicId: m.topic_id, ranked: true, createdBy: me.profileId, speed, botLevel: botLevelFor(me) };
+  const blocked = await blockedIds(db, me);
+  if (blocked.includes(opp.profile_id)) fail(409, "rematch", "Search again.");
   await db.from("match_queue").delete().eq("profile_id", me.profileId);
   if (opp.is_bot) {
     const yes = Math.random() < 0.75;
@@ -229,6 +238,7 @@ async function cup(db: Db, me: Caller, topicId: string | null) {
 async function challengeCreate(db: Db, me: Caller, topicId: string, toId: string | null) {
   if (toId === me.profileId) fail(400, "self", "Pick someone else.");
   let toBot: any = null;
+  if (toId && (await blockedIds(db, me)).includes(toId)) fail(403, "blocked", "You cannot challenge this player.");
   if (toId) {
     const { data: b } = await db.from("bot_profiles").select("profile_id, skill, speed").eq("profile_id", toId).maybeSingle();
     toBot = b;
@@ -243,7 +253,12 @@ async function challengeCreate(db: Db, me: Caller, topicId: string, toId: string
   // prototype behaviour: a link nobody opens, or a computer friend, answers after 40–100 s
   const ghostAt = !toId || toBot ? new Date(Date.now() + (40 + Math.random() * 60) * 1000).toISOString() : null;
   await db.from("challenges").insert({ code, match_id: m.id, from_id: me.profileId, to_id: toId, ghost_at: ghostAt });
-  if (toId && !toBot) await broadcast(db, "player:" + toId, "challenged", { code, from: me.profile.username });
+  if (toId && !toBot) {
+    await broadcast(db, "player:" + toId, "challenged", { code, from: me.profile.username });
+    // email: only with cfg.notify.email on (off until the sending domain exists) and only for players who added an email
+    const { data: tp } = await db.from("topics").select("name").eq("id", topicId).maybeSingle();
+    await mailChallenge(db, me.cfg, toId, me.profile.username || "A player", tp?.name || "DUELBOLT", code);
+  }
   return { status: "found", match_id: m.id, code, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
 }
 
@@ -251,6 +266,7 @@ async function challengeOpen(db: Db, me: Caller, code: string) {
   const { data: c } = await db.from("challenges").select("*").eq("code", code.toUpperCase()).maybeSingle();
   if (!c || c.status === "expired" || Date.parse(c.expires_at) < Date.now()) fail(404, "challenge", "This challenge has expired.");
   if (c.from_id === me.profileId) return { status: "found", match_id: c.match_id, own: true };
+  if (c.from_id && (await blockedIds(db, me)).includes(c.from_id)) fail(404, "challenge", "This challenge has expired.");
   const { players } = await loadMatch(db, c.match_id);
   const seat1 = players.find((p: any) => p.seat === 1);
   if (seat1.profile_id && seat1.profile_id !== me.profileId) {
@@ -274,7 +290,7 @@ async function challenges(db: Db, me: Caller) {
     const { m, players } = await loadMatch(db, c.match_id);
     let seat1 = players.find((p: any) => p.seat === 1);
     if (!seat1.profile_id) {
-      const [b] = await pickWorldBots(db, myLevel(me), 1, [me.profileId]);
+      const [b] = await pickWorldBots(db, myLevel(me), 1, [me.profileId, ...(await blockedIds(db, me))]);
       await db.from("match_players").update({ profile_id: b.profile_id, is_bot: true, bot_skill: b.bot_skill, bot_speed: b.bot_speed }).eq("match_id", m.id).eq("seat", 1);
       seat1 = { ...seat1, profile_id: b.profile_id, is_bot: true, bot_skill: b.bot_skill, bot_speed: b.bot_speed };
       await db.from("challenges").update({ to_id: b.profile_id }).eq("id", c.id);

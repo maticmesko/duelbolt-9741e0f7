@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CCodeRouteImport } from './routes/c.$code'
+import { Route as UNameRouteImport } from './routes/u.$name'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const CCodeRoute = CCodeRouteImport.update({
   path: '/c/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UNameRoute = UNameRouteImport.update({
+  id: '/u/$name',
+  path: '/u/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/c/$code': typeof CCodeRoute
+  '/u/$name': typeof UNameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/c/$code': typeof CCodeRoute
+  '/u/$name': typeof UNameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/c/$code': typeof CCodeRoute
+  '/u/$name': typeof UNameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/c/$code'
+  fullPaths: '/' | '/admin' | '/c/$code' | '/u/$name'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/c/$code'
-  id: '__root__' | '/' | '/admin' | '/c/$code'
+  to: '/' | '/admin' | '/c/$code' | '/u/$name'
+  id: '__root__' | '/' | '/admin' | '/c/$code' | '/u/$name'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   CCodeRoute: typeof CCodeRoute
+  UNameRoute: typeof UNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/u/$name': {
+      id: '/u/$name'
+      path: '/u/$name'
+      fullPath: '/u/$name'
+      preLoaderRoute: typeof UNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CCodeRoute: CCodeRoute,
+  UNameRoute: UNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

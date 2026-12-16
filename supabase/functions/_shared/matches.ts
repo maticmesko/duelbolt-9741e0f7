@@ -345,6 +345,9 @@ async function cupStep(db: Db, cfg: Cfg, m: any, seats: any[], me: any, P: any, 
   const champ = Object.entries(sum).sort((a, b) => b[1] - a[1])[0][0];
   const won = champ === me.profile_id && !!cup.live;
   if (won) { P.stats.cups = (P.stats.cups || 0) + 1; W.coins += cfg.econ.cupCoins; addXp(P, W, cfg.econ.cupXp); }
+  // the champions list (Ranks) reads this table
+  const { error: hallErr } = await db.from("cup_champions").insert({ day: new Date().toISOString().slice(0, 10), profile_id: champ, table_of: me.profile_id, total: sum[champ] || 0, live: !!cup.live });
+  if (hallErr) console.warn("cup champion not stored", hallErr.message);
   P.cup = { done: true, champion: champ, live: cup.live, at: Date.now() };
   return { game: 3, of: 3, champion: champ, won, totals: sum };
 }

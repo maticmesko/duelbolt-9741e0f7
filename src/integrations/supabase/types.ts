@@ -121,6 +121,40 @@ export type Database = {
         }
         Relationships: []
       }
+      blocks: {
+        Row: {
+          blocked_id: string
+          created_at: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          created_at?: string
+          profile_id: string
+        }
+        Update: {
+          blocked_id?: string
+          created_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocks_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bot_profiles: {
         Row: {
           active: boolean
@@ -216,6 +250,52 @@ export type Database = {
           {
             foreignKeyName: "challenges_to_id_fkey"
             columns: ["to_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cup_champions: {
+        Row: {
+          created_at: string
+          day: string
+          id: number
+          live: boolean
+          profile_id: string | null
+          table_of: string | null
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day: string
+          id?: never
+          live?: boolean
+          profile_id?: string | null
+          table_of?: string | null
+          total?: number
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: never
+          live?: boolean
+          profile_id?: string | null
+          table_of?: string | null
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cup_champions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cup_champions_table_of_fkey"
+            columns: ["table_of"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -323,17 +403,20 @@ export type Database = {
           created_at: string
           friend_id: string
           profile_id: string
+          seen_at: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           friend_id: string
           profile_id: string
+          seen_at?: string | null
         }
         Update: {
           created_at?: string
           friend_id?: string
           profile_id?: string
+          seen_at?: string | null
         }
         Relationships: [
           {
@@ -736,6 +819,58 @@ export type Database = {
             foreignKeyName: "player_private_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_reports: {
+        Row: {
+          created_at: string
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          place: string | null
+          reason: string
+          reporter_id: string | null
+          status: string
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          place?: string | null
+          reason: string
+          reporter_id?: string | null
+          status?: string
+          target_id: string
+        }
+        Update: {
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          place?: string | null
+          reason?: string
+          reporter_id?: string | null
+          status?: string
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_reports_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -1238,6 +1373,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      block_player: { Args: { _id: string }; Returns: undefined }
       can_track: { Args: Record<PropertyKey, never>; Returns: boolean }
       check_username: { Args: { _name: string }; Returns: string }
       close_week_if_due: {
@@ -1252,6 +1388,17 @@ export type Database = {
           players: number
           points: number
           rank: number
+        }[]
+      }
+      cup_hall: {
+        Args: { _limit: number }
+        Returns: {
+          country: string
+          day: string
+          is_me: boolean
+          look: Json
+          profile_id: string
+          username: string
         }[]
       }
       daily_board: {
@@ -1299,6 +1446,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_blocked: { Args: { _a: string; _b: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       leaderboard: {
         Args: {
@@ -1342,6 +1490,7 @@ export type Database = {
         }[]
       }
       my_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_social: { Args: Record<PropertyKey, never>; Returns: Json }
       my_state: { Args: Record<PropertyKey, never>; Returns: Json }
       name_blocked: { Args: { _name: string }; Returns: boolean }
       name_leet: { Args: { _t: string }; Returns: string }
@@ -1357,6 +1506,21 @@ export type Database = {
           username: string
         }[]
       }
+      playing_now: {
+        Args: { _limit: number }
+        Returns: {
+          country: string
+          hits: number
+          is_friend: boolean
+          live: boolean
+          look: Json
+          profile_id: string
+          q: number
+          topic_id: string
+          username: string
+        }[]
+      }
+      public_profile: { Args: { _name: string }; Returns: Json }
       question_pool: {
         Args: { _players: string[]; _topic: string }
         Returns: {
@@ -1380,6 +1544,10 @@ export type Database = {
         }[]
       }
       redeem_beta: { Args: { _code: string }; Returns: boolean }
+      report_player: {
+        Args: { _id: string; _place: string; _reason: string }
+        Returns: undefined
+      }
       save_prefs: { Args: { _prefs: Json }; Returns: undefined }
       save_profile: {
         Args: { _country: string; _look: Json; _username: string }
@@ -1415,6 +1583,7 @@ export type Database = {
           topic_id: string
         }[]
       }
+      unblock_player: { Args: { _id: string }; Returns: undefined }
       unfollow: { Args: { _id: string }; Returns: undefined }
       week_info: { Args: Record<PropertyKey, never>; Returns: Json }
       week_start: { Args: { _t?: string }; Returns: string }

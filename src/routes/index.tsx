@@ -26,22 +26,25 @@ export const Route = createFileRoute("/")({
     ],
   }),
   // ?preview=<screen> renders the prototype's built-in sample states (home, topics, game, ...) for visual checks.
-  validateSearch: (s: Record<string, unknown>): { preview?: string; theme?: string } => ({
+  // ?vs=<name>&t=<topic> comes from a public profile page ("Challenge me"): the game starts that challenge once the visitor is in.
+  validateSearch: (s: Record<string, unknown>): { preview?: string; theme?: string; vs?: string; t?: string } => ({
     ...(typeof s["preview"] === "string" ? { preview: s["preview"] } : {}),
     ...(s["theme"] === "light" || s["theme"] === "dark" ? { theme: s["theme"] } : {}),
+    ...(typeof s["vs"] === "string" && /^[A-Za-z0-9_.]{3,16}$/.test(s["vs"]) ? { vs: s["vs"] } : {}),
+    ...(typeof s["t"] === "string" && /^[a-z0-9_-]{1,40}$/.test(s["t"]) ? { t: s["t"] } : {}),
   }),
   component: Index,
 });
 
 function Index() {
-  const { preview, theme } = Route.useSearch();
+  const { preview, theme, vs, t } = Route.useSearch();
   return (
     <ClientOnly fallback={null}>
       <Suspense fallback={null}>
         {preview ? (
           <GameSample key={preview + (theme ?? "")} preview={preview} theme={theme} />
         ) : (
-          <Game key={"live" + (theme ?? "")} preview={preview} theme={theme} />
+          <Game key={"live" + (theme ?? "") + (vs ?? "")} preview={preview} theme={theme} vs={vs} vsTopic={t} />
         )}
       </Suspense>
     </ClientOnly>

@@ -605,14 +605,36 @@ var FLAGS = {
   BG: 'linear-gradient(#FFFFFF 0 33.4%, #00966E 33.4% 66.7%, #D62612 66.7%)',
   ES: 'linear-gradient(#AA151B 0 25%, #F1BF00 25% 75%, #AA151B 75%)',
   SE: 'linear-gradient(90deg, rgba(0,0,0,0) 30%, #FECC00 30% 44%, rgba(0,0,0,0) 44%), linear-gradient(rgba(0,0,0,0) 40%, #FECC00 40% 60%, rgba(0,0,0,0) 60%), #006AA7',
+  GB: 'linear-gradient(90deg, rgba(0,0,0,0) 44%, #C8102E 44% 56%, rgba(0,0,0,0) 56%), linear-gradient(rgba(0,0,0,0) 40%, #C8102E 40% 60%, rgba(0,0,0,0) 60%), linear-gradient(90deg, rgba(0,0,0,0) 39%, #FFFFFF 39% 61%, rgba(0,0,0,0) 61%), linear-gradient(rgba(0,0,0,0) 32%, #FFFFFF 32% 68%, rgba(0,0,0,0) 68%), linear-gradient(to bottom right, rgba(0,0,0,0) 43%, #FFFFFF 43% 47%, #C8102E 47% 53%, #FFFFFF 53% 57%, rgba(0,0,0,0) 57%), linear-gradient(to top right, rgba(0,0,0,0) 43%, #FFFFFF 43% 47%, #C8102E 47% 53%, #FFFFFF 53% 57%, rgba(0,0,0,0) 57%), #012169',
+  US: 'linear-gradient(#3C3B6E, #3C3B6E) 0 0 / 42% 54% no-repeat, repeating-linear-gradient(#B22234 0 7.69%, #FFFFFF 7.69% 15.38%)',
+  CA: 'radial-gradient(circle at 50% 50%, #D80621 0 15%, rgba(0,0,0,0) 16%), linear-gradient(90deg, #D80621 0 25%, #FFFFFF 25% 75%, #D80621 75%)',
+  AU: 'radial-gradient(circle at 26% 74%, #FFFFFF 0 7%, rgba(0,0,0,0) 8%), radial-gradient(circle at 76% 26%, #FFFFFF 0 4%, rgba(0,0,0,0) 5%), radial-gradient(circle at 66% 52%, #FFFFFF 0 4%, rgba(0,0,0,0) 5%), radial-gradient(circle at 86% 46%, #FFFFFF 0 4%, rgba(0,0,0,0) 5%), radial-gradient(circle at 76% 78%, #FFFFFF 0 4%, rgba(0,0,0,0) 5%), linear-gradient(#C8102E, #C8102E) 22% 0 / 6% 46% no-repeat, linear-gradient(#C8102E, #C8102E) 0 20% / 46% 9% no-repeat, linear-gradient(#FFFFFF, #FFFFFF) 21% 0 / 10% 46% no-repeat, linear-gradient(#FFFFFF, #FFFFFF) 0 18% / 46% 15% no-repeat, #012169',
+  BR: 'radial-gradient(circle at 50% 50%, #002776 0 17%, rgba(0,0,0,0) 18%), linear-gradient(to top left, #009C3B 0 43%, rgba(0,0,0,0) 43.5%), linear-gradient(to top right, #009C3B 0 43%, rgba(0,0,0,0) 43.5%), linear-gradient(to bottom left, #009C3B 0 43%, rgba(0,0,0,0) 43.5%), linear-gradient(to bottom right, #009C3B 0 43%, rgba(0,0,0,0) 43.5%), #FFDF00',
+  AR: 'radial-gradient(circle at 50% 50%, #F6B40E 0 10%, rgba(0,0,0,0) 11%), linear-gradient(#74ACDF 0 33.4%, #FFFFFF 33.4% 66.7%, #74ACDF 66.7%)',
+  GR: 'linear-gradient(#FFFFFF, #FFFFFF) 16% 0 / 7.4% 55.6% no-repeat, linear-gradient(#FFFFFF, #FFFFFF) 0 25% / 37% 11.1% no-repeat, linear-gradient(#0D5EAF, #0D5EAF) 0 0 / 37% 55.6% no-repeat, repeating-linear-gradient(#0D5EAF 0 11.11%, #FFFFFF 11.11% 22.22%)',
+  IN: 'radial-gradient(circle at 50% 50%, #000080 0 9%, rgba(0,0,0,0) 10%), linear-gradient(#FF9933 0 33.4%, #FFFFFF 33.4% 66.7%, #138808 66.7%)',
+  KR: 'radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0 23%, #FFFFFF 24%), linear-gradient(#CD2E3A 0 50%, #0047A0 50%)',
+  CZ: 'conic-gradient(from 0deg at 50% 50%, #FFFFFF 0 90deg, #D7141A 90deg 236.3deg, #11457E 236.3deg 303.7deg, #FFFFFF 303.7deg)',
+  FI: 'linear-gradient(90deg, rgba(0,0,0,0) 28%, #003580 28% 44%, rgba(0,0,0,0) 44%), linear-gradient(rgba(0,0,0,0) 38%, #003580 38% 62%, rgba(0,0,0,0) 62%), #FFFFFF',
+  SK: 'radial-gradient(circle at 30% 50%, #EE1C25 0 14%, #FFFFFF 15% 18%, rgba(0,0,0,0) 19%), linear-gradient(#FFFFFF 0 33.4%, #0B4EA2 33.4% 66.7%, #EE1C25 66.7%)',
+  PT: 'radial-gradient(circle at 40% 50%, #FFE900 0 16%, rgba(0,0,0,0) 17%), linear-gradient(90deg, #006600 0 40%, #FF0000 40%)',
+  NO: 'linear-gradient(90deg, rgba(0,0,0,0) 31%, #00205B 31% 41%, rgba(0,0,0,0) 41%), linear-gradient(rgba(0,0,0,0) 42%, #00205B 42% 58%, rgba(0,0,0,0) 58%), linear-gradient(90deg, rgba(0,0,0,0) 26%, #FFFFFF 26% 46%, rgba(0,0,0,0) 46%), linear-gradient(rgba(0,0,0,0) 34%, #FFFFFF 34% 66%, rgba(0,0,0,0) 66%), #BA0C2F',
+  DK: 'linear-gradient(90deg, rgba(0,0,0,0) 30%, #FFFFFF 30% 43%, rgba(0,0,0,0) 43%), linear-gradient(rgba(0,0,0,0) 41%, #FFFFFF 41% 59%, rgba(0,0,0,0) 59%), #C8102E',
+  BA: 'conic-gradient(from 0deg at 72% 0%, rgba(0,0,0,0) 0 180deg, #FECB00 180deg 217deg, rgba(0,0,0,0) 217deg), #002395',
+  MX: 'radial-gradient(circle at 50% 50%, #8C5A2B 0 10%, rgba(0,0,0,0) 11%), linear-gradient(90deg, #006847 0 33.4%, #FFFFFF 33.4% 66.7%, #CE1126 66.7%)',
+  TR: 'radial-gradient(circle at 43% 50%, #E30A17 0 17%, rgba(0,0,0,0) 18%), radial-gradient(circle at 37% 50%, #FFFFFF 0 22%, rgba(0,0,0,0) 23%), #E30A17',
   XX: 'linear-gradient(135deg, #3A4170, #6B74A8)'
 };
 var COUNTRIES = [
   { cc: 'SI', name: 'Slovenia' }, { cc: 'HR', name: 'Croatia' }, { cc: 'RS', name: 'Serbia' }, { cc: 'AT', name: 'Austria' },
   { cc: 'DE', name: 'Germany' }, { cc: 'IT', name: 'Italy' }, { cc: 'FR', name: 'France' }, { cc: 'ES', name: 'Spain' },
-  { cc: 'NL', name: 'Netherlands' }, { cc: 'PL', name: 'Poland' }, { cc: 'SE', name: 'Sweden' }, { cc: 'XX', name: 'Other' }
+  { cc: 'NL', name: 'Netherlands' }, { cc: 'PL', name: 'Poland' }, { cc: 'SE', name: 'Sweden' }, { cc: 'GB', name: 'United Kingdom' },
+  { cc: 'US', name: 'United States' }, { cc: 'XX', name: 'Other' }
 ];
 var CC_NAME = {}; COUNTRIES.forEach(function (c) { CC_NAME[c.cc] = c.name; });
+/* countries that players from the server can have but the sign-up list does not offer */
+var CC_MORE = { IE: 'Ireland', HU: 'Hungary', BE: 'Belgium', UA: 'Ukraine', ID: 'Indonesia', JP: 'Japan', LT: 'Lithuania', PE: 'Peru', RO: 'Romania', NG: 'Nigeria', CO: 'Colombia', EE: 'Estonia', BG: 'Bulgaria', CA: 'Canada', AU: 'Australia', BR: 'Brazil', AR: 'Argentina', GR: 'Greece', IN: 'India', KR: 'South Korea', CZ: 'Czechia', FI: 'Finland', SK: 'Slovakia', PT: 'Portugal', NO: 'Norway', BA: 'Bosnia and Herzegovina', MX: 'Mexico', DK: 'Denmark', TR: 'Türkiye' };
+Object.keys(CC_MORE).forEach(function (k) { if (!CC_NAME[k]) CC_NAME[k] = CC_MORE[k]; });
 function ccName(cc) { if (CC_NAME[cc]) return CC_NAME[cc]; try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc) || cc; } catch (e) { return cc; } } /* countries outside the sign-up list still get a name on the country board */
 var WORLD = [
   { name: 'Aiko', f: true, cc: 'JP', country: 'Japan', x: 86, y: 36 }, { name: 'Haruto', f: false, cc: 'JP', country: 'Japan', x: 84, y: 40 },
@@ -737,9 +759,12 @@ var BOT_SHIFT = 0;
 /* names that insult, impersonate staff or advertise: checked on the leetspeak-normalised name */
 /* names that insult, impersonate staff or advertise. Strong stems are caught anywhere (after undoing leetspeak), short ones only as a whole word, so Sussex, Dickens or Cocktail stay allowed */
 var NAME_STRONG = ['fuck', 'shit', 'cunt', 'bitch', 'nigg', 'whore', 'slut', 'porn', 'pussy', 'penis', 'vagina', 'retard', 'hitler', 'nazi', 'jizz', 'dickhead', 'killyourself', 'rapist',
-  'kurac', 'kurc', 'pizd', 'picka', 'jebem', 'jebi', 'jebac', 'peder', 'cigan', 'cefur', 'sranj', 'kurb', 'fukat', 'drkat',
-  'admin', 'moderator', 'duelbolt', 'official', 'support', 'staff'];
-var NAME_SHORT = ['fuk', 'fag', 'sex', 'anal', 'cum', 'dick', 'cock', 'rape', 'kys', 'tit', 'tits', 'ass', 'jeba', 'kurec', 'joske'];
+  'asshole', 'bastard', 'wanker', 'twat', 'faggot', 'dildo', 'blowjob', 'handjob', 'pedo', 'paedo', 'molest', 'rapeu', 'kike', 'chink', 'tranny',
+  'kurac', 'kurc', 'pizd', 'picka', 'jebem', 'jebi', 'jebac', 'jebe', 'jebo', 'zajeb', 'odjeb', 'pojeb', 'peder', 'cigan', 'cefur', 'sranj', 'kurb', 'fukat', 'fukan', 'drkat',
+  'buzerant', 'seronja', 'usran', 'fafanj', 'lezbac', 'siptar', 'balija', 'ustas', 'cetnik',
+  'admin', 'adrnin', 'moderator', 'moderater', 'modrator', 'duelbolt', 'dueibolt', 'duelboit', 'duelbot', 'official', 'offical', 'oficial', 'support', 'suport', 'staff', 'helpdesk', 'helpcenter', 'infodesk'];
+var NAME_SHORT = ['fuk', 'fag', 'sex', 'anal', 'cum', 'dick', 'cock', 'rape', 'kys', 'tit', 'tits', 'ass', 'jeba', 'jeb', 'kurec', 'joske', 'buzi', 'cigo', 'drek',
+  'info', 'help', 'mod', 'mods'];
 function nameLeet(t) { return String(t || '').toLowerCase().replace(/[čć]/g, 'c').replace(/š/g, 's').replace(/ž/g, 'z').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/8/g, 'b').replace(/[@]/g, 'a').replace(/[$]/g, 's'); }
 function nameBlocked(nm) {
   var flat = nameLeet(nm).replace(/[^a-z]/g, ''), squeezed = flat.replace(/(.)\1+/g, '$1');
@@ -816,7 +841,8 @@ var CFG_DEFAULTS = {
   bots: { skillAdj: 0, chat: true, off: {} },
   topics: { off: {}, sponsor: {}, ofDay: '', custom: [] },
   questions: { off: {}, edit: {}, add: {} },
-  announce: { on: false, text: '', kind: 'info' }
+  announce: { on: false, text: '', kind: 'info' },
+  notify: { email: false }
 };
 function deepMerge(a, b) { var o = JSON.parse(JSON.stringify(a)); if (!b) return o; Object.keys(b).forEach(function (k) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && typeof o[k] === 'object') o[k] = deepMerge(o[k], b[k]); else o[k] = b[k]; }); return o; }
 /* ---------- ad waterfall: direct campaign → Google → house promo ---------- */
@@ -892,6 +918,8 @@ function topicById(id) { for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].i
    SAMPLE is a small sample bank that only the ?preview= screens get (src/game/previewBank.ts). */
 var QN = null, SAMPLE = null;
 export function setSampleBank(b) { SAMPLE = b || null; }
+/* the avatar and flag for the public profile page (/u/<name>), drawn like everywhere else */
+export function publicArt(look, name, cc) { var lk = look && typeof look === 'object' && Object.keys(look).length ? Object.assign({}, newProfile().look, look) : lookFromSeed(name || 'Player'); return { face: faceView(lk), avCls: AVS[lk.bg] || AVS[1], flag: FLAGS[cc] || FLAGS.XX, country: CC_NAME[cc] || '' }; }
 function qCount(tid) { var t = topicById(tid); return !t ? 0 : QN ? (QN[tid] || 0) : (t.n || 0); }
 function bankFor(cfg, tid) {
   var out = []; if (!SAMPLE) return out;
@@ -1036,7 +1064,7 @@ class Component extends React.Component {
       'openRules', 'closeRules', 'rulesBg', 'goHome', 'newTable', 'drawCard', 'playPending', 'keepPending', 'cancelPick', 'cancelPickBg', 'askExit', 'cancelExit', 'exitBg', 'doExit',
       'roomHostTab', 'roomJoinTab', 'copyRoom', 'newCode', 'onCode', 'tryJoin', 'codeKey', 'pickClassic', 'pickExtreme', 'multiOne', 'multiAll', 'pressTwist', 'catchIt',
       'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
-      'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep'];
+      'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'closePlayer', 'plFollow', 'plChallenge', 'plBlock', 'plReport', 'plReportGo', 'onGuestName', 'guestKey', 'guestGo', 'sendPlay', 'sendCopy', 'sendMsgr', 'closeSend', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep'];
     this.H.forEach(function (k) { self[k] = self[k].bind(self); });
     this.timers = []; this.gid = 0; this.lock = false; this.frozen = false; this.queue = []; this.banner = null; this.bannerK = 0;
     this.aiNote = ''; this.note = ''; this.noteK = 0; this.result = null; this.firstSeat = 0; this.pd = null; this.gi = 0; this.g = null; this.aiTimer = null;
@@ -1166,6 +1194,8 @@ class Component extends React.Component {
   netName(n) {
     var self = this, P = this.prof;
     if (this.srvName) { this.netSync(); this.netGo(); return; }
+    /* somebody new who came through a challenge link or a profile page: one name field, then straight into the duel */
+    if (this.props && (this.props.challenge || this.props.vs) && !P.created) { if (!this.state.guest) this.setState({ guest: { name: '', err: '', busy: false }, start: false }); return; }
     net.saveProfile(P.name, Object.assign({}, P.look), P.cc).then(function (v) {
       if (v === 'ok') { self.srvName = P.name; self.netName(0); return; }
       if (n >= 4) return;
@@ -1173,6 +1203,19 @@ class Component extends React.Component {
     }, function (e) { self.netFail(e); });
   }
   nameMsg(v) { return v === 'format' ? 'Use 3–16 letters, numbers, _ or .' : v === 'blocked' ? 'Please pick another name. This one is not allowed.' : v === 'taken' ? 'That username is taken.' : ''; }
+  onGuestName(e) { var g = this.state.guest; if (!g) return; this.setState({ guest: Object.assign({}, g, { err: '', name: String(e && e.target ? e.target.value : '').replace(/[^A-Za-z0-9_.]/g, '').slice(0, 16) }) }); }
+  guestKey(e) { if (e && e.key === 'Enter') this.guestGo(); }
+  guestGo() {
+    var self = this, g = this.state.guest, P = this.prof; if (!g || g.busy) return;
+    var nm = String(g.name || '').trim(), err = this.usernameError(nm);
+    if (err) { this.setState({ guest: Object.assign({}, g, { err: err }) }); this.snd('bad'); return; }
+    this.setState({ guest: Object.assign({}, g, { busy: true, err: '' }) });
+    net.saveProfile(nm, Object.assign({}, P.look), P.cc).then(function (v) {
+      if (v !== 'ok') { self.setState({ guest: Object.assign({}, self.state.guest, { busy: false, err: self.nameMsg(v) || 'Something went wrong. Try again.' }) }); self.snd('bad'); return; }
+      P.name = nm; P.created = true; self.srvName = nm; self.guestCh = true; self.save(); self.sfx('play');
+      self.setState({ guest: null }, function () { self.netName(0); });
+    }, function (e) { self.setState({ guest: Object.assign({}, self.state.guest, { busy: false, err: (e && e.message) || 'Something went wrong. Try again.' }) }); });
+  }
   /* live username check while typing: the client list first, then the server */
   netNameCheck() {
     var self = this; clearTimeout(this.nameT); if (this.preview || !this.netOn) return;
@@ -1315,7 +1358,11 @@ class Component extends React.Component {
   /* once the player exists on the server: challenges, today's Daily Duel board, a challenge link (/c/CODE), a match to resume */
   netGo() {
     if (this.went || this.preview) return; this.went = true; var self = this, code = this.props && this.props.challenge;
-    this.checkChallenges(true); this.dailyLoad();
+    this.checkChallenges(true); this.dailyLoad(); this.netSocial(true); this.netLive();
+    var vs = this.props && this.props.vs;
+    if (vs && !code) { try { if (window.sessionStorage.getItem('db-vs-open') === String(vs)) vs = null; else window.sessionStorage.setItem('db-vs-open', String(vs)); } catch (e) { } }
+    if (vs && !code) { var vt = this.props.vsTopic, okT = vt && this.liveTopics().some(function (t) { return t.id === vt; });
+      this.setState({ start: false }, function () { if (self.noLive()) return; self.challengeFriend({ name: String(vs), cc: 'XX' }, okT ? vt : self.heroId()); }); return; }
     /* the address stays /c/CODE (changing it here would swap the page under the running game); a reload does not open the same link twice */
     if (code) { try { if (window.sessionStorage.getItem('db-ch-open') === String(code)) code = null; else window.sessionStorage.setItem('db-ch-open', String(code)); } catch (e) { } }
     if (code) { this.setState({ start: false }, function () { self.playChallenge({ id: String(code).toUpperCase(), code: String(code).toUpperCase(), friend: 'Friend', dir: 'in', them: null }); }); }
@@ -1325,11 +1372,91 @@ class Component extends React.Component {
   plHint(ev, p) {
     if (ev === 'matched') { if (this.lobby) this.lobby.pollAt = 0; }
     else if (ev === 'rematch') { if (this.result && this.lastId && this.lastId === p.match_id && !this.rematch) { this.sfx('ding'); this.toast((p.from || 'Your opponent') + ' wants a rematch. Tap Rematch to play again.'); } }
+    else if (ev === 'followed') { this.socAt = 0; this.netSocial(); }
     else if (ev === 'challenged') { if (this.state.screen === 'hub') { this.sfx('ding'); this.toast((p.from || 'A player') + ' challenged you. Play it from Home.'); } this.checkChallenges(true); }
   }
   dailyLoad() {
     var self = this, key = this.dailyKey(); if (this.preview || !this.netReady()) return;
     net.dailyBoard(key).then(function (rows) { var top = (rows || []).filter(function (x) { return !x.is_me; })[0]; self.dailyTop = top ? { key: key, name: top.username, hits: top.hits } : null; self.bump(); }, function () { });
+  }
+  /* friends are follows; the server keeps them, with who you blocked and who followed you since you last looked */
+  netSocial(force) {
+    var self = this, P = this.prof; if (this.preview || !this.netReady()) return; if (!force && Date.now() - (this.socAt || 0) < 60000) return; this.socAt = Date.now();
+    net.social().then(function (r) {
+      if (!r) return; self.soc = r;
+      P.friends = (r.following || []).map(function (f) { return { name: f.username, cc: f.country || 'XX', pid: f.id, look: f.look || null, online: !!f.online, lvl: f.level || 1 }; });
+      var bl = {}; (r.blocked || []).forEach(function (b) { bl[b.id] = 1; });
+      P.ch = (P.ch || []).filter(function (c) { return !c.pid || !bl[c.pid]; });
+      var nw = r.followers_new || []; if (nw.length && self.state.screen === 'hub') self.toast(nw.length > 1 ? nw[0] + ' and ' + (nw.length - 1) + ' more followed you.' : nw[0] + ' followed you.');
+      self.save(); self.bump();
+    }, function () { });
+  }
+  netLive() {
+    var self = this; if (this.preview || !this.netReady()) return; if (Date.now() - (this.liveAt || 0) < 45000) return; this.liveAt = Date.now();
+    net.playingNow().then(function (rows) { self.liveRows = rows || []; self.bump(); }, function () { });
+  }
+  netHall() {
+    var self = this; if (this.preview || !this.netReady()) return; if (Date.now() - (this.hallAt || 0) < 600000) return; this.hallAt = Date.now();
+    net.cupHall().then(function (rows) { self.hall = rows || []; self.bump(); }, function () { });
+  }
+  isBlocked(pid) { return !!pid && ((this.soc && this.soc.blocked) || []).some(function (b) { return b.id === pid; }); }
+  /* a player's small sheet: follow, challenge, block, report */
+  openPlayer(x, place) {
+    var self = this; if (this.preview || !x || !x.name) return; this.sfx('open');
+    var show = function (pid) { self.setState({ pl: { pid: pid, name: x.name, cc: x.cc || 'XX', look: x.look || null, place: place || 'profile', level: x.lvl || 0, league: '', ask: '', reason: '', busy: false } });
+      net.playerCard(pid).then(function (c) { var s0 = self.state.pl; if (!c || !s0 || s0.pid !== pid) return; self.setState({ pl: Object.assign({}, s0, { level: c.level || s0.level, league: c.league || '', cc: c.country || s0.cc, look: c.look && Object.keys(c.look).length ? c.look : s0.look }) }); }, function () { }); };
+    if (x.pid) return show(x.pid);
+    net.searchPlayers(x.name).then(function (rows) { var hit = (rows || []).filter(function (r) { return r.username === x.name; })[0]; if (hit) show(hit.id); else self.toast(x.name + ' is not on DUELBOLT.'); }, function (e) { self.netFail(e); });
+  }
+  closePlayer() { this.sfx('close'); this.setState({ pl: null }); }
+  plFollow() {
+    var self = this, L = this.state.pl, P = this.prof; if (!L) return;
+    var has = P.friends.some(function (f) { return f.pid === L.pid || f.name === L.name; });
+    if (!has) { this.addFriend({ name: L.name, cc: L.cc, pid: L.pid, look: L.look }); return; }
+    net.unfollow(L.pid).then(function () { P.friends = P.friends.filter(function (f) { return f.pid !== L.pid && f.name !== L.name; }); self.save(); self.boards = {}; self.toast('You no longer follow ' + L.name + '.'); self.bump(); }, function (e) { self.netFail(e); });
+  }
+  plChallenge() { var L = this.state.pl; if (!L || this.noLive()) return; this.setState({ pl: null }); this.challengeFriend({ name: L.name, cc: L.cc, pid: L.pid }, this.heroId()); }
+  plBlock() {
+    var self = this, L = this.state.pl, P = this.prof; if (!L || L.busy) return;
+    if (this.isBlocked(L.pid)) { this.setState({ pl: Object.assign({}, L, { busy: true }) });
+      net.unblockPlayer(L.pid).then(function () { if (self.soc) self.soc.blocked = (self.soc.blocked || []).filter(function (b) { return b.id !== L.pid; }); self.setState({ pl: null }); self.toast('Unblocked ' + L.name + '.'); }, function (e) { self.setState({ pl: Object.assign({}, L, { busy: false }) }); self.netFail(e); }); return; }
+    if (L.ask !== 'block') { this.setState({ pl: Object.assign({}, L, { ask: 'block' }) }); return; }
+    this.setState({ pl: Object.assign({}, L, { busy: true }) });
+    net.blockPlayer(L.pid).then(function () {
+      self.soc = self.soc || {}; self.soc.blocked = (self.soc.blocked || []).concat([{ id: L.pid, username: L.name }]);
+      P.friends = P.friends.filter(function (f) { return f.pid !== L.pid && f.name !== L.name; }); P.recent = (P.recent || []).filter(function (r) { return r.name !== L.name; }); P.ch = (P.ch || []).filter(function (c) { return c.pid !== L.pid; });
+      self.liveRows = (self.liveRows || []).filter(function (r) { return r.profile_id !== L.pid; }); self.fnd = null; self.boards = {}; self.save();
+      self.setState({ pl: null }); self.toast('Blocked ' + L.name + '. You will not be matched with them.');
+    }, function (e) { self.setState({ pl: Object.assign({}, L, { busy: false }) }); self.netFail(e); });
+  }
+  unblock(b) { var self = this; net.unblockPlayer(b.id).then(function () { if (self.soc) self.soc.blocked = (self.soc.blocked || []).filter(function (x) { return x.id !== b.id; }); self.toast('Unblocked ' + b.username + '.'); self.bump(); }, function (e) { self.netFail(e); }); }
+  plReport() { var L = this.state.pl; if (!L) return; this.setState({ pl: Object.assign({}, L, { ask: L.ask === 'report' ? '' : 'report', reason: '' }) }); }
+  plReportGo() {
+    var self = this, L = this.state.pl; if (!L || L.busy || !L.reason) return; this.setState({ pl: Object.assign({}, L, { busy: true }) });
+    net.reportPlayer(L.pid, L.reason, L.place).then(function () { self.setState({ pl: null }); self.toast('Thanks. We will take a look.'); }, function (e) { self.setState({ pl: Object.assign({}, L, { busy: false }) }); self.netFail(e); });
+  }
+  /* no live topic (fewer published questions than a topic needs): nothing can start, so say it calmly instead */
+  noLive(tid) {
+    if (this.preview) return false; var live = this.liveTopics();
+    if (!live.length) { this.toast('New topics are on the way.'); return true; }
+    if (tid && !live.some(function (t) { return t.id === tid; })) { this.toast('This topic is not open yet.'); return true; }
+    return false;
+  }
+  /* a link challenge: send it on WhatsApp or Messenger (or copy it), then play your run */
+  sendText(code, tid) { var t = topicById(tid); return 'Beat me in ' + (t ? t.name : 'a quiz') + ' on DUELBOLT'; }
+  sendUrl(code) { return window.location.origin + '/c/' + code; }
+  openSend(code, tid, go) { this.send = { code: code, tid: tid, go: go || null, msg: '' }; this.sfx('open'); this.bump(); }
+  closeSend() { var d = this.send; this.send = null; this.bump(); if (d && d.go) d.go(); }
+  sendPlay() { this.closeSend(); }
+  sendCopy() {
+    var self = this, d = this.send; if (!d) return; var text = this.sendText(d.code, d.tid) + ': ' + this.sendUrl(d.code);
+    var ok = function () { d.msg = 'Link copied.'; self.bump(); }, no = function () { d.msg = "Couldn't copy here. The link is " + self.sendUrl(d.code); self.bump(); };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, no); else no(); } catch (e) { no(); }
+  }
+  sendMsgr() {
+    var d = this.send; if (!d) return; var url = this.sendUrl(d.code);
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) { try { window.location.href = 'fb-messenger://share/?link=' + encodeURIComponent(url); } catch (e) { } return; }
+    this.sendCopy(); d.msg = 'Link copied. Paste it in Messenger.'; this.bump();
   }
   /* closed beta: one-field invite code sheet */
   onBetaCode(e) { var b = this.state.beta; if (!b) return; this.setState({ beta: Object.assign({}, b, { err: '', code: String(e && e.target ? e.target.value : '').slice(0, 24) }) }); }
@@ -1588,7 +1715,7 @@ class Component extends React.Component {
   toggleHaptics() { var self = this; this.setState({ haptics: !this.state.haptics }, function () { self.saveSettings(); self.haptic(30); }); }
   pickClassic() { var self = this; this.setState({ mode: 'classic' }, function () { self.saveSettings(); }); }
   pickExtreme() { var self = this; this.snd('twist'); var st = { mode: 'extreme' }; if (this.state.cpu && this.state.cpu.n > 2) st.cpu = Object.assign({}, this.state.cpu, { n: 2 }); if (this.state.room && this.state.room.size > 2) this.setRoom({ size: 2 }); this.setState(st, function () { self.saveSettings(); }); }
-  goTab(t) { if (t !== this.state.tab) { this.sfx('tab'); if (t === 'ranks') this.load('board', 500); if (this.live() && this.srvName && Date.now() - (this.syncAt || 0) > 60000) this.netSync(); } this.refreshPeriods(); this.setState({ screen: 'hub', tab: t }); }
+  goTab(t) { if (t !== this.state.tab) { this.sfx('tab'); if (t === 'ranks') { this.load('board', 500); this.netHall(); } if (t === 'play') this.netLive(); if (t === 'profile') this.netSocial(); if (this.live() && this.srvName && Date.now() - (this.syncAt || 0) > 60000) this.netSync(); } this.refreshPeriods(); this.setState({ screen: 'hub', tab: t }); }
   goProfile() { this.goTab('profile'); }
   goQuests() { this.goTab('quests'); }
   goShop() { this.goTab('shop'); }
@@ -1842,6 +1969,7 @@ class Component extends React.Component {
 
   /* ---------- lobby (simulated matchmaking) ---------- */
   openLobby(chaos, tid) {
+    if (this.noLive(tid)) return;
     this.clearTimers(); this.gid++; this.netLeave(); this.topicPick = tid || null;
     this.frozen = false; this.snd('deal');
     this.chaos = chaos === true; this.shuffleBots();
@@ -1940,7 +2068,7 @@ class Component extends React.Component {
     return pool[Math.floor(Math.random() * pool.length)];
   }
   liveTopics() { var need = Math.max(CFG.rules.rounds || 7, this.preview ? 0 : CFG.rules.minLive || 0); /* a topic shows once it has that many published questions */ return TOPICS.filter(function (t) { return !CFG.topics.off[t.id] && qCount(t.id) >= need; }); }
-  topicOfDay() { if (CFG.topics.ofDay) return CFG.topics.ofDay; var on = this.liveTopics(); return on.length ? on[dayNum(this.now()) % on.length].id : TOPICS[0].id; }
+  topicOfDay() { var on = this.liveTopics(); if (CFG.topics.ofDay && (this.preview || on.some(function (t) { return t.id === CFG.topics.ofDay; }))) return CFG.topics.ofDay; return on.length ? on[dayNum(this.now()) % on.length].id : this.preview ? TOPICS[0].id : ''; }
   makeQ(raw) { var opts = shuffled([raw.a].concat(raw.w)); if (raw.img) this.preImg(raw.img); return { id: raw.id, q: (raw.qt === 'photo' || !raw.q) && raw.img ? 'Photo question' + (raw.alt ? ': ' + raw.alt : '') : raw.q, txt: raw.qt === 'photo' ? '' : raw.q, img: raw.img || '', qt: raw.qt || 'text', alt: raw.alt || '', a: raw.a, opts: opts, right: opts.indexOf(raw.a), d: raw.d || 2, tune: raw.tune }; }
   preImg(url) { this.imgs = this.imgs || {}; if (!url || this.imgs[url]) return this.imgs[url]; var im = new Image(); im.decoding = 'async'; im.src = url; this.imgs[url] = im; return im; }
   botQ(p) { var pr = this.pf(p), q = (pr.persona && pr.persona.q) || { skill: 0.65, speed: 4 }, lv = pr.lvl || this.botLevel || 'normal'; var sk = q.skill + (lv === 'easy' ? -0.15 : lv === 'hard' ? 0.1 : 0) + (CFG.bots.skillAdj || 0) / 100, sp = q.speed + (lv === 'easy' ? 1.2 : lv === 'hard' ? -0.8 : 0);
@@ -2221,14 +2349,14 @@ class Component extends React.Component {
   replayTune() { var g = this.g; if (!g || !g.audio || g.phase !== 'q') return; this.playTune(g.qs[g.i].tune); }
   /* topics */
   goTopics() { this.goTab('topics'); }
-  quickPlay() { this.snd('deal'); this.openLobby(false, this.randomTopic(this.state.mode === 'extreme')); }
+  quickPlay() { if (this.noLive()) return; this.snd('deal'); this.openLobby(false, this.randomTopic(this.state.mode === 'extreme')); }
   onTopicQuery(e) { this.setState({ tq: String(e && e.target ? e.target.value : '').slice(0, 30) }); }
   clearTopicQuery() { this.setState({ tq: '' }); }
   tabTopicsList() { this.setState({ topicsTab: 'topics' }); }
   tabTours() { this.setState({ topicsTab: 'tours' }); }
   playCategory(cat) { var ids = this.liveTopics().filter(function (t) { return cat === 'Popular' ? true : t.cat === cat; }).map(function (t) { return t.id; }); if (cat === 'Popular') ids = this.popularIds(); this.snd('deal'); this.openLobby(false, ids[Math.floor(Math.random() * ids.length)]); }
   popularIds() { return this.liveTopics().slice().sort(function (a, b) { return topicPlays(b.id) - topicPlays(a.id); }).slice(0, 6).map(function (t) { return t.id; }); }
-  openChallenge() { this.setState({ challenge: true }); }
+  openChallenge() { if (this.noLive()) return; this.setState({ challenge: true }); }
   dailyKey() { var d = new Date(this.now()); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
   /* today's Daily Duel: the server picks the topic the same way (UTC day, live topics in their order) and deals the same questions to everyone */
   dailyInfo() {
@@ -2279,20 +2407,21 @@ class Component extends React.Component {
     });
     P.ch = out.slice(0, 8); this.save(); this.bump();
   }
+  chSend(c) { this.openSend(c.code, c.tid, null); }
   chRematch(c) { this.challengeFriend({ name: c.friend, cc: c.cc, pid: c.pid, link: !c.pid }, c.tid); }
   chDismiss(c) { var P = this.prof; P.ch = (P.ch || []).filter(function (x) { return x.id !== c.id; }); P.chHide = (P.chHide || []).concat([c.id]).slice(-40); this.save(); this.sfx('close'); this.bump(); }
   closeChallenge() { this.setState({ challenge: false }); }
   challengeLink() { this.challengeFriend({ name: 'Link challenge', cc: 'XX', link: true }); }
   challengeFriend(f, tidIn) {
-    var tid = tidIn || this.state.topic || this.heroId(), self = this; this.setState({ challenge: false, topic: null }); if (this.preview || this.isBusy('ch')) return; this.load('ch', 6000);
+    var tid = tidIn || this.state.topic || this.heroId(), self = this; this.setState({ challenge: false, topic: null }); if (this.preview || this.noLive(tid) || this.isBusy('ch')) return; this.load('ch', 6000);
     /* the server creates the challenge; you play your run now, the other side plays the same questions later */
     var go = function (toId) {
       net.mm({ action: 'challenge_create', topic_id: tid, to_id: toId || undefined }).then(function (r) {
-        if (f.link) { var t = topicById(tid), text = 'Can you beat me in ' + (t ? t.name : 'DUELBOLT') + '? Same 7 questions, play when you like: ' + window.location.host + '/c/' + r.code;
-          try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () { }); } catch (e) { }
-          self.toast('Link copied. Send it to anyone, then play your run.'); }
-        self.asyncCh = { id: r.code, code: r.code, friend: f.link ? 'Link challenge' : f.name, cc: f.cc || 'XX', tid: tid, dir: 'out', state: 'play', them: null, me: null, at: self.now(), link: !!f.link };
-        self.chaos = false; self.snd('full'); self.netEnter(r, 'challenge', { pending: true, after: function () { self.challengeGame = true; } });
+        var enter = function () {
+          self.asyncCh = { id: r.code, code: r.code, friend: f.link ? 'Link challenge' : f.name, cc: f.cc || 'XX', tid: tid, dir: 'out', state: 'play', them: null, me: null, at: self.now(), link: !!f.link };
+          self.chaos = false; self.snd('full'); self.netEnter(r, 'challenge', { pending: true, after: function () { self.challengeGame = true; } }); };
+        /* a link challenge: first the sheet to send it (WhatsApp, Messenger, copy), then your own run */
+        if (f.link) self.openSend(r.code, tid, enter); else enter();
       }, function (e) { self.netFail(e); });
     };
     this.netWhenReady(function () {
@@ -2323,7 +2452,7 @@ class Component extends React.Component {
   topicOnline() { this.sfx('play'); var id = this.state.topic; this.setState({ topic: null, mode: 'classic' }); this.topicPick = id; this.openLobby(false, id); }
   topicFloor() { this.sfx('play'); var id = this.state.topic; this.setState({ topic: null, mode: 'extreme' }); this.topicPick = id; this.openLobby(false, id); }
   topicCpu() { var id = this.state.topic; this.topicPick = id; this.setState({ topic: null, mode: 'classic', cpu: Object.assign({}, this.state.cpu, { open: true }) }); }
-  openPicker() { this.sfx('open'); this.setState({ picker: true }); }
+  openPicker() { if (this.noLive()) return; this.sfx('open'); this.setState({ picker: true }); }
   navPlay() { var P = this.prof, live = this.liveTopics().map(function (t) { return t.id; }); if (P.tutDone && P.lastT && live.indexOf(P.lastT) >= 0) { this.sfx('play'); this.setState({ mode: P.lastMode === 'extreme' && !topicById(P.lastT).audio ? 'extreme' : 'classic' }); this.openLobby(false, P.lastT); } else this.openPicker(); }
   lobbyChange() { this.cancelLobby(); var self = this; setTimeout(function () { self.openPicker(); }, 60); }
   closePicker() { this.sfx('close'); this.setState({ picker: false }); }
@@ -2331,10 +2460,10 @@ class Component extends React.Component {
   pickRandom() { var self = this; if (this.spinning) return; this.spinning = true; this.sfx('shuffle'); this.setState({ pickSpin: true }); setTimeout(function () { self.spinning = false; self.setState({ pickSpin: false }); self.pickTopic(self.randomTopic(false)); }, 1250); }
   pickAll() { this.setState({ picker: false }); this.goTopics(); }
   pickerRoom() { this.setState({ picker: false }); this.openRoom(); }
-  pickerCpu() { this.topicPick = null; this.setState({ picker: false, mode: 'classic', cpu: Object.assign({}, this.state.cpu, { open: true }) }); }
+  pickerCpu() { if (this.noLive()) return; this.topicPick = null; this.setState({ picker: false, mode: 'classic', cpu: Object.assign({}, this.state.cpu, { open: true }) }); }
   heroId() { var P = this.prof, live = this.liveTopics().map(function (t) { return t.id; }), tod = this.topicOfDay(); if (P.lastT && live.indexOf(P.lastT) >= 0) return P.lastT; var f = (P.favs || []).filter(function (id) { return live.indexOf(id) >= 0; }); return f.indexOf(tod) >= 0 ? tod : (f[0] || tod); }
-  heroPlay() { this.sfx('play'); var id = this.heroId(), P = this.prof; this.setState({ mode: id === P.lastT && P.lastMode === 'extreme' && !topicById(id).audio ? 'extreme' : 'classic' }); this.openLobby(false, id); }
-  heroOpen() { this.openTopic(this.heroId()); }
+  heroPlay() { if (this.noLive()) return; this.sfx('play'); var id = this.heroId(), P = this.prof; this.setState({ mode: id === P.lastT && P.lastMode === 'extreme' && !topicById(id).audio ? 'extreme' : 'classic' }); this.openLobby(false, id); }
+  heroOpen() { if (this.noLive()) return; this.openTopic(this.heroId()); }
   toggleFav() { var P = this.prof, id = this.state.topic; P.favs = P.favs || []; var i = P.favs.indexOf(id); if (i >= 0) P.favs.splice(i, 1); else P.favs.push(id); this.save(); this.bump(); }
   showAllTopics() { this.setState({ allTopics: !this.state.allTopics }); }
   dismissTip() { this.setState({ tip: false }); }
@@ -2404,6 +2533,7 @@ class Component extends React.Component {
     this.g = null; this.result = null; this.queue = []; this.banner = null; this.lock = false; this.lobby = null; this.rematch = null; this.share = null; this.lvUp = null;
     this.refreshPeriods();
     this.setState({ screen: 'hub', picking: null, multi: null, exit: false, emoteOpen: false, v: this.state.v + 1 });
+    this.netLive(); this.netSocial();
   }
 
   tapCard(id, e) {
@@ -2683,11 +2813,27 @@ class Component extends React.Component {
 
 
   /* ---------- friends ---------- */
-  onFriendQuery(e) { this.setState({ fq: String(e && e.target ? e.target.value : '').slice(0, 24) }); }
+  onFriendQuery(e) {
+    var q = String(e && e.target ? e.target.value : '').slice(0, 24), self = this; this.setState({ fq: q });
+    /* player search runs on the server */
+    clearTimeout(this.fqT); if (this.preview || !this.netReady()) return; var qq = q.trim(); if (qq.length < 2) { this.fnd = null; return; }
+    this.fqT = setTimeout(function () { net.searchPlayers(qq).then(function (rows) { if (String(self.state.fq || '').trim() !== qq) return; self.fnd = { q: qq.toLowerCase(), rows: rows || [] }; self.bump(); }, function () { }); }, 300);
+  }
   toggleAllRecent() { this.setState({ allRecent: !this.state.allRecent }); }
-  addFriend(r) { var P = this.prof; if (P.friends.some(function (f) { return f.name === r.name; })) return; P.friends.unshift({ name: r.name, cc: r.cc || 'XX' }); this.save(); this.snd('join'); this.toast('Added ' + r.name + ' as a friend.'); }
-  isOnline(n) { return (hashStr(n) + new Date(this.now()).getHours()) % 3 !== 0; }
+  addFriend(r) {
+    var P = this.prof, self = this; if (P.friends.some(function (f) { return f.name === r.name; })) return;
+    if (this.preview) { P.friends.unshift({ name: r.name, cc: r.cc || 'XX' }); this.save(); this.snd('join'); this.toast('Added ' + r.name + ' as a friend.'); return; }
+    /* a friend is a follow: no request, no accept; the server keeps the list */
+    var go = function (id) {
+      if (self.isBlocked(id)) { self.toast('Unblock ' + r.name + ' first.'); return; }
+      net.follow(id).then(function () { if (!P.friends.some(function (f) { return f.name === r.name; })) P.friends.unshift({ name: r.name, cc: r.cc || 'XX', pid: id, look: r.look || null }); self.save(); self.snd('join'); self.toast('You follow ' + r.name + ' now.'); self.boards = {}; self.netSocial(true); }, function (e) { self.netFail(e); }); };
+    if (r.pid) return go(r.pid);
+    net.searchPlayers(r.name).then(function (rows) { var hit = (rows || []).filter(function (x) { return x.username === r.name; })[0]; if (hit) go(hit.id); else self.toast(r.name + ' is not on DUELBOLT.'); }, function (e) { self.netFail(e); });
+  }
+  isOnline(n) { if (!this.preview) { var f = (this.prof.friends || []).filter(function (x) { return x.name === n; })[0]; return !!(f && f.online); } return (hashStr(n) + new Date(this.now()).getHours()) % 3 !== 0; }
   inviteFriend(f) {
+    /* live: an invite is a challenge on the server (they play when they are free) */
+    if (!this.preview) { if (this.noLive()) return; this.challengeFriend({ name: f.name, cc: f.cc, pid: f.pid }, this.heroId()); return; }
     var self = this, R0 = this.state.room, on = this.isOnline(f.name), guests = [{ name: f.name, cc: f.cc, status: on ? 'invited' : 'notified' }], size = 2;
     this.setState({ screen: 'room', room: Object.assign({}, R0, { tab: 'host', guests: guests, size: size, copied: '', joinMsg: '' }) });
     this.toast(on ? 'Invite sent to ' + f.name + '.' : f.name + ' is offline. Notification sent. Empty seats go to bots when you start.');
@@ -3125,7 +3271,10 @@ class Component extends React.Component {
     });
   }
   resHome() { if (this.source === 'tutorial') return this.tutEdit(); var self = this; this.postAd(function () { self.resHome2(); }); }
-  resHome2() { if (this.source === 'challenge') { this.goHome(); this.setState({ tab: 'play' }); this.chAt = 0; var selfC = this; setTimeout(function () { selfC.checkChallenges(true); }, 300); return; } if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup' }); return; } this.goHome(); }
+  resHome2() { if (this.source === 'challenge') { this.goHome(); this.setState({ tab: 'play' }); this.chAt = 0; var selfC = this; setTimeout(function () { selfC.checkChallenges(true); }, 300);
+      /* somebody who came in through a link and played as a guest: offer to add an email, once */
+      if (this.guestCh) { this.guestCh = false; setTimeout(function () { if (selfC.state.screen === 'hub' && !(selfC.acct && (selfC.acct.email || selfC.acct.pendingEmail))) selfC.keepEmail(); }, 900); }
+      return; } if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup' }); return; } this.goHome(); }
 
   /* ---------- rematch: the same topic, and the same opponent when they accept within 10 s; otherwise the server seats a new one ---------- */
   startRematch() {
@@ -3251,7 +3400,7 @@ class Component extends React.Component {
     T.games = (T.games || 0) + 1; C.game++;
     if (RC && RC.champion) { var w = 0; T.players.forEach(function (p, i) { if ((i === 0 ? self.myPid : p.id) === RC.champion) w = i; }); T.winner = w; C.stage = 'done'; C.champion = T.players[w]; this.recordChampion(C.champion, w === 0); }
   }
-  openCup() { if (this.preview) { if (!this.cup || this.cup.stage === 'done') this.cup = this.makeCup(); } else if (!this.cup || this.cup.stage === 'done') this.cup = this.cupNew(); this.setState({ screen: 'cup' }); }
+  openCup() { if (this.noLive()) return; if (this.preview) { if (!this.cup || this.cup.stage === 'done') this.cup = this.makeCup(); } else if (!this.cup || this.cup.stage === 'done') this.cup = this.cupNew(); this.setState({ screen: 'cup' }); }
   cupBack() { if (this.cup && this.cup.stage === 'done') { this.cup = null; return this.goHome(); } if (this.state.screen === 'cup') return this.goHome(); this.setState({ screen: 'cup' }); }
   cupTable() { var C = this.cup; return C.stage === 'final' ? C.final : C.tables[0]; }
   cupPlay() {
@@ -3380,7 +3529,7 @@ class Component extends React.Component {
     if (live && this.source === 'cup') this.cupForfeit();
     this.stopTune();
     if (this.source === 'cup') { this.clearTimers(); this.gid++; this.g = null; this.result = null; this.setState({ screen: 'cup', exit: false }); return; } this.goHome(); }
-  openRoom() { var r = Object.assign({}, this.state.room, { copied: '', joinMsg: '', k: this.state.room.k + 1 }); this.setState({ screen: 'room', room: r }); if (!this.room) this.roomMake(); }
+  openRoom() { if (this.noLive()) return; var r = Object.assign({}, this.state.room, { copied: '', joinMsg: '', k: this.state.room.k + 1 }); this.setState({ screen: 'room', room: r }); if (!this.room) this.roomMake(); }
   setRoom(patch) { this.setState({ room: Object.assign({}, this.state.room, patch) }); }
   roomHostTab() { this.setRoom({ tab: 'host' }); }
   roomJoinTab() { this.setRoom({ tab: 'join', joinMsg: '' }); }
@@ -3427,7 +3576,7 @@ class Component extends React.Component {
 
     // nav
     var qClaim = P.quests.list.some(function (q) { var d = QUEST_POOL.filter(function (x) { return x.id === q.id; })[0]; return d && !q.claimed && q.progress >= d.goal; });
-    var mkTab = function (t) { var on = S.tab === t[0] || (t[0] === 'play' && (S.tab === 'quests' || S.tab === 'shop')); return { id: t[0], label: t[1], d: t[2], cls: 'nav-b' + (on ? ' on' : ''), current: on ? 'page' : 'false', dot: t[0] === 'play' && qClaim, go: function () { self.goTab(t[0]); } }; };
+    var mkTab = function (t) { var on = S.tab === t[0] || (t[0] === 'play' && (S.tab === 'quests' || S.tab === 'shop')); return { id: t[0], label: t[1], d: t[2], cls: 'nav-b' + (on ? ' on' : ''), current: on ? 'page' : 'false', dot: t[0] === 'play' && (qClaim || (P.ch || []).some(function (c) { return c.state === 'play' && topicById(c.tid); })), go: function () { self.goTab(t[0]); } }; };
     V.tabsL = [['play', 'Home', NAV_IC.home], ['topics', 'Topics', NAV_IC.topics]].map(mkTab);
     V.tabsR = [['ranks', 'Ranks', NAV_IC.ranks], ['profile', 'Profile', NAV_IC.profile]].map(mkTab);
     V.tabs = V.tabsL.concat(V.tabsR);
@@ -3447,7 +3596,9 @@ class Component extends React.Component {
     /* themed events stored on the server (double XP, double coins, a topic bonus); the server applies them to the rewards */
     ((!this.preview && this.wk && this.wk.events) || []).forEach(function (e) { var et = e.topic_id ? topicById(e.topic_id) : null, mu = '\u00d7' + (+e.mult || 2); if (e.kind === 'topic' && !et) return;
       evs.unshift({ cls: 'ev ev-chaos live', live: true, kicker: 'Ends in ' + fmtLeft(Date.parse(e.ends_at) - now), title: e.title, sub: e.kind === 'topic' ? et.name + ' gives ' + mu + ' XP' : e.kind === 'coins' ? mu + ' coins for every game' : mu + ' XP for every game', cta: 'Play now', go: function () { if (et) self.openTopic(et.id); else self.openLobby(false); } }); });
-    V.events = evs;
+    var noTopics = !this.preview && !this.liveTopics().length;
+    if (noTopics) evs = evs.filter(function (e) { return /ev-season|ev-winter|ev-summer/.test(e.cls); });
+    V.events = evs; V.noTopics = noTopics; V.hasHero = !noTopics;
     // topics on the Play tab
     var liveT = this.liveTopics(), tod = this.topicOfDay(), favs = P.favs || [], spons = CFG.topics.sponsor || {};
     var tView = function (t) { var xp = (P.tx || {})[t.id] || 0, lv = tLvl(xp), lo = Math.pow(lv - 1, 2) * 40, hi = Math.pow(lv, 2) * 40, cc = tColor(t.id);
@@ -3459,7 +3610,7 @@ class Component extends React.Component {
     V.events.unshift({ cls: 'ev ev-quests' + (qClaim ? ' live' : ''), live: qClaim, kicker: 'Daily quests', title: qDone + ' of 3 done', sub: (P.streak.count ? P.streak.count + '-day streak' : 'Play today to start a streak'), cta: qClaim ? 'Claim rewards' : 'Open quests', go: function () { self.goTab('quests'); } });
     // topics tab
     var tq = String(S.tq || '').trim().toLowerCase(), cats = [], card = function (t) { var v = tView(t); v.illu = illuView(t.id); v.count = v.lvl; v.cls = 'tbig tc-' + tColor(t.id) + (t.id === tod ? ' tod' : '') + (Math.max.apply(null, t.name.split(/\s+/).map(function (w) { return w.length; })) >= 10 ? ' long' : t.name.length > 18 ? ' long' : ''); return v; };
-    var hid = this.heroId(), ht = topicById(hid), hv = tView(ht);
+    var hid = this.heroId(), ht = topicById(hid) || { id: '', name: '', audio: false }, hv = ht.id ? tView(ht) : { pct: 0 };
     V.hero = { name: ht.name, illu: illuView(hid), cls: 'hero tc-' + tColor(hid), tod: hid === tod, kicker: P.lastT === hid ? 'Play again' + (hid === tod ? ', ×' + CFG.econ.topicDayMult + ' XP today' : '') : hid === tod ? 'Topic of the day, ×' + CFG.econ.topicDayMult + ' XP' : 'Start here', sub: ht.audio ? 'Name the tune, ' + CFG.rules.audioSec + ' s each' : P.lastT === hid && P.lastMode === 'extreme' ? 'Floor duel, ' + CFG.rules.floorSec + '\u00a0s clock' : CFG.rules.rounds + ' questions', pct: hv.pct };
     V.homeTopics = ordered.filter(function (t) { return (favs.indexOf(t.id) >= 0 || t.id === tod) && t.id !== hid; }).slice(0, 8).map(card);
     var NEW_IDS = ['flags', 'rivers', 'islands', 'mountains', 'usstates', 'landmarks', 'chemistry', 'physics', 'dinosaurs', 'weather', 'math', 'oceans', 'birds', 'plants', 'pets', 'tennis', 'basketball', 'f1', 'winter', 'cycling', 'animated', 'heroes', 'sitcoms', 'rock', 'hiphop', 'eurovision', 'instruments', 'egypt', 'rome', 'ww2', 'explorers', 'coffee', 'cars', 'fashion', 'desserts', 'myth', 'architecture', 'boardgames', 'chess', 'internet']; NEW_IDS = NEW_IDS.concat(TOPICS.filter(function (t) { return t.custom; }).map(function (t) { return t.id; }));
@@ -3485,6 +3636,9 @@ class Component extends React.Component {
     WORLD.forEach(function (w) { if ((hashStr(w.user + '|' + hourK) % 3) === 0) liveL.push({ user: w.user, cc: w.cc, friend: false }); });
     V.liveNow = liveL.filter(function (x) { if (seenN[x.user]) return false; seenN[x.user] = 1; return true; }).slice(0, 10).map(function (x) { var hh = hashStr(x.user + '|' + hourK), tid = favL.length ? favL[hh % favL.length] : hid, tt = topicById(tid), lk = lookFromSeed(x.user), qn = 1 + (hh >>> 3) % 7;
       return { name: x.user, look: lk, avCls: AVS[lk.bg], flag: FLAGS[x.cc] || '', hasFlag: !!FLAGS[x.cc], cls: 'lv-i' + (x.friend ? ' fr' : ''), tag: x.friend ? 'Friend' : '', isFriend: x.friend, topic: tt ? tt.name : '', status: (hh >>> 5) % 3 === 0 ? 'Just finished, ' + (3 + (hh >>> 7) % 5) + ' right' : 'Question ' + qn + ' of 7', go: function () { self.challengeFriend({ name: x.user, cc: x.cc }, tid); } }; });
+    /* live: real players in a game now or a moment ago, from the server (people you follow first) */
+    if (!this.preview) V.liveNow = (this.liveRows || []).filter(function (x) { return topicById(x.topic_id); }).slice(0, 10).map(function (x) { var lk = x.look && Object.keys(x.look).length ? Object.assign({}, newProfile().look, x.look) : lookFromSeed(x.username), tt = topicById(x.topic_id);
+      return { name: x.username, look: lk, avCls: AVS[lk.bg] || AVS[1], flag: FLAGS[x.country] || '', hasFlag: !!FLAGS[x.country], cls: 'lv-i' + (x.is_friend ? ' fr' : ''), tag: x.is_friend ? 'Friend' : '', isFriend: !!x.is_friend, topic: tt.name, status: x.live ? 'Question ' + (x.q || 1) + ' of ' + (CFG.rules.rounds || 7) : 'Just finished, ' + (x.hits || 0) + ' right', go: function () { self.challengeFriend({ name: x.username, cc: x.country, pid: x.profile_id }, x.topic_id); } }; });
     V.hasLive = V.liveNow.length > 0;
 
     var pickIds = (CFG.topics.picks && CFG.topics.picks.length ? CFG.topics.picks : EDITOR_PICKS).concat(TOPICS.filter(function (t) { return t.custom; }).map(function (t) { return t.id; }));
@@ -3502,13 +3656,13 @@ class Component extends React.Component {
     var floorNew = !((P.stats && P.stats.floor) || 0) && !((P.tx && Object.keys(P.tx).length === 0));
     var floorEv = { cls: 'ev ev-floor', live: false, kicker: 'Try this', title: 'Floor duel', sub: 'Each player has a ' + CFG.rules.floorSec + '-second clock. A right answer passes the turn. First clock to zero loses.', cta: 'Play Floor duel', go: function () { self.setState({ mode: 'extreme' }); self.openLobby(false, self.heroId()); } };
     var next1 = evs.filter(function (e) { return /ev-cup|ev-chaos/.test(e.cls); })[0];
-    V.spot = live1 || (qEv && qEv.live ? qEv : null) || (floorNew ? floorEv : null) || next1 || qEv; V.hasSpot = !!V.spot;
+    V.spot = noTopics ? qEv : live1 || (qEv && qEv.live ? qEv : null) || (floorNew ? floorEv : null) || next1 || qEv; V.hasSpot = !!V.spot;
     // challenges (async, simulated until the server exists)
     var CH = (P.ch || []).filter(function (c) { return topicById(c.tid); }).slice(0, 4);
     V.chItems = CH.map(function (c) { var tn = topicById(c.tid).name, w = WORLD.filter(function (x) { return x.user === c.friend; })[0], lk = c.look && Object.keys(c.look).length ? Object.assign({}, newProfile().look, c.look) : lookFromSeed(c.friend);
-      var o = { name: c.friend, look: lk, avCls: AVS[lk.bg] || AVS[1], flag: FLAGS[c.cc] || '', hasFlag: !!FLAGS[c.cc], topic: tn, cls: 'chi ch-' + c.state + (c.res ? ' r-' + c.res : ''), go: null, label: '', sub: '', hasGo: false, hasX: c.state === 'done', x: function () { self.chDismiss(c); } };
+      var o = { name: c.friend, look: lk, avCls: AVS[lk.bg] || AVS[1], flag: FLAGS[c.cc] || '', hasFlag: !!FLAGS[c.cc], topic: tn, cls: 'chi ch-' + c.state + (c.res ? ' r-' + c.res : ''), go: null, label: '', sub: '', hasGo: false, hasX: c.state === 'done', x: function () { self.chDismiss(c); }, hasMore: !!c.pid && !self.preview, more: function () { self.openPlayer({ name: c.friend, cc: c.cc, pid: c.pid, look: lk }, 'challenge'); } };
       if (c.state === 'play') { o.sub = c.dir === 'in' ? 'Challenged you in ' + tn : 'Your turn in ' + tn; o.label = 'Play'; o.hasGo = true; o.go = function () { self.playChallenge(c); }; o.cls += ' turn'; }
-      else if (c.state === 'wait') { o.sub = (c.link ? 'Link sent, ' : 'Waiting for them, ') + 'you got ' + (c.me ? c.me.h : 0) + ' right'; }
+      else if (c.state === 'wait') { o.sub = (c.link ? 'Link sent, ' : 'Waiting for them, ') + 'you got ' + (c.me ? c.me.h : 0) + ' right'; if (c.link && !self.preview) { o.label = 'Send link'; o.hasGo = true; o.go = function () { self.chSend(c); }; } }
       else { o.sub = (c.res === 'won' ? 'You won ' : c.res === 'lost' ? 'They won ' : 'Draw ') + (c.me ? c.me.h : 0) + ' : ' + (c.them ? c.them.h : 0) + ' in ' + tn; o.label = 'Rematch'; o.hasGo = true; o.go = function () { self.chRematch(c); }; }
       return o; });
     V.hasCh = V.chItems.length > 0; V.chTurn = CH.filter(function (c) { return c.state === 'play'; }).length; V.chTitle = V.chTurn ? 'Your turn' : 'Challenges';
@@ -3587,7 +3741,7 @@ class Component extends React.Component {
       sub: lpW >= lgUp ? (nextL ? lpW + ' points this week. You move up to ' + nextL.n + ' on Monday.' : lpW + ' points this week. You stay in the top league.') : lpW < lgStay && lg !== LEAGUES[0] ? lpW + ' points this week. ' + (lgStay - lpW) + ' more to stay in ' + lg.n + '.' : nextL ? lpW + ' points this week. ' + (lgUp - lpW) + ' more to move up to ' + nextL.n + '.' : lpW + ' points this week. Top league.',
       ladder: LEAGUES.map(function (x) { return { name: x.n, min: '', cls: 'ld ' + x.cls + (x === lg ? ' on' : '') }; }) };
     V.lb2 = this.boardView(S.board, now);
-    V.hof = this.hofView(now);
+    V.hof = this.hofView(now); V.hasHof = V.hof.length > 0;
 
     // shop tab
     var kinds = [['table', 'Themes'], ['fx', 'Win FX'], ['emote', 'Reactions']];
@@ -3627,7 +3781,8 @@ class Component extends React.Component {
     V.set = { sound: 'set-row' + (S.sound ? ' on' : ''), motion: 'set-row' + (S.motion ? ' on' : ''), haptics: 'set-row' + (S.haptics ? ' on' : ''), cb: 'set-row' + (S.cb ? ' on' : '') };
     V.cbOn = !!S.cb;
     V.themes = [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']].map(function (t) { return { label: t[1], on: S.theme === t[0], cls: 'seg-b' + (S.theme === t[0] ? ' on' : ''), go: function () { self.setTheme(t[0]); } }; });
-    V.friends = P.friends.map(function (f) { var on = self.isOnline(f.name); return { name: f.name, flag: FLAGS[f.cc] || FLAGS.XX, avCls: AVS[lookFromSeed(f.name).bg], online: on, status: on ? 'Online' : 'Last seen ' + (1 + hashStr(f.name) % 9) + 'h ago', stCls: 'fr-st' + (on ? ' on' : ''), invite: function () { self.inviteFriend(f); } }; });
+    var lkOf = function (x) { return x.look && Object.keys(x.look).length ? Object.assign({}, newProfile().look, x.look) : lookFromSeed(x.name); }, liveS = !this.preview;
+    V.friends = P.friends.map(function (f) { var on = self.isOnline(f.name), lk = lkOf(f); return { name: f.name, look: lk, flag: FLAGS[f.cc] || FLAGS.XX, avCls: AVS[lk.bg] || AVS[1], online: on, status: on ? 'Online' : liveS ? 'Offline' : 'Last seen ' + (1 + hashStr(f.name) % 9) + 'h ago', stCls: 'fr-st' + (on ? ' on' : ''), invite: function () { self.inviteFriend(f); }, hasMore: liveS, more: function () { self.openPlayer(f, 'profile'); } }; });
     V.hasFriends = V.friends.length > 0;
     var isFr = function (n) { return P.friends.some(function (f) { return f.name === n; }); };
     var recAll = P.recent.filter(function (r) { return !isFr(r.name); });
@@ -3635,14 +3790,18 @@ class Component extends React.Component {
     var POOL = WORLD.map(function (w) { return { name: w.user, cc: w.cc }; }).concat(SLO_NAMES.map(function (n) { return { name: n, cc: 'SI' }; })).concat(P.recent.map(function (r) { return { name: r.name, cc: r.cc }; }));
     var seenN = {}; POOL = POOL.filter(function (x) { if (seenN[x.name] || x.name === P.name) return false; seenN[x.name] = 1; return true; });
     var fq = String(S.fq || '').trim().toLowerCase();
-    var mkP = function (x, note) { var added = isFr(x.name); return { name: x.name, flag: FLAGS[x.cc] || FLAGS.XX, avCls: AVS[lookFromSeed(x.name).bg], when: note, added: added, canAdd: !added, add: function () { self.addFriend(x); } }; };
+    var mkP = function (x, note) { var added = isFr(x.name), lk = lkOf(x); return { name: x.name, look: lk, flag: FLAGS[x.cc] || FLAGS.XX, avCls: AVS[lk.bg] || AVS[1], when: note, added: added, canAdd: !added, add: function () { self.addFriend(x); }, hasMore: liveS, more: function () { self.openPlayer(x, 'profile'); } }; };
     V.fq = S.fq || ''; V.hasQuery = fq.length >= 2;
     V.found = V.hasQuery ? POOL.filter(function (x) { return x.name.toLowerCase().indexOf(fq) >= 0; }).slice(0, 8).map(function (x) { return mkP(x, CC_NAME[x.cc] || ''); }) : [];
-    V.noFound = V.hasQuery && !V.found.length;
+    /* live: the search and the suggestions are real players from the server */
+    var FN = this.fnd; if (liveS) V.found = V.hasQuery && FN && FN.q === fq ? FN.rows.slice(0, 8).map(function (x) { return mkP({ name: x.username, cc: x.country || 'XX', pid: x.id, look: x.look, lvl: x.level }, CC_NAME[x.country] || ''); }) : [];
+    V.noFound = V.hasQuery && !V.found.length && (!liveS || !!(FN && FN.q === fq));
     var sugg = [], sseen = {};
     P.friends.forEach(function (f) { for (var k = 0; k < 2; k++) { var x = POOL[(hashStr(f.name) + k * 7) % POOL.length]; if (x && !isFr(x.name) && !sseen[x.name] && x.name !== f.name) { sseen[x.name] = 1; sugg.push(mkP(x, 'Friend of ' + f.name)); } } });
+    if (liveS) sugg = ((this.soc && this.soc.suggest) || []).filter(function (x) { return !isFr(x.username); }).map(function (x) { return mkP({ name: x.username, cc: x.country || 'XX', pid: x.id, look: x.look }, 'Friend of ' + x.via); });
     V.suggest = sugg.slice(0, 5); V.hasSuggest = V.suggest.length > 0;
-    V.recent = recAll.slice(0, S.allRecent ? 50 : 6).map(function (r) { return { name: r.name, flag: FLAGS[r.cc] || FLAGS.XX, avCls: AVS[lookFromSeed(r.name).bg], when: 'Played ' + fmtAgo(now - r.at), add: function () { self.addFriend(r); } }; });
+    V.blocked = liveS ? ((this.soc && this.soc.blocked) || []).map(function (b) { return { name: b.username, un: function () { self.unblock(b); } }; }) : []; V.hasBlocked = V.blocked.length > 0;
+    V.recent = recAll.slice(0, S.allRecent ? 50 : 6).map(function (r) { return { name: r.name, flag: FLAGS[r.cc] || FLAGS.XX, avCls: AVS[lookFromSeed(r.name).bg], when: 'Played ' + fmtAgo(now - r.at), add: function () { self.addFriend(r); }, hasMore: liveS, more: function () { self.openPlayer(r, 'profile'); } }; });
     V.hasRecent = V.recent.length > 0;
 
     // onboarding
@@ -3778,6 +3937,17 @@ class Component extends React.Component {
       allLabel: CS.age === 'child' ? 'Continue' : 'Accept all', moreLabel: CS.more ? 'Hide choices' : 'Choose' };
     V.hasDelAsk = !!S.delAsk; V.under15 = !!S.under15;
     var BT = S.beta; V.showBeta = !!BT && !S.consent && !this.preview; V.beta = BT ? { code: BT.code, err: BT.err || '', hasErr: !!BT.err, busy: !!BT.busy } : {};
+    /* hand-added sheets: a player's sheet (follow, challenge, block, report), the guest name, sending a challenge link */
+    var PLS = S.pl; V.showPlayer = !!PLS && !this.preview;
+    if (PLS) { var plLk = PLS.look && Object.keys(PLS.look).length ? Object.assign({}, newProfile().look, PLS.look) : lookFromSeed(PLS.name), plFol = P.friends.some(function (f) { return f.pid === PLS.pid || f.name === PLS.name; }), plBl = this.isBlocked(PLS.pid);
+      V.pl = { name: PLS.name, look: plLk, avCls: AVS[plLk.bg] || AVS[1], flag: FLAGS[PLS.cc] || FLAGS.XX, sub: [PLS.level ? 'Level ' + PLS.level : '', PLS.league ? PLS.league + ' league' : '', CC_NAME[PLS.cc] || ''].filter(Boolean).join(', '),
+        followLabel: plFol ? 'Following' : 'Follow', followCls: 'btn ' + (plFol ? 'btn-s' : 'btn-a'), canAct: !plBl, busy: !!PLS.busy, page: '/u/' + encodeURIComponent(PLS.name),
+        blockLabel: plBl ? 'Unblock' : PLS.ask === 'block' ? 'Yes, block ' + PLS.name : 'Block', askBlock: PLS.ask === 'block' && !plBl, askReport: PLS.ask === 'report', cantReport: !PLS.reason || !!PLS.busy,
+        reasons: [['name', 'Offensive name'], ['cheat', 'Cheating'], ['abuse', 'Rude reactions'], ['other', 'Something else']].map(function (x) { return { label: x[1], cls: 'reason' + (PLS.reason === x[0] ? ' on' : ''), on: PLS.reason === x[0], pick: function () { self.setState({ pl: Object.assign({}, self.state.pl, { reason: x[0] }) }); } }; }) }; }
+    var GS = S.guest; V.showGuest = !!GS && !this.preview; V.guest = { name: GS ? GS.name : '', err: GS ? GS.err || '' : '', hasErr: !!(GS && GS.err), busy: !!(GS && GS.busy) };
+    var SD = this.send; V.showSend = !!SD && !this.preview;
+    if (SD) { var sdT = topicById(SD.tid), sdText = this.sendText(SD.code, SD.tid), sdUrl = this.sendUrl(SD.code);
+      V.send = { title: 'Send your ' + (sdT ? sdT.name : '') + ' challenge', text: sdText, link: sdUrl.replace(/^https?:\/\//, ''), wa: 'https://wa.me/?text=' + encodeURIComponent(sdText + ': ' + sdUrl), msg: SD.msg || '', hasMsg: !!SD.msg, hasPlay: !!SD.go, noPlay: !SD.go }; }
     var KP = S.keep, AC = this.acct || {}; V.showKeep = !!KP && !this.preview; V.keep = { email: KP ? KP.email : '', err: KP ? KP.err || '' : '', hasErr: !!(KP && KP.err), busy: !!(KP && KP.busy),
       emailNote: AC.email ? AC.email : AC.pendingEmail ? 'Check your inbox for ' + AC.pendingEmail : '' };
     V.showStart = !!S.start && S.screen === 'hub' && !S.consent && !S.beta; if (V.showStart) { var sids = START_IDS.filter(function (x) { var t = topicById(x); return t && !t.audio; }).slice(0, 9); V.startTiles = sids.map(function (id) { var t = topicById(id); return { name: t.name, illu: illuView(id), cls: 'itile tc-' + tColor(id), pick: function () { self.startPick(id); } }; }); V.startMe = { name: P.name, look: P.look, avCls: AVS[P.look.bg] || AVS[1] }; }
@@ -3841,7 +4011,7 @@ class Component extends React.Component {
         var RS = this.result; RS.reported = RS.reported || {};
         V.rlog = (RS.log || []).slice().sort(function (a, b) { return (a.ok ? 1 : 0) - (b.ok ? 1 : 0); }).map(function (l) { return { q: l.q, a: l.a, mine: l.mine == null ? 'No answer' : l.mine, ok: !!l.ok, no: !l.ok, cls: 'rl' + (l.ok ? ' ok' : ' no'), pts: l.mp != null ? (l.mp ? '+' + l.mp + (l.dbl ? ' ×2' : '') : '0') : (l.ok ? '✓' : '✗'), reported: !!RS.reported[l.id], canReport: !RS.reported[l.id], report: function () { self.reportQ(l.id, l.q); } }; });
         V.hasRlog = V.rlog.length > 0; V.rlogTitle = (function () { var bad = (RS.log || []).filter(function (l) { return !l.ok; }).length; return bad ? 'Review answers (' + bad + ' wrong)' : 'Review answers'; })(); var sugg = (this.players || []).filter(function (pr) { return pr.kind === 'real' && !P.friends.some(function (f) { return f.name === pr.name; }); })[0];
-        V.res.hasSuggest = !!sugg && !this.result.tutorial; if (sugg) { V.res.suggest = { name: sugg.name, look: sugg.look, avCls: sugg.av, text: 'You played with ' + sugg.name, add: function () { self.addFriend({ name: sugg.name, cc: (WORLD.filter(function (w) { return w.user === sugg.name; })[0] || {}).cc }); } }; }
+        V.res.hasSuggest = !!sugg && !this.result.tutorial; if (sugg) { V.res.suggest = { name: sugg.name, look: sugg.look, avCls: sugg.av, text: 'You played with ' + sugg.name, add: function () { self.addFriend({ name: sugg.name, cc: sugg.cc || (WORLD.filter(function (w) { return w.user === sugg.name; })[0] || {}).cc, pid: sugg.id, look: sugg.look }); }, hasMore: !!sugg.id && !self.preview, more: function () { self.openPlayer({ name: sugg.name, cc: sugg.cc, pid: sugg.id, look: sugg.look, lvl: sugg.level }, 'result'); } }; }
         var CUx = this.cup, more = this.source === 'cup' && CUx && (CUx.stage === 'r1' || CUx.stage === 'final') && this.cupTable().winner < 0;
         V.resPrimaryLabel = this.source === 'tutorial' ? 'Play a real duel' : this.source === 'challenge' ? 'Back to Home' : this.source === 'online' ? 'Rematch' : this.source === 'cup' ? (more ? 'Next game' : 'View bracket') : 'Play again';
         V.hasResHome = this.source !== 'challenge'; V.resHomeLabel = this.source === 'cup' ? 'Back to the cup' : this.source === 'tutorial' ? 'Edit profile and topics' : 'Home';
@@ -3906,6 +4076,10 @@ class Component extends React.Component {
       rows: show.map(function (x) { return { rank: x.rank, name: x.name, initial: x.name.charAt(0).toUpperCase(), avCls: x.av, flag: x.flag, hasFlag: x.hasFlag, score: fmtNum(x.score) + ' pts', cls: 'brow' + (x.me ? ' me' : '') + (x.rank <= 3 ? ' top' + x.rank : '') }; }) };
   }
   hofView(now) {
+    /* live: the real winners of past Saturday cups, from the server (empty until a cup has been played) */
+    if (!this.preview) { var meP = this.prof, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return (this.hall || []).map(function (h) { var d0 = new Date(h.day + 'T00:00:00Z'), lk0 = h.look && Object.keys(h.look).length ? Object.assign({}, newProfile().look, h.look) : lookFromSeed(h.username);
+        return { when: d0.getUTCDate() + ' ' + MON[d0.getUTCMonth()], name: h.is_me ? meP.name + ' (you)' : h.username, look: h.is_me ? meP.look : lk0, initial: String(h.username || '?').charAt(0).toUpperCase(), avCls: AVS[(h.is_me ? meP.look : lk0).bg] || AVS[2], flag: FLAGS[h.country] || FLAGS.XX, hasFlag: true, cls: 'brow' + (h.is_me ? ' me' : '') }; }); }
     var P = this.prof, wk = weekNum(now), out = [], mine = {};
     P.hof.forEach(function (h) { mine[weekNum(h.dn * 864e5)] = h; });
     for (var i = 1; i <= 5; i++) {

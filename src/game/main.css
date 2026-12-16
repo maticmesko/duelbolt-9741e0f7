@@ -2473,6 +2473,33 @@ body{margin:0;background:#0B1130}
 /* ===== desktop pointer: hover on the rows and chips a mouse can click ===== */
 @media (hover:hover){.tw .set-row:hover,.tw .reason:hover,.tw .seg-b:not(.on):hover,.tw .tp-b:hover,.tw .pchip:hover,.tw .stat-chip:hover{filter:brightness(1.12)}}
 
+
+/* v5b (16 Dec): the topic colour leads the duel; answers are neutral, colour only says right or wrong */
+html{--tc:#FF7A66}
+.tw.on-game.tb-midnight .tbl{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 30%,#0B1130) 0%,color-mix(in srgb,var(--tc) 12%,#0A0F2B) 50%,#090D26 100%)}
+.tw .vs-ov{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 34%,#0B1130) 0%,#0A0F2B 100%)}
+.tw .ring-t{stroke:var(--tc)}
+.tw .q-k{color:color-mix(in srgb,var(--tc) 60%,#0E1433)}
+.tw .opt,.tw .opt.c-coral,.tw .opt.c-teal,.tw .opt.c-amber,.tw .opt.c-violet{--cc:#F4F6FF;background:#F4F6FF;color:#0E1433;box-shadow:none}
+.tw .opt .o-mark{display:none}
+.tw .opt .o-shape{width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--tc) 22%,#F4F6FF)}
+.tw .opt .o-shape svg{display:none}
+.tw .opt .o-shape i{top:0;color:#0E1433;font-size:14px;font-weight:800}
+@media (hover:hover){.tw .opt:not(:disabled):hover{transform:translateY(-2px);background:#fff}}
+.tw .opt.picked{transform:none;box-shadow:0 0 0 3px var(--tc)}
+.tw .opt.dim{opacity:.42;filter:none}
+.tw .opt.right{background:#2BC48A;color:#fff;box-shadow:none;opacity:1;filter:none}
+.tw .opt.wrong{background:#F0525B;color:#fff;box-shadow:none;opacity:1;filter:none}
+.tw .opt.right .o-shape,.tw .opt.wrong .o-shape{background:rgba(255,255,255,.22)}
+.tw .opt.right .o-shape i,.tw .opt.wrong .o-shape i{color:#fff}
+.tw .opt.right::before{display:none}
+.tw .qcard.ok,.tw .qcard.last.ok{box-shadow:0 0 0 4px #2BC48A}.tw .qcard.no,.tw .qcard.last.no{box-shadow:0 0 0 4px #F0525B}
+.tw .qdot.ok{background:#2BC48A}.tw .qdot.no{background:#F0525B}
+
+
+/* per-topic colours (v5): each topic owns one colour, set on tiles, topic page, VS and the duel */
+.tw .tt-capitals{--tc:#3E7BFA}.tw .tt-geo{--tc:#22A06B}.tw .tt-europe{--tc:#3446C2}.tw .tt-flags{--tc:#E94B4B}.tw .tt-rivers{--tc:#1593D1}.tw .tt-islands{--tc:#13B5A4}.tw .tt-mountains{--tc:#6E63E6}.tw .tt-usstates{--tc:#C2384F}.tw .tt-landmarks{--tc:#EE9B2F}.tw .tt-space{--tc:#5236C9}.tw .tt-body{--tc:#F05A78}.tw .tt-science{--tc:#17A2B8}.tw .tt-chemistry{--tc:#2DB46E}.tw .tt-physics{--tc:#3A6FE0}.tw .tt-dinosaurs{--tc:#7AA63A}.tw .tt-weather{--tc:#3FA9F5}.tw .tt-math{--tc:#8A5CF0}.tw .tt-inventions{--tc:#F2B21B}.tw .tt-animals{--tc:#D9772B}.tw .tt-oceans{--tc:#1B7FD6}.tw .tt-birds{--tc:#E8B23A}.tw .tt-plants{--tc:#3FA34D}.tw .tt-pets{--tc:#EF6F5E}.tw .tt-football{--tc:#1FA05A}.tw .tt-olympics{--tc:#2E6BE6}.tw .tt-tennis{--tc:#D9673A}.tw .tt-basketball{--tc:#4A47B8}.tw .tt-f1{--tc:#DE3A3A}.tw .tt-winter{--tc:#5AB4E8}.tw .tt-cycling{--tc:#F2C230}.tw .tt-movies{--tc:#E8485C}.tw .tt-tv{--tc:#7B5CE6}.tw .tt-animated{--tc:#F2A23A}.tw .tt-heroes{--tc:#3D5AE0}.tw .tt-sitcoms{--tc:#F26FA0}.tw .tt-pop{--tc:#F25C9A}.tw .tt-retro{--tc:#8E5CF0}.tw .tt-classical{--tc:#A34F8F}.tw .tt-folk{--tc:#D98B3A}.tw .tt-rock{--tc:#303652}.tw .tt-hiphop{--tc:#6C4BD8}.tw .tt-eurovision{--tc:#4C6FFF}.tw .tt-instruments{--tc:#D9733A}.tw .tt-history{--tc:#C8913A}.tw .tt-egypt{--tc:#E0B03A}.tw .tt-rome{--tc:#D2553D}.tw .tt-ww2{--tc:#6B7A3C}.tw .tt-explorers{--tc:#2A8C8C}.tw .tt-food{--tc:#F26B4F}.tw .tt-coffee{--tc:#8C5A3C}.tw .tt-cars{--tc:#2F7DE1}.tw .tt-fashion{--tc:#E35DA6}.tw .tt-desserts{--tc:#F28FB0}.tw .tt-art{--tc:#9B5DE5}.tw .tt-books{--tc:#2F8F6B}.tw .tt-words{--tc:#F2B33A}.tw .tt-myth{--tc:#3A3F9E}.tw .tt-architecture{--tc:#4C86C6}.tw .tt-games{--tc:#7A4FE0}.tw .tt-boardgames{--tc:#2FA88A}.tw .tt-chess{--tc:#3A3F5C}.tw .tt-internet{--tc:#2F8CF0}
+
 /* ===== lite mode (weak phones; set by perf.ts on <html>) ===== */
 html.bb-lite .tbl::after{display:none}
 html.bb-lite .tw .vign{background:radial-gradient(ellipse 120% 90% at 50% 50%,rgba(0,0,0,0) 64%,rgba(3,5,18,.35) 100%)}

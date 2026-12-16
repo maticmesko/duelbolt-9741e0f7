@@ -2470,6 +2470,9 @@ body{margin:0;background:#0B1130}
 .tw.light .chi.ch-play,.tw.light .lv-i.fr,.tw.light .item.eq,.tw.light .quest.full,.tw.light .tier.got .ti-free{box-shadow:none}
 .tw.light{--surf:rgba(14,20,51,.05);--surf-hi:rgba(14,20,51,.08);--hair:rgba(14,20,51,.1)}
 
+/* ===== desktop pointer: hover on the rows and chips a mouse can click ===== */
+@media (hover:hover){.tw .set-row:hover,.tw .reason:hover,.tw .seg-b:not(.on):hover,.tw .tp-b:hover,.tw .pchip:hover,.tw .stat-chip:hover{filter:brightness(1.12)}}
+
 /* ===== lite mode (weak phones; set by perf.ts on <html>) ===== */
 html.bb-lite .tbl::after{display:none}
 html.bb-lite .tw .vign{background:radial-gradient(ellipse 120% 90% at 50% 50%,rgba(0,0,0,0) 64%,rgba(3,5,18,.35) 100%)}

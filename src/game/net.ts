@@ -299,12 +299,30 @@ export async function account(): Promise<Account> {
     pendingEmail: u?.new_email || "",
   };
 }
+// Where links in emails and shared challenges point. Inside an app wrapper the page address is not a web address.
+export function siteOrigin(): string {
+  try { if (/^https?:$/.test(window.location.protocol)) return window.location.origin; } catch { /* no window */ }
+  return "https://duelbolt.app";
+}
 export async function linkEmail(email: string) {
   await ensureSession();
-  const r = await supabase.auth.updateUser({ email }, { emailRedirectTo: window.location.origin });
+  const r = await supabase.auth.updateUser({ email }, { emailRedirectTo: siteOrigin() });
   if (r.error) throw netError(r.error.code || "server", undefined, r.error.status || 400);
   return account();
 }
+
+// Sign in on this device with the email of an account that already exists (a link by email; no new account is made).
+// An address nobody uses answers the same way as one that is in use.
+export async function signInEmail(email: string) {
+  const r = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: siteOrigin() } });
+  if (r.error && r.error.code !== "otp_disabled" && r.error.code !== "user_not_found") throw netError(r.error.code || "server", undefined, r.error.status || 400);
+}
+
+/* ---------- data rights and usage events ---------- */
+// Everything the server holds about the signed-in player.
+export function myData() { return rpc<Dict>("my_data"); }
+// app_open, share, a2hs_shown, a2hs_accepted, a2hs_dismissed. The server keeps them only for players who are 15+ and allowed analytics; a lost event is fine.
+export function track(name: string, props: Dict = {}) { rpc<void>("track", { _name: name, _props: props }).catch(() => { /* ignore */ }); }
 
 /* ---------- delete account ---------- */
 export async function deleteAccount() {

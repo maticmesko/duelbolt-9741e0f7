@@ -1005,12 +1005,13 @@ var SND_MAP = { color: 'select', deal: 'deal', play: 'lock', tick: 'tick', bad: 
 var LEGAL_OP = 'Five Lines Interactive (Mesko productions, radijska dejavnost, Matic Meško s.p.), Borštnikova ulica 33, 2000 Maribor, Slovenia';
 var LEGAL_REG = 'Registration number 8988838000, tax number 87082624. We are not registered for VAT.';
 var LEGAL_MAIL = 'info@duelbolt.app';
+var HELP_TOPICS = [['account', 'My account'], ['bug', 'Something is broken'], ['question', 'A question or answer is wrong'], ['idea', 'An idea'], ['other', 'Something else']];
 var LEGAL_SITE = 'duelbolt.app';
 var LEGAL = {
   terms: { title: 'Terms of Use', updated: '15 December 2026', intro: 'These terms apply when you play DUELBOLT on the web or in the app. By creating a profile or playing a game you accept them.', sections: [
     { h: 'Who runs DUELBOLT', p: ['DUELBOLT (' + LEGAL_SITE + ') is run by ' + LEGAL_OP + '. ' + LEGAL_REG + ' You can reach us at ' + LEGAL_MAIL + '.'] },
-    { h: 'Who can play', p: ['You need to be at least 15 years old, or have permission from a parent or guardian.', 'If you tell us you are under 15, we only show ads that are not based on you and we do not use analytics for your device.'] },
-    { h: 'Your profile', p: ['Pick a nickname that does not insult anyone, impersonate someone or advertise anything. We can change or remove names that break this rule.', 'If you sign in with email or Google, keep your login to yourself. You are responsible for what happens in your account.'] },
+    { h: 'Who can play', p: ['You need to be at least 13 years old. If you are under 15, you also need permission from a parent or guardian.', 'If you are under 15, we show no ads and we do not use analytics for you.'] },
+    { h: 'Your profile', p: ['Pick a nickname that does not insult anyone, impersonate someone or advertise anything. We can change or remove names that break this rule.', 'If you add an email, keep your login to yourself. You are responsible for what happens in your account.'] },
     { h: 'Fair play', p: ['No cheating: no scripts, automated answering, multiple accounts to boost rankings, or exploiting bugs. Be decent in reactions and challenges.', 'We can reset scores, remove players from leaderboards or suspend accounts that break these rules.'] },
     { h: 'Computer opponents', p: ['When not enough players are online, you may be matched with computer-controlled opponents so you never wait long for a game. They play by the same rules, questions and timers as you.', 'When you choose Play vs Computer yourself, your opponent is always a computer player.'] },
     { h: 'Coins, XP and items', p: ['Coins, XP, levels and shop items are part of the game. They have no cash value, cannot be sold or exchanged for money, and only change how things look. They never give anyone an advantage.', 'We can adjust prices, rewards and items, and leaderboards reset on a schedule.'] },
@@ -1024,17 +1025,17 @@ var LEGAL = {
     { h: 'Law and disputes', p: ['Slovenian law applies. If you live in another EU country, you keep the protection of your local consumer law. Disputes go to the competent court in Maribor unless consumer law gives you another choice.'] },
     { h: 'Changes to these terms', p: ['If we change these terms, we will show a notice in the game before the new version applies.'] }
   ] },
-  privacy: { title: 'Privacy Policy', updated: '15 December 2026', intro: 'This policy explains what data DUELBOLT collects, why, and what you can do about it.', sections: [
+  privacy: { title: 'Privacy Policy', updated: '16 December 2026', intro: 'This policy explains what data DUELBOLT collects, why, and what you can do about it.', sections: [
     { h: 'Who is responsible', p: ['The controller of your data is ' + LEGAL_OP + '. ' + LEGAL_REG + ' Contact: ' + LEGAL_MAIL + '.'] },
-    { h: 'What we collect', p: ['Account: an anonymous account for your device when you play without signing in, your email address or Google account ID if you link one, your nickname, the look of your avatar and the country you choose.', 'Game data: answers, scores, XP, coins, levels, streaks, topics you follow, friends you add and questions you report.', 'Device and usage data: device and browser type, IP address, app events and error logs.', 'Advertising data: advertising identifiers and cookies set by Google when ads are shown.'] },
+    { h: 'What we collect', p: ['Account: an anonymous account for your device when you play without signing in, your email address if you add one, your nickname, the look of your avatar and the country you choose.', 'Game data: answers, scores, XP, coins, levels, streaks, topics you follow, friends you add and questions you report.', 'Device and usage data: device and browser type, IP address, app events and error logs.', 'Advertising data: advertising identifiers and cookies set by Google when ads are shown.'] },
     { h: 'Why we use it', p: ['To run the game and your account, and to show leaderboards (needed to provide the service).', 'To keep the game fair and secure, and to fix errors (our legitimate interest).', 'To count visits without cookies (our legitimate interest), and to measure how the game is played (only with your consent).', 'To show ads that pay for the free version. Personalised ads are only shown with your consent; otherwise Google shows non-personalised ads.'] },
     { h: 'What other players see', p: ['Your nickname, avatar, country, level, scores and league position are visible to other players.'] },
     { h: 'Who we share data with', p: ['Lovable and Supabase host the game, our database and sign-in. Visit counts run on our own domain without cookies. When ads are on, Google provides them (AdSense on the web, AdMob in the app) and may act as an independent controller under its own privacy policy.', 'We do not sell your personal data.'] },
     { h: 'Transfers outside the EU', p: ['Some of these providers process data in the United States. Those transfers rely on the EU-US Data Privacy Framework or the European Commission’s standard contractual clauses.'] },
     { h: 'Cookies and storage', p: ['We keep your sign-in and settings in your browser so the game works; your progress is stored on our servers. Game analytics and advertising cookies are only used after you agree in the consent window we show when you first open the game. Refusing is as easy as agreeing, and you can change your choice at any time in Profile › Settings › Privacy choices.'] },
-    { h: 'How long we keep it', p: ['Account and game data: while your account exists, then deleted within 30 days. Question reports: 12 months. Server logs: 90 days. Analytics data: up to 14 months.'] },
-    { h: 'Your rights', p: ['You can ask for a copy of your data, correct it, delete it, limit or object to its use, and take it with you. Where we rely on consent, you can withdraw it at any time. You can delete your account and its data yourself in Profile › Settings › Delete account.', 'Write to ' + LEGAL_MAIL + '. You can also complain to the Information Commissioner of the Republic of Slovenia (www.ip-rs.si).'] },
-    { h: 'Children', p: ['DUELBOLT is not meant for children under 15 without a parent’s or guardian’s permission. When you first open the game we ask whether you are 15 or older. If you are not, we turn off personalised ads and analytics for your device, and you cannot turn them on.', 'If you think a child gave us data without permission, contact us and we will delete it.'] },
+    { h: 'How long we keep it', p: ['Account and game data: while your account exists, then deleted within 30 days. Guest accounts without an email that are not opened for 12 months are deleted. Support messages: until answered, then up to 12 months. Question reports: 12 months. Server logs: 90 days. Analytics data: up to 14 months.'] },
+    { h: 'Your rights', p: ['You can ask for a copy of your data, correct it, delete it, limit or object to its use, and take it with you. Where we rely on consent, you can withdraw it at any time. You can download a copy of your data in Profile › Settings › Download my data, and delete your account and its data yourself in Profile › Settings › Delete account.', 'Write to ' + LEGAL_MAIL + '. You can also complain to the Information Commissioner of the Republic of Slovenia (www.ip-rs.si).'] },
+    { h: 'Children', p: ['DUELBOLT is for players aged 13 and over. When you first open the game we ask for your year of birth. We do not store it: we only keep whether you are 13 or 14, or 15 and older. If you are under 13 you cannot play, and nothing is kept about you.', 'If you are under 15 we show no ads and record no usage analytics, and you cannot turn them on.', 'If you think a child gave us data without permission, contact us at ' + LEGAL_MAIL + ' and we will delete it.'] },
     { h: 'Security', p: ['Data is encrypted in transit, and access is limited to the people who need it to run the game.'] },
     { h: 'Changes', p: ['If we change this policy, we will show a notice in the game.'] }
   ] }
@@ -1063,7 +1064,7 @@ class Component extends React.Component {
     this.H = ['toggleSound', 'toggleMuteAll', 'toggleMotion', 'toggleHaptics', 'openLobby', 'cancelLobby', 'startNowBots', 'openCpu', 'closeCpu', 'cpuBg', 'playCpu', 'openRoom', 'startRoom',
       'openRules', 'closeRules', 'rulesBg', 'goHome', 'newTable', 'drawCard', 'playPending', 'keepPending', 'cancelPick', 'cancelPickBg', 'askExit', 'cancelExit', 'exitBg', 'doExit',
       'roomHostTab', 'roomJoinTab', 'copyRoom', 'newCode', 'onCode', 'tryJoin', 'codeKey', 'pickClassic', 'pickExtreme', 'multiOne', 'multiAll', 'pressTwist', 'catchIt',
-      'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
+      'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'onBirthYear', 'bdayYes', 'bdayNo', 'openHelp', 'closeHelp', 'onHelpMsg', 'onHelpEmail', 'helpGo', 'downloadData', 'signInEmail', 'a2hsAdd', 'a2hsLater', 'a2hsOk', 'sendWa', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
       'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'closePlayer', 'plFollow', 'plChallenge', 'plBlock', 'plReport', 'plReportGo', 'onGuestName', 'guestKey', 'guestGo', 'sendPlay', 'sendCopy', 'sendMsgr', 'closeSend', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep'];
     this.H.forEach(function (k) { self[k] = self[k].bind(self); });
     this.timers = []; this.gid = 0; this.lock = false; this.frozen = false; this.queue = []; this.banner = null; this.bannerK = 0;
@@ -1090,6 +1091,7 @@ class Component extends React.Component {
         if (pr && pr.v === 1) { this.prof = fillProfile(newProfile(), pr); ['favs', 'friends', 'recent', 'ch'].forEach(function (k) { if (!Array.isArray(this.prof[k])) this.prof[k] = []; }, this); if (!this.prof.owned.fx) this.prof.owned.fx = ['confetti']; if (!this.prof.eq.fx) this.prof.eq.fx = 'confetti'; this.prof.friends = this.prof.friends || []; this.prof.recent = this.prof.recent || []; if (!pr.look) { this.prof.look = lookFromSeed(this.prof.name); this.prof.look.bg = this.prof.av || 1; } }
       } catch (e) { }
       if (!st.consentAt) { st.consent = true; st.cs = { age: null, ads: false, ana: false, more: false }; }
+      if (this.ageNo()) { st.consent = true; st.cs = { age: 'no', locked: true, ads: false, ana: false, more: false }; }
       if (!this.prof.created) { var nk = randomNick(), PP = this.prof, lk = lookFromSeed(nk + Math.random()); PP.name = nk; PP.look = lk; PP.av = lk.bg; PP.cc = guessCC(); PP.created = true; PP.fresh = true; try { this.save(); } catch (e) { } st.start = true; try { window.__dbFresh = nk; } catch (e) { } }
       /* dev preview builds the component twice on mount: the second pass must still show the start screen for the profile the first pass just made */
       else { try { if (this.prof.fresh && window.__dbFresh === this.prof.name) st.start = true; } catch (e) { } }
@@ -1102,8 +1104,13 @@ class Component extends React.Component {
     this.applyPreview(pv);
   }
 
-  componentWillUnmount() { try { if (this.srv && this.srv.un) this.srv.un(); if (this.plUn) this.plUn(); this.plUn = null; this.roomDrop(); } catch (e) { } this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } }
-  componentDidMount() { var self = this; if (!this.preview) { this.chTimer = setInterval(function () { try { self.checkChallenges(); } catch (e) { } }, 4000); this.booting = true; var bootEnd = function () { if (!self.booting) return; self.booting = false; self.bump(); }; try { document.fonts.ready.then(function () { setTimeout(bootEnd, 250); }); } catch (e) { } setTimeout(bootEnd, 1800); } var un = function () { self.audioUnlock(); }; try { document.addEventListener('pointerdown', un, { passive: true }); document.addEventListener('keydown', un); } catch (e) { } if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview) this.netBoot(); }
+  componentWillUnmount() { try { if (this.srv && this.srv.un) this.srv.un(); if (this.plUn) this.plUn(); this.plUn = null; this.roomDrop(); } catch (e) { } this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } try { document.removeEventListener('keydown', this.keyFn); window.removeEventListener('beforeinstallprompt', this.bipFn); window.removeEventListener('appinstalled', this.instFn); } catch (e) { } }
+  componentDidMount() { var self = this; if (!this.preview) { this.chTimer = setInterval(function () { try { self.checkChallenges(); } catch (e) { } }, 4000); this.booting = true; var bootEnd = function () { if (!self.booting) return; self.booting = false; self.bump(); }; try { document.fonts.ready.then(function () { setTimeout(bootEnd, 250); }); } catch (e) { } setTimeout(bootEnd, 1800); } var un = function () { self.audioUnlock(); }; try { document.addEventListener('pointerdown', un, { passive: true }); document.addEventListener('keydown', un); } catch (e) { } if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview && !this.ageNo()) this.netBoot();
+    /* desktop: keys 1 to 4 answer; the browser's install offer is kept for later (Add to Home Screen) */
+    this.keyFn = function (e) { try { var k = '1234'.indexOf(e.key); if (k < 0 || e.key === '' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; var S = self.state, tg = e.target && e.target.tagName; if (S.screen !== 'game' || S.exit || S.report || S.help || tg === 'INPUT' || tg === 'TEXTAREA') return; self.answer(k); } catch (x) { } };
+    this.bipFn = function (e) { try { e.preventDefault(); } catch (x) { } self.bip = e; };
+    this.instFn = function () { self.bip = null; self.a2hsSet({ done: true }); self.track('a2hs_accepted', { kind: 'prompt' }); if (self.state.a2hs) self.setState({ a2hs: null }); };
+    try { document.addEventListener('keydown', this.keyFn); window.addEventListener('beforeinstallprompt', this.bipFn); window.addEventListener('appinstalled', this.instFn); } catch (e) { } }
   /* ---------- server (net.ts): identity, settings, consent, beta gate, delete account. XP, coins, items, quests and matches stay on the local simulation until steps 4–5. ---------- */
   /* ---------- progress and economy: coins, XP, items, quests, streak, season pass and league are worked out and stored on the server; the local profile only mirrors what it answers ---------- */
   live() { return !!this.netOn && !this.preview; }
@@ -1163,6 +1170,7 @@ class Component extends React.Component {
   netApply(r) {
     var self = this, st = r.state || {}, pf = st.profile || {}, pv = st.private || {}, pr = net.mergePrefs(pv.prefs || {}, this.prefs0 || {}, this.prefs0 ? this.prefsNow() : {}), P = this.prof, S = {};
     this.prefs0 = null;
+    if (this.ageNo()) { net.deleteAccount().catch(function () { }); return; }
     this.netOn = true; this.acct = r.account || null; this.srvName = pf.username || ''; this.myPid = pf.id || null;
     if (r.cfg && r.cfg.rules) { try { loadCfg(r.cfg); window.localStorage.setItem('bb-admin', JSON.stringify({ cfg: r.cfg })); } catch (e) { } } /* kept for the next start, so Home paints with the live settings */
     try { applyTopics(r.topics); } catch (e) { }
@@ -1359,6 +1367,7 @@ class Component extends React.Component {
   netGo() {
     if (this.went || this.preview) return; this.went = true; var self = this, code = this.props && this.props.challenge;
     this.checkChallenges(true); this.dailyLoad(); this.netSocial(true); this.netLive();
+    this.track('app_open', { app: this.standalone() }); if (this.standalone()) { var A0 = this.a2hsGet(); if (A0.at && !A0.done) { this.a2hsSet({ done: true }); this.track('a2hs_accepted', { kind: 'ios' }); } }
     var vs = this.props && this.props.vs;
     if (vs && !code) { try { if (window.sessionStorage.getItem('db-vs-open') === String(vs)) vs = null; else window.sessionStorage.setItem('db-vs-open', String(vs)); } catch (e) { } }
     if (vs && !code) { var vt = this.props.vsTopic, okT = vt && this.liveTopics().some(function (t) { return t.id === vt; });
@@ -1444,18 +1453,20 @@ class Component extends React.Component {
   }
   /* a link challenge: send it on WhatsApp or Messenger (or copy it), then play your run */
   sendText(code, tid) { var t = topicById(tid); return 'Beat me in ' + (t ? t.name : 'a quiz') + ' on DUELBOLT'; }
-  sendUrl(code) { return window.location.origin + '/c/' + code; }
+  sendUrl(code) { return net.siteOrigin() + '/c/' + code; }
+  sendWa() { this.track('share', { kind: 'link', via: 'whatsapp' }); }
   openSend(code, tid, go) { this.send = { code: code, tid: tid, go: go || null, msg: '' }; this.sfx('open'); this.bump(); }
   closeSend() { var d = this.send; this.send = null; this.bump(); if (d && d.go) d.go(); }
   sendPlay() { this.closeSend(); }
   sendCopy() {
     var self = this, d = this.send; if (!d) return; var text = this.sendText(d.code, d.tid) + ': ' + this.sendUrl(d.code);
+    this.track('share', { kind: 'link', via: 'copy' });
     var ok = function () { d.msg = 'Link copied.'; self.bump(); }, no = function () { d.msg = "Couldn't copy here. The link is " + self.sendUrl(d.code); self.bump(); };
     try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, no); else no(); } catch (e) { no(); }
   }
   sendMsgr() {
     var d = this.send; if (!d) return; var url = this.sendUrl(d.code);
-    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) { try { window.location.href = 'fb-messenger://share/?link=' + encodeURIComponent(url); } catch (e) { } return; }
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) { this.track('share', { kind: 'link', via: 'messenger' }); try { window.location.href = 'fb-messenger://share/?link=' + encodeURIComponent(url); } catch (e) { } return; }
     this.sendCopy(); d.msg = 'Link copied. Paste it in Messenger.'; this.bump();
   }
   /* closed beta: one-field invite code sheet */
@@ -1472,6 +1483,7 @@ class Component extends React.Component {
   }
   /* Settings › Keep your progress: link an email to the anonymous account (Google linking is off on the backend for now) */
   keepEmail() { if (this.preview || !this.netOn) return; this.sfx('open'); var A = this.acct || {}; this.setState({ keep: { email: A.pendingEmail || A.email || '', err: '', busy: false } }); }
+  signInEmail() { if (this.preview || !this.netOn) return; this.sfx('open'); this.setState({ keep: { email: '', err: '', busy: false, signIn: true } }); }
   closeKeep() { this.sfx('close'); this.setState({ keep: null }); }
   onKeepEmail(e) { var k = this.state.keep; if (!k) return; this.setState({ keep: Object.assign({}, k, { err: '', email: String(e && e.target ? e.target.value : '').slice(0, 120) }) }); }
   keepEmailKey(e) { if (e && e.key === 'Enter') this.keepEmailGo(); }
@@ -1479,6 +1491,8 @@ class Component extends React.Component {
     var self = this, k = this.state.keep; if (!k || k.busy) return; var em = String(k.email || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { this.setState({ keep: Object.assign({}, k, { err: 'Enter a valid email address.' }) }); this.snd('bad'); return; }
     this.setState({ keep: Object.assign({}, k, { busy: true, err: '' }) });
+    if (k.signIn) { net.signInEmail(em).then(function () { self.setState({ keep: null }); self.toast('If an account uses ' + em + ', the link is on its way. Open it on this device.'); },
+      function (e) { self.setState({ keep: Object.assign({}, self.state.keep, { busy: false, err: (e && e.message) || 'Something went wrong. Try again.' }) }); }); return; }
     net.linkEmail(em).then(function (a) { self.acct = a; self.setState({ keep: null }); self.toast('Check your inbox and open the link to confirm ' + em + '.'); },
       function (e) { self.setState({ keep: Object.assign({}, self.state.keep, { busy: false, err: (e && e.message) || 'Something went wrong. Try again.' }) }); });
   }
@@ -1486,14 +1500,65 @@ class Component extends React.Component {
   openTerms() { this.sfx('open'); this.setState({ legal: 'terms' }); }
   openPrivacy() { this.sfx('open'); this.setState({ legal: 'privacy' }); }
   closeLegal() { this.sfx('close'); this.setState({ legal: null }); }
-  toggleAdsP() { var self = this; if (this.state.under15) { this.toast('Personalised ads stay off for players under 15.'); return; } this.setState({ adsP: !this.state.adsP }, function () { self.saveSettings(); self.netConsent(); }); }
+  toggleAdsP() { var self = this; if (this.state.under15) { this.toast('Ads stay off for players under 15.'); return; } this.setState({ adsP: !this.state.adsP }, function () { self.saveSettings(); self.netConsent(); }); }
   /* consent window on first launch: age, ads, analytics. Refusing is one tap, like agreeing. */
   consentAge15() { this.sfx('select'); this.setState({ cs: Object.assign({}, this.state.cs, { age: 'adult' }) }); }
   consentAgeUnder() { this.sfx('select'); this.setState({ cs: Object.assign({}, this.state.cs, { age: 'child', ads: false, ana: false }) }); }
+  /* first start: the birth year decides the age band (under 13 cannot play, 13-14 no ads and no analytics, 15+). The year stays in this window only. */
+  ageNo() { try { var t = +window.localStorage.getItem('db-age-no') || 0; return t > 0 && Date.now() - t < 864e5; } catch (e) { return false; } }
+  ageBand(year, bday) { var y = parseInt(year, 10), now = new Date().getFullYear(); if (!(String(year).length === 4 && y >= 1900 && y <= now)) return { age: null, ask: false }; var d = now - y; if ((d === 13 || d === 15) && bday == null) return { age: null, ask: true }; if ((d === 13 || d === 15) && bday === false) d--; return { age: d < 13 ? 'no' : d < 15 ? 'child' : 'adult', ask: d === 13 || d === 15 || (bday === false) }; }
+  ageSet(year, bday) { var c = this.state.cs || {}, b = this.ageBand(year, bday), kid = b.age !== 'adult'; this.setState({ cs: Object.assign({}, c, { year: year, bday: bday, age: b.age, ask: b.ask, ads: kid ? false : c.ads, ana: kid ? false : c.ana, needAge: false }) }); }
+  onBirthYear(e) { var y = String(e && e.target ? e.target.value : '').replace(/\D/g, '').slice(0, 4); this.ageSet(y, null); }
+  bdayYes() { this.sfx('select'); this.ageSet((this.state.cs || {}).year || '', true); }
+  bdayNo() { this.sfx('select'); this.ageSet((this.state.cs || {}).year || '', false); }
+  /* under 13: nothing is kept. The guest account made at start-up is removed and no new one is opened for a day. */
+  ageBlock() { try { window.localStorage.setItem('db-age-no', String(Date.now())); } catch (e) { } if (this.preview) return; if (this.netOn) { this.netOn = false; this.bootK = (this.bootK || 0) + 1; net.deleteAccount().catch(function () { }); } }
+  /* usage events (app open, share, add to home screen): the server keeps them only for players who are 15+ and allowed analytics */
+  track(name, props) { if (!this.live() || this.state.under15 || !this.state.ana) return; net.track(name, props || {}); }
+  /* Profile > Help & support */
+  openHelp() { if (this.preview) return; this.sfx('open'); var A = this.acct || {}; this.setState({ help: { topic: '', msg: '', email: A.email || '', err: '', busy: false } }); }
+  closeHelp() { this.sfx('close'); this.setState({ help: null }); }
+  helpSet(o) { var h = this.state.help; if (!h) return; this.setState({ help: Object.assign({}, h, { err: '' }, o) }); }
+  onHelpMsg(e) { this.helpSet({ msg: String(e && e.target ? e.target.value : '').slice(0, 2000) }); }
+  onHelpEmail(e) { this.helpSet({ email: String(e && e.target ? e.target.value : '').slice(0, 200) }); }
+  helpGo() {
+    var self = this, h = this.state.help; if (!h || h.busy) return; var msg = String(h.msg || '').trim(), em = String(h.email || '').trim(), bad = '';
+    if (!h.topic) bad = 'Pick what it is about.'; else if (msg.length < 5) bad = 'Write a few words about what happened.'; else if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) bad = 'Enter a valid email address.';
+    if (bad) { this.helpSet({ err: bad }); this.snd('bad'); return; }
+    if (!this.live()) { this.helpSet({ err: 'No connection. Try again.' }); return; }
+    this.helpSet({ busy: true });
+    net.act('support', { topic: h.topic, message: msg, email: em }).then(function () { self.setState({ help: null }); self.toast('Thanks. We got your message.'); },
+      function (e) { self.setState({ help: Object.assign({}, self.state.help, { busy: false, err: (e && e.message) || 'Something went wrong. Try again.' }) }); });
+  }
+  /* Profile > Settings > Download my data: everything the server holds about this player, as one JSON file */
+  downloadData() {
+    var self = this; if (this.preview || !this.live() || this.dataBusy) return; this.dataBusy = true; this.bump();
+    net.myData().then(function (d) {
+      self.dataBusy = false; self.bump(); var name = 'duelbolt-my-data.json', blob = new Blob([JSON.stringify(d || {}, null, 2)], { type: 'application/json' });
+      var save = function () { try { var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { try { URL.revokeObjectURL(u); } catch (x) { } }, 30000); self.toast('Your data file is saved.'); } catch (x) { self.toast("Couldn't save the file here. Write to " + LEGAL_MAIL + '.'); } };
+      /* phones and app wrappers: the share sheet saves a file more reliably than a download link */
+      try { var f = new File([blob], name, { type: 'application/json' }); if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'DUELBOLT' }).then(function () { }, function (x) { if (!x || x.name !== 'AbortError') save(); }); return; } } catch (x) { }
+      save();
+    }, function (e) { self.dataBusy = false; self.netFail(e); });
+  }
+  /* Add to Home Screen: offered after the 2nd finished duel, once; after "Not now" again in 7 days at the earliest */
+  standalone() { try { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } }
+  iosSafari() { try { var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); return ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|FBAN|FBAV|Instagram|Line\/|; wv\)/.test(ua); } catch (e) { return false; } }
+  a2hsGet() { try { return JSON.parse(window.localStorage.getItem('db-a2hs') || 'null') || {}; } catch (e) { return {}; } }
+  a2hsSet(o) { try { window.localStorage.setItem('db-a2hs', JSON.stringify(Object.assign(this.a2hsGet(), o))); } catch (e) { } }
+  duelCount(add) { try { var n = (+window.localStorage.getItem('db-duels') || 0) + (add ? 1 : 0); if (add) window.localStorage.setItem('db-duels', String(n)); return n; } catch (e) { return 0; } }
+  a2hsMaybe() {
+    var self = this; if (this.preview || !this.live() || this.state.a2hs || this.standalone() || this.duelCount(false) < 2) return;
+    var A = this.a2hsGet(), kind = this.bip ? 'prompt' : this.iosSafari() ? 'ios' : ''; if (!kind || A.done || (A.at && Date.now() - A.at < 7 * 864e5)) return;
+    setTimeout(function () { var S = self.state; if (S.screen !== 'hub' || S.a2hs || S.keep || S.help || S.consent || S.beta || S.guest || S.delAsk || self.tour || self.send || self.lvUp) return; self.a2hsSet({ at: Date.now() }); self.setState({ a2hs: { kind: kind } }); self.track('a2hs_shown', { kind: kind }); }, 900);
+  }
+  a2hsAdd() { var self = this, b = this.bip; this.setState({ a2hs: null }); if (!b) return; this.bip = null; try { b.prompt(); b.userChoice.then(function (c) { if (c && c.outcome === 'accepted') { self.a2hsSet({ done: true }); self.track('a2hs_accepted', { kind: 'prompt' }); } else self.track('a2hs_dismissed', { kind: 'prompt' }); }, function () { }); } catch (e) { } }
+  a2hsOk() { this.sfx('close'); this.setState({ a2hs: null }); }
+  a2hsLater() { var k = this.state.a2hs; this.sfx('close'); this.setState({ a2hs: null }); this.track('a2hs_dismissed', { kind: k ? k.kind : '' }); }
   consentChoose() { this.sfx('open'); this.setState({ cs: Object.assign({}, this.state.cs, { more: !this.state.cs.more }) }); }
   consentToggleAds() { var c = this.state.cs; if (c.age === 'child') return; this.setState({ cs: Object.assign({}, c, { ads: !c.ads }) }); }
   consentToggleAna() { var c = this.state.cs; if (c.age === 'child') return; this.setState({ cs: Object.assign({}, c, { ana: !c.ana }) }); }
-  consentDone(ads, ana) { var c = this.state.cs || {}, self = this; if (!c.age) { this.setState({ cs: Object.assign({}, c, { needAge: true }) }); this.snd('bad'); return; } var kid = c.age === 'child';
+  consentDone(ads, ana) { var c = this.state.cs || {}, self = this; if (c.locked) return; if (c.age === 'no') { this.ageBlock(); this.setState({ cs: Object.assign({}, c, { locked: true }) }); return; } if (!c.age) { this.setState({ cs: Object.assign({}, c, { needAge: true }) }); this.snd('bad'); return; } var kid = c.age === 'child';
     this.setState({ consent: false, adsP: kid ? false : !!ads, ana: kid ? false : !!ana, under15: kid, consentAt: this.now(), beta: this.betaNeed ? { code: '', err: '', busy: false } : null }, function () { self.saveSettings(); self.sfx('play'); self.netConsent(true); }); }
   consentAll() { this.consentDone(true, true); }
   consentNone() { this.consentDone(false, false); }
@@ -2533,7 +2598,7 @@ class Component extends React.Component {
     this.g = null; this.result = null; this.queue = []; this.banner = null; this.lock = false; this.lobby = null; this.rematch = null; this.share = null; this.lvUp = null;
     this.refreshPeriods();
     this.setState({ screen: 'hub', picking: null, multi: null, exit: false, emoteOpen: false, v: this.state.v + 1 });
-    this.netLive(); this.netSocial();
+    this.netLive(); this.netSocial(); this.a2hsMaybe();
   }
 
   tapCard(id, e) {
@@ -3106,7 +3171,7 @@ class Component extends React.Component {
       this.lvUp = { level: after, reward: labels.join(', '), at: Date.now() + 3900 }; var selfL = this; setTimeout(function () { if (selfL.lvUp) { selfL.sfx('lvlbig'); selfL.bump(); } }, 3950);
     }
   }
-  adsLeftToday() { var P = this.prof, dn = dayNum(this.now()); if (!P.ads || P.ads.day !== dn) P.ads = { day: dn, n: 0 }; return Math.max(0, REWARD_PER_DAY - P.ads.n); }
+  adsLeftToday() { if (this.state.under15) return 0; var P = this.prof, dn = dayNum(this.now()); if (!P.ads || P.ads.day !== dn) P.ads = { day: dn, n: 0 }; return Math.max(0, REWARD_PER_DAY - P.ads.n); }
   adStats() { try { return JSON.parse(window.localStorage.getItem('bb-adstats') || '{}') || {}; } catch (e) { return {}; } }
   adCount(c, what) {
     if (this.frozen || !c) return; var S = this.adStats(), t = isoDay(Date.now()), x = S[c.id] || (S[c.id] = { d: {}, me: {}, clk: {} });
@@ -3117,6 +3182,7 @@ class Component extends React.Component {
   adClick() { var A = this.ad, f = A && A.fill; if (!f || f.src !== 'direct') return; this.adCount(f.c, 'clk'); try { window.open(f.c.url, '_blank', 'noopener'); } catch (e) { } }
   bannerClick() { var f = this.adBanner; if (!f) return; if (f.src === 'direct') { this.adCount(f.c, 'clk'); try { window.open(f.c.url, '_blank', 'noopener'); } catch (e) { } } else if (f.src === 'house') this.setState({ tab: 'shop' }); }
   showAd(kind, then, extra) {
+    if (this.state.under15) { if (then) then(); return; }
     if (kind !== 'reward' && (this.prof.noAds || !CFG.ads.enabled || ((this.prof.stats && this.prof.stats.games) || 0) < (CFG.ads.freeGames == null ? 3 : CFG.ads.freeGames) || (kind === 'pre' && Date.now() - (this.lastAdAt || 0) < 60000))) { if (then) then(); return; }
     var secs = kind === 'pre' ? AD_PRE_S : kind === 'post' ? AD_POST_S : AD_REWARD_S;
     var fill = this.fillFor(kind === 'reward' ? 'reward' : 'inter');
@@ -3234,7 +3300,7 @@ class Component extends React.Component {
       Pd.daily = { key: kNow, done: true, hits: HD[0], score: gd.scores[0], total: RD.total || 1, rank: RD.rank || 1, won: !gd.draw && gd.winner === 0, streak: prev.key === yKey ? (prev.streak || 0) + 1 : prev.key === kNow ? (prev.streak || 1) : 1, rival: this.pf(1).name, tid: gd.tid }; this.save(); this.dailyLoad(); }
     else if (this.source === 'challenge' && this.asyncCh) { var C1 = this.asyncCh, g1 = this.g, HH1 = g1.hits || g1.rights; C1.me = { h: HH1[0], s: g1.scores[0] }; if (!g1.pending) { C1.state = 'done'; C1.seen = true; C1.res = g1.draw ? 'draw' : g1.winner === 0 ? 'won' : 'lost'; } else C1.state = 'wait'; this.chAt = 0; }
     this.result = this.makeResult(rw); this.tUp = 0;
-    this.share = null;
+    this.share = null; if (!this.preview) this.duelCount(true);
     this.bump(); this.resultFx();
   }
   resultFx() {
@@ -3361,6 +3427,7 @@ class Component extends React.Component {
     } catch (e) { cb(null); }
   }
   doShare() {
+    this.track('share', { kind: 'story' });
     var self = this, st = this.share;
     if (!st) return;
     this.drawStory(st, function (blob) {
@@ -3712,6 +3779,7 @@ class Component extends React.Component {
       V.hasChallengeList = V.challengeList.length > 0; V.noChallengeList = !V.hasChallengeList; V.showChallenge = !!S.challenge;
     } else { V.trows = []; V.challengeList = []; V.showChallenge = false; V.tr = {}; }
     if (this.adBanner === undefined) this.adBanner = (CFG.ads.banner && CFG.ads.enabled) ? this.fillFor('banner') : null;
+    if (S.under15) this.adBanner = null;
     var BF = this.adBanner; V.hasAdBanner = !!BF && !this.prof.noAds;
     V.bn = !BF ? {} : BF.src === 'direct' ? { isImg: true, img: BF.c.img, tag: 'Sponsored', label: 'Sponsored by ' + (BF.c.adv || 'partner') } : BF.src === 'google' ? { isG: true, tag: 'Ad', label: 'Google banner 320×50' + (BF.test ? ' · TEST MODE' : '') } : { isHouse: true, tag: 'DUELBOLT', label: 'New in the shop. Animated themes →' };
     V.hasAnnounce = !!(CFG.announce.on && CFG.announce.text); V.announce = CFG.announce.text; V.announceCls = 'announce an-' + (CFG.announce.kind || 'info');
@@ -3932,10 +4000,13 @@ class Component extends React.Component {
     V.emoteList = EMOTES.filter(function (e2) { return P.owned.emote.indexOf(e2.id) >= 0; }).map(function (e2) { return { text: e2.t, send: function () { self.sendEmote(e2.t); } }; });
     V.coach = this.voltCoach();
     V.showConsent = !!S.consent && !this.preview; var CS = S.cs || {};
-    V.cs = { adultCls: 'seg-b' + (CS.age === 'adult' ? ' on' : ''), childCls: 'seg-b' + (CS.age === 'child' ? ' on' : ''), adultOn: CS.age === 'adult' ? 'true' : 'false', childOn: CS.age === 'child' ? 'true' : 'false',
-      needAge: !!CS.needAge && !CS.age, more: !!CS.more, kid: CS.age === 'child', notKid: CS.age !== 'child', adsCls: 'set-row' + (CS.ads ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), anaCls: 'set-row' + (CS.ana ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), adsOn: CS.ads ? 'true' : 'false', anaOn: CS.ana ? 'true' : 'false',
-      allLabel: CS.age === 'child' ? 'Continue' : 'Accept all', moreLabel: CS.more ? 'Hide choices' : 'Choose' };
+    V.cs = { year: CS.year || '', askBday: !!CS.ask, bdYesCls: 'seg-b' + (CS.bday === true ? ' on' : ''), bdNoCls: 'seg-b' + (CS.bday === false ? ' on' : ''), bdYesOn: CS.bday === true ? 'true' : 'false', bdNoOn: CS.bday === false ? 'true' : 'false', tooYoung: !!CS.locked, notYoung: !CS.locked, adultCls: 'seg-b' + (CS.age === 'adult' ? ' on' : ''), childCls: 'seg-b' + (CS.age === 'child' ? ' on' : ''), adultOn: CS.age === 'adult' ? 'true' : 'false', childOn: CS.age === 'child' ? 'true' : 'false',
+      needAge: !!CS.needAge && !CS.age, more: !!CS.more && CS.age === 'adult', kid: CS.age === 'child', notKid: CS.age !== 'child' && CS.age !== 'no', adsCls: 'set-row' + (CS.ads ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), anaCls: 'set-row' + (CS.ana ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), adsOn: CS.ads ? 'true' : 'false', anaOn: CS.ana ? 'true' : 'false',
+      allLabel: CS.age === 'child' || CS.age === 'no' ? 'Continue' : 'Accept all', moreLabel: CS.more ? 'Hide choices' : 'Choose' };
     V.hasDelAsk = !!S.delAsk; V.under15 = !!S.under15;
+    var HP = S.help; V.showHelp = !!HP && !this.preview; V.help = HP ? { msg: HP.msg, email: HP.email, err: HP.err || '', hasErr: !!HP.err, busy: !!HP.busy, mail: LEGAL_MAIL, topics: HELP_TOPICS.map(function (t) { return { label: t[1], cls: 'reason' + (HP.topic === t[0] ? ' on' : ''), on: HP.topic === t[0] ? 'true' : 'false', pick: function () { self.helpSet({ topic: t[0] }); } }; }) } : {};
+    V.showA2hs = !!S.a2hs && !this.preview; V.a2hs = S.a2hs ? { isPrompt: S.a2hs.kind === 'prompt', isIos: S.a2hs.kind === 'ios' } : {};
+    V.dataNote = this.dataBusy ? 'Getting your data' : 'a copy of everything we store about you'; V.helpMail = LEGAL_MAIL;
     var BT = S.beta; V.showBeta = !!BT && !S.consent && !this.preview; V.beta = BT ? { code: BT.code, err: BT.err || '', hasErr: !!BT.err, busy: !!BT.busy } : {};
     /* hand-added sheets: a player's sheet (follow, challenge, block, report), the guest name, sending a challenge link */
     var PLS = S.pl; V.showPlayer = !!PLS && !this.preview;
@@ -3949,7 +4020,8 @@ class Component extends React.Component {
     if (SD) { var sdT = topicById(SD.tid), sdText = this.sendText(SD.code, SD.tid), sdUrl = this.sendUrl(SD.code);
       V.send = { title: 'Send your ' + (sdT ? sdT.name : '') + ' challenge', text: sdText, link: sdUrl.replace(/^https?:\/\//, ''), wa: 'https://wa.me/?text=' + encodeURIComponent(sdText + ': ' + sdUrl), msg: SD.msg || '', hasMsg: !!SD.msg, hasPlay: !!SD.go, noPlay: !SD.go }; }
     var KP = S.keep, AC = this.acct || {}; V.showKeep = !!KP && !this.preview; V.keep = { email: KP ? KP.email : '', err: KP ? KP.err || '' : '', hasErr: !!(KP && KP.err), busy: !!(KP && KP.busy),
-      emailNote: AC.email ? AC.email : AC.pendingEmail ? 'Check your inbox for ' + AC.pendingEmail : '' };
+      emailNote: AC.email ? AC.email : AC.pendingEmail ? 'Check your inbox for ' + AC.pendingEmail : '', canSignIn: !!AC.anon && !AC.email,
+      title: KP && KP.signIn ? 'Sign in with email' : 'Add your email', text: KP && KP.signIn ? 'Already added an email on another device? We send you a link. Open it here to get that account back. The guest progress on this device is replaced.' : 'We send you a link. Open it to keep your progress on other devices.' };
     V.showStart = !!S.start && S.screen === 'hub' && !S.consent && !S.beta; if (V.showStart) { var sids = START_IDS.filter(function (x) { var t = topicById(x); return t && !t.audio; }).slice(0, 9); V.startTiles = sids.map(function (id) { var t = topicById(id); return { name: t.name, illu: illuView(id), cls: 'itile tc-' + tColor(id), pick: function () { self.startPick(id); } }; }); V.startMe = { name: P.name, look: P.look, avCls: AVS[P.look.bg] || AVS[1] }; }
     V.booting = !!this.booting;
     V.busyBoard = this.isBusy('board') || !!(V.lb2 && V.lb2.loading); V.busyTBoard = this.isBusy('tboard') || !!(V.tr && V.tr.loading); V.busyReport = this.isBusy('report'); V.notBusyReport = !V.busyReport; V.boardCls = 'board' + (V.busyBoard ? ' is-hidden' : ''); V.skel = [1, 2, 3, 4, 5, 6];

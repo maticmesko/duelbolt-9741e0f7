@@ -12,9 +12,11 @@
 // POST { action: "welcome_gift" }                -> once, at the end of the first tour
 // POST { action: "reward_ad" }                   -> a finished rewarded ad (daily cap from app_config.ads)
 // POST { action: "double_coins", match_id }      -> a finished rewarded ad on the result screen: that match's coins once more
+// POST { action: "support", topic, message, email? } -> Profile › Help & support: stored for the admin, emailed when emails are on
 // deno-lint-ignore-file no-explicit-any
 import { handler, caller, json, fail, Db, Caller } from "../_shared/supa.ts";
 import { GAME } from "../_shared/data.ts";
+import { mailSupport } from "../_shared/notify.ts";
 import { addXp, dayNum, grant, itemOf, levelInfo, loadProgress, questDefs, refreshPeriods } from "../_shared/rules.ts";
 
 Deno.serve(handler(async (req, body, db) => {
@@ -25,6 +27,17 @@ Deno.serve(handler(async (req, body, db) => {
     const tz = Math.max(-840, Math.min(840, Math.round(Number(body.tz))));
     await db.from("player_private").update({ prefs: { ...(me.priv.prefs || {}), tz } }).eq("profile_id", me.profileId);
     me.tz = tz;
+  }
+  if (body.action === "support") {
+    const topic = String(body.topic || ""), message = String(body.message || "").trim(), email = String(body.email || "").trim();
+    if (["account", "bug", "question", "idea", "other"].indexOf(topic) < 0) fail(400, "support", "Pick what it is about.");
+    if (message.length < 5) fail(400, "support", "Write a few words about what happened.");
+    if (message.length > 2000) fail(400, "support", "That message is too long. Keep it under 2000 characters.");
+    if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) fail(400, "support", "Enter a valid email address.");
+    const { error } = await db.from("support_requests").insert({ profile_id: me.profileId, topic, message, email: email || null });
+    if (error) throw error;
+    await mailSupport(me.cfg, { topic, message, email, username: me.profile.username || "" });
+    return json({ ok: true });
   }
   const P = loadProgress(me.cfg, me.priv.progress), W = { xp: me.profile.xp, coins: me.priv.coins };
   const now = Date.now();
@@ -85,7 +98,7 @@ Deno.serve(handler(async (req, body, db) => {
     }
     case "reward_ad": {
       const A = me.cfg.ads, dn = dayNum(now, me.tz);
-      if (!A.enabled) fail(409, "ads", "Ads are off.");
+      if (!A.enabled || me.priv.under15) fail(409, "ads", "Ads are off.");
       if (!P.ads || P.ads.day !== dn) P.ads = { day: dn, n: 0 };
       if (P.ads.n >= A.rewardPerDay) fail(409, "ads", "No more reward ads today. Come back tomorrow.");
       P.ads.n++; W.coins += A.rewardCoins; toast = "+" + A.rewardCoins + " coins";
@@ -93,7 +106,7 @@ Deno.serve(handler(async (req, body, db) => {
     }
     case "double_coins": {
       const A = me.cfg.ads, dn = dayNum(now, me.tz);
-      if (!A.enabled) fail(409, "ads", "Ads are off.");
+      if (!A.enabled || me.priv.under15) fail(409, "ads", "Ads are off.");
       if (!P.ads || P.ads.day !== dn) P.ads = { day: dn, n: 0 };
       if (P.ads.n >= A.rewardPerDay) fail(409, "ads", "No more reward ads today. Come back tomorrow.");
       const { data: row } = await db.from("match_players").select("match_id, seat, rewards").eq("match_id", String(body.match_id || "")).eq("profile_id", me.profileId).maybeSingle();

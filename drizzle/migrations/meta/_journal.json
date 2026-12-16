@@ -64,6 +64,20 @@
       "when": 1797431617670,
       "tag": "0008_app_config_staff_read_game_config_fn",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797432611518,
+      "tag": "0009_support_data_rights_event_log_stats",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797432641287,
+      "tag": "0010_daily_cleanup_schedule",
+      "breakpoints": true
     }
   ]
 }

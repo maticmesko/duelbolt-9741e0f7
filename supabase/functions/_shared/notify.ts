@@ -45,3 +45,26 @@ export async function mailChallenge(db: Db, cfg: any, toProfileId: string, fromN
     console.error("challenge email failed", e);
   }
 }
+
+// Help & support: a copy of the request to the support inbox. Never throws: the request is already stored for the admin.
+const SUPPORT_TO = "info@duelbolt.app";
+export async function mailSupport(cfg: any, r: { topic: string; message: string; email: string; username: string }) {
+  try {
+    if (!emailOn(cfg)) return;
+    const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#0E1433">
+<p><b>Topic:</b> ${esc(r.topic)}<br><b>Player:</b> ${esc(r.username || "-")}<br><b>Reply to:</b> ${esc(r.email || "no email given")}</p>
+<p style="white-space:pre-wrap">${esc(r.message)}</p></div>`;
+    const res = await fetch(`${GATEWAY_URL}/emails`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+        "X-Connection-Api-Key": Deno.env.get("RESEND_API_KEY")!,
+      },
+      body: JSON.stringify({ from: FROM, to: [SUPPORT_TO], subject: `Support (${r.topic}) from ${r.username || "a player"}`, html, ...(r.email ? { reply_to: r.email } : {}) }),
+    });
+    if (!res.ok) console.error(`support email failed [${res.status}]: ${await res.text()}`);
+  } catch (e) {
+    console.error("support email failed", e);
+  }
+}

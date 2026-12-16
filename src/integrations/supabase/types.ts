@@ -1123,6 +1123,51 @@ export type Database = {
           },
         ]
       }
+      support_requests: {
+        Row: {
+          created_at: string
+          email: string | null
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          message: string
+          profile_id: string | null
+          status: string
+          topic: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          message: string
+          profile_id?: string | null
+          status?: string
+          topic: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          message?: string
+          profile_id?: string | null
+          status?: string
+          topic?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       topic_scores: {
         Row: {
           best: number
@@ -1414,6 +1459,7 @@ export type Database = {
           username: string
         }[]
       }
+      daily_cleanup: { Args: Record<PropertyKey, never>; Returns: undefined }
       ensure_profile: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1478,6 +1524,7 @@ export type Database = {
         Args: { _match: string; _qi?: number; _uid: string }
         Returns: Json
       }
+      my_data: { Args: Record<PropertyKey, never>; Returns: Json }
       my_matches: {
         Args: { _limit?: number }
         Returns: {
@@ -1522,6 +1569,7 @@ export type Database = {
         }[]
       }
       public_profile: { Args: { _name: string }; Returns: Json }
+      purge_idle_guests: { Args: { _limit?: number }; Returns: number }
       question_pool: {
         Args: { _players: string[]; _topic: string }
         Returns: {
@@ -1577,6 +1625,51 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      stats_daily: {
+        Args: { _days?: number }
+        Returns: {
+          active_players: number
+          day: string
+          duels_finished: number
+          duels_started: number
+          new_players: number
+          quits: number
+        }[]
+      }
+      stats_questions: {
+        Args: { _limit?: number; _min_plays?: number }
+        Returns: {
+          level: number
+          pct_right: number
+          plays: number
+          question: string
+          question_id: string
+          reports: number
+          rights: number
+          topic_id: string
+        }[]
+      }
+      stats_retention: {
+        Args: { _days?: number }
+        Returns: {
+          cohort: string
+          d1: number
+          d30: number
+          d7: number
+          players: number
+        }[]
+      }
+      stats_topics: {
+        Args: { _days?: number }
+        Returns: {
+          duels: number
+          name: string
+          players: number
+          quit_pct: number
+          quits: number
+          topic_id: string
+        }[]
+      }
       topic_question_counts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1584,6 +1677,8 @@ export type Database = {
           topic_id: string
         }[]
       }
+      track: { Args: { _name: string; _props?: Json }; Returns: undefined }
+      trackable: { Args: { _profile: string }; Returns: boolean }
       unblock_player: { Args: { _id: string }; Returns: undefined }
       unfollow: { Args: { _id: string }; Returns: undefined }
       week_info: { Args: Record<PropertyKey, never>; Returns: Json }

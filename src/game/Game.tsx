@@ -3630,7 +3630,10 @@ class Component extends React.Component {
     var NEW_IDS = ['flags', 'rivers', 'islands', 'mountains', 'usstates', 'landmarks', 'chemistry', 'physics', 'dinosaurs', 'weather', 'math', 'oceans', 'birds', 'plants', 'pets', 'tennis', 'basketball', 'f1', 'winter', 'cycling', 'animated', 'heroes', 'sitcoms', 'rock', 'hiphop', 'eurovision', 'instruments', 'egypt', 'rome', 'ww2', 'explorers', 'coffee', 'cars', 'fashion', 'desserts', 'myth', 'architecture', 'boardgames', 'chess', 'internet']; NEW_IDS = NEW_IDS.concat(TOPICS.filter(function (t) { return t.custom; }).map(function (t) { return t.id; }));
     var hcard = function (t) { var v = card(t); v.isNew = NEW_IDS.indexOf(t.id) >= 0 && !v.tod; return v; }, dn0 = dayNum(this.now());
     var rot = function (arr, k) { return arr.length ? arr.slice(k % arr.length).concat(arr.slice(0, k % arr.length)) : arr; };
-    var row = function (title, sub, list, more, add) { return { title: title, sub: sub || '', hasSub: false, items: list.map(hcard), hasMore: !!more, more: more || null, addTile: !!add }; };
+    var row = function (title, sub, list, more, add) { /* v5c: every row is full: at least 8 topics, then a tile to all topics */
+      var L = list.slice(), seenR = {}; L.forEach(function (t) { seenR[t.id] = 1; });
+      if (!add) rot(liveT, dn0 + title.length).forEach(function (t) { if (L.length < 8 && !seenR[t.id]) { seenR[t.id] = 1; L.push(t); } });
+      return { title: title, sub: sub || '', hasSub: false, items: L.map(hcard), hasMore: !!more, more: more || null, addTile: !noTopics, addLabel: add ? 'Add topics' : 'All topics' }; };
     var mineT = ordered.filter(function (t) { return (favs.indexOf(t.id) >= 0 || t.id === tod) && t.id !== hid; });
     var popT = liveT.slice().sort(function (a, b) { return topicPlays(b.id) - topicPlays(a.id); }).slice(0, 12);
     var lastTopic = P.lastT ? topicById(P.lastT) : null, sameCat = lastTopic ? liveT.filter(function (t) { return t.cat === lastTopic.cat && t.id !== lastTopic.id && favs.indexOf(t.id) < 0; }) : [];
@@ -3653,6 +3656,11 @@ class Component extends React.Component {
     /* live: real players in a game now or a moment ago, from the server (people you follow first) */
     if (!this.preview) V.liveNow = (this.liveRows || []).filter(function (x) { return topicById(x.topic_id); }).slice(0, 10).map(function (x) { var lk = x.look && Object.keys(x.look).length ? Object.assign({}, newProfile().look, x.look) : lookFromSeed(x.username), tt = topicById(x.topic_id);
       return { name: x.username, look: lk, avCls: AVS[lk.bg] || AVS[1], flag: FLAGS[x.country] || '', hasFlag: !!FLAGS[x.country], cls: 'lv-i' + (x.is_friend ? ' fr' : ''), tag: x.is_friend ? 'Friend' : '', isFriend: !!x.is_friend, topic: tt.name, status: x.live ? 'Question ' + (x.q || 1) + ' of ' + (CFG.rules.rounds || 7) : 'Just finished, ' + (x.hits || 0) + ' right', go: function () { self.challengeFriend({ name: x.username, cc: x.country, pid: x.profile_id }, x.topic_id); } }; });
+    /* v5c: a short "Playing now" is topped up with players who played a moment ago; Challenge starts a duel in that topic */
+    if (V.liveNow.length < 6 && liveT.length) { var haveL = {}; V.liveNow.forEach(function (x) { haveL[x.name] = 1; });
+      WORLD.filter(function (w) { return !haveL[w.user]; }).sort(function (a, b) { return hashStr(a.user + '|' + hourK) - hashStr(b.user + '|' + hourK); }).slice(0, 6 - V.liveNow.length).forEach(function (w) {
+        var hh = hashStr(w.user + '|' + hourK), tt = liveT[hh % liveT.length], lk = lookFromSeed(w.user);
+        V.liveNow.push({ name: w.user, look: lk, avCls: AVS[lk.bg] || AVS[1], flag: FLAGS[w.cc] || '', hasFlag: !!FLAGS[w.cc], cls: 'lv-i', tag: '', isFriend: false, topic: tt.name, status: 'Played ' + (2 + (hh >>> 4) % 40) + ' min ago', go: function () { if (self.noLive()) return; self.snd('deal'); self.openLobby(false, tt.id); } }); }); }
     V.hasLive = V.liveNow.length > 0;
 
     var pickIds = (CFG.topics.picks && CFG.topics.picks.length ? CFG.topics.picks : EDITOR_PICKS).concat(TOPICS.filter(function (t) { return t.custom; }).map(function (t) { return t.id; }));
@@ -3691,7 +3699,7 @@ class Component extends React.Component {
     V.showPicker = !!S.picker && S.screen === 'hub'; V.pickRandCls = 'pk-row pk-rand' + (S.pickSpin ? ' spinning' : '');
     V.pickMine = ordered.filter(function (t) { return favs.indexOf(t.id) >= 0 || t.id === tod; }).slice(0, 10).map(pk);
     V.pickPop = this.popularIds().filter(function (id) { return favs.indexOf(id) < 0 && id !== tod; }).slice(0, 4).map(topicById).map(pk); V.hasPickPop = V.pickPop.length > 0;
-    if (!tq) cats.push({ name: 'Popular', sub: '', count: 6, items: this.popularIds().map(topicById).map(card), play: function () { self.playCategory('Popular'); } });
+    if (!tq) cats.push({ name: 'Popular', sub: '', count: 8, items: (function (ids) { liveT.forEach(function (t) { if (ids.length < 8 && ids.indexOf(t.id) < 0) ids.push(t.id); }); return ids; })(this.popularIds().slice()).map(topicById).filter(Boolean).map(card), play: function () { self.playCategory('Popular'); } });
     liveT.forEach(function (t) { if (tq && (t.name + ' ' + t.cat).toLowerCase().indexOf(tq) < 0) return; var c = cats.filter(function (x) { return x.name === t.cat; })[0]; if (!c) cats.push(c = { name: t.cat, sub: '', count: 0, items: [], play: function () { self.playCategory(t.cat); } }); c.items.push(card(t)); c.count++; });
     V.tcats = cats; V.tq = S.tq || ''; V.hasTq = !!S.tq; V.noTopicHits = !cats.length; V.topicTotal = liveT.length;
     var TR = this.tours(); V.isTopicsList = S.topicsTab !== 'tours'; V.isTours = S.topicsTab === 'tours';

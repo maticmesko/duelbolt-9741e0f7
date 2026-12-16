@@ -2612,14 +2612,14 @@ html.bb-lite .tw .fx-fireworks .fxd:nth-child(n+13){display:none}
 
 /* v5c (16 Dec 2026): compact Daily Duel, result rewards as a clean list, points lead */
 @media (min-width:480px){.tw .daily{grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"art t go";align-items:center}.tw .dl-art{width:72px;height:72px}.tw .dl-go{align-self:center;width:auto;padding-inline:18px;white-space:nowrap}}
-.tw .sheet-res .qu-boxes{display:flex;flex-direction:column;gap:0;margin:6px 0 14px;grid-template-columns:none}
-.tw .sheet-res .qu-box{display:flex;flex-direction:row;box-shadow:none;text-align:left;justify-content:space-between;align-items:center;border:0;border-radius:0;background:none;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07);min-height:0}
-.tw .sheet-res .qu-box span{font-size:15px;font-weight:600;color:rgba(255,255,255,.66);text-transform:none;letter-spacing:0;white-space:normal}
-.tw .sheet-res .qu-box b{font-size:19px!important;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
-.tw .sheet-res .qu-box:last-child{border-bottom:0;margin-top:4px;padding-top:12px;border-top:2px solid var(--tc,#FF7A66)}
-.tw .sheet-res .qu-box:last-child span{color:#fff;font-weight:800}
-.tw .sheet-res .qu-box:last-child b{font-size:28px!important;color:var(--tc,#FF7A66)}
-.tw .sheet-res .res-more>summary{pointer-events:none}.tw .sheet-res .res-more>summary::after{content:none}
-.tw .sheet-res .res-more>summary::-webkit-details-marker{display:none}
+.tw .sheet-res .qu-boxes{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 16px}
+.tw .sheet-res .qu-box{min-height:78px;padding:10px 6px 9px;border-radius:14px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 2px var(--bc);justify-content:center;gap:6px}
+.tw .sheet-res .qu-box span{font-size:11.5px!important;font-weight:700;letter-spacing:0;text-transform:none;line-height:1.15;color:var(--bc)}
+.tw .sheet-res .qu-box b{font-size:24px!important;font-variant-numeric:tabular-nums}
+.tw .sheet-res .qu-box:last-child{background:var(--bc);box-shadow:none}
+.tw .sheet-res .qu-box:last-child span,.tw .sheet-res .qu-box:last-child b{color:#0E1433}
+@media (max-width:380px){.tw .sheet-res .qu-boxes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tw .qu-sc{font-variant-numeric:tabular-nums}
 .tw .qp-row .qp-s{font-variant-numeric:tabular-nums}
+@media (min-width:720px){.tw .chs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tw .chs>.hrow-h{grid-column:1/-1}}
+.tw .lv-row>.lv-i{flex:1 0 150px}

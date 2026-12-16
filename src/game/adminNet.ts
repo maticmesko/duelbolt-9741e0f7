@@ -106,13 +106,13 @@ export async function loadPlayers(q: string): Promise<Dict[]> {
   const extra: Record<string, Dict> = {};
   const ids = list.map((p) => p["id"] as string);
   for (let i = 0; i < ids.length; i += 100) {
-    const rows = await need(db().from("profiles").select("id, league_points, player_private(stats:progress->stats)").in("id", ids.slice(i, i + 100)), "players");
+    const rows = await need(db().from("profiles").select("id, league, league_points, player_private(stats:progress->stats)").in("id", ids.slice(i, i + 100)), "players");
     rows.forEach((p) => { extra[p["id"]] = p; });
   }
   return list.map((p) => {
     const e = extra[p["id"]] || {};
     const pp = Array.isArray(e["player_private"]) ? e["player_private"][0] : e["player_private"];
-    return { ...p, league_points: e["league_points"] || 0, stats: (pp && pp["stats"]) || {} };
+    return { ...p, league: e["league"] || 0, league_points: e["league_points"] || 0, stats: (pp && pp["stats"]) || {} };
   });
 }
 
@@ -211,4 +211,46 @@ export async function publish(ops: PublishOps): Promise<{ inserted: number }> {
   for (const c of ops.betaDeletes) await changed(db().from("beta_codes").delete().eq("code", c).select("code"), "invite code " + c);
   if (ops.cfg) await changed(db().from("app_config").update({ cfg: ops.cfg, updated_at: new Date().toISOString(), updated_by: uid }).eq("id", 1).select("id"), "the settings");
   return { inserted };
+}
+
+/* ---------- step 6: launch reports, player reports, support, themed events ---------- */
+async function rpcRows(fn: string, args: Dict, what: string): Promise<Dict[]> {
+  const r = await db().rpc(fn, args);
+  if (r.error) fail("Could not load " + what + ".");
+  return (r.data || []) as Dict[];
+}
+// Everything the Dashboard, Reports and Events screens show beyond loadAll. Staff only (the server returns nothing to others).
+export async function loadExtra(isAdmin: boolean): Promise<Dict> {
+  const [daily, retention, topics, hardest, preports, support, events] = await Promise.all([
+    rpcRows("stats_daily", { _days: 30 }, "daily numbers"),
+    rpcRows("stats_retention", { _days: 60 }, "retention"),
+    rpcRows("stats_topics", { _days: 30 }, "topic numbers"),
+    rpcRows("stats_questions", { _limit: 50, _min_plays: 10 }, "the hardest questions"),
+    need(db().from("player_reports").select("id, reporter_id, target_id, reason, place, status, created_at").order("created_at", { ascending: false }).limit(300), "player reports"),
+    need(db().from("support_requests").select("id, profile_id, topic, message, email, status, created_at").order("created_at", { ascending: false }).limit(300), "support requests"),
+    isAdmin ? need(db().from("game_events").select("id, kind, title, topic_id, mult, starts_at, ends_at, active").order("starts_at", { ascending: false }).limit(100), "events") : Promise.resolve([] as Dict[]),
+  ]);
+  const who = await usernames([...new Set([
+    ...preports.flatMap((r) => [r["reporter_id"], r["target_id"]]),
+    ...support.map((r) => r["profile_id"]),
+  ].filter(Boolean) as string[])]);
+  return { daily, retention, topics, hardest, preports, support, events, who };
+}
+export async function setPlayerReports(ids: string[], status: string) {
+  const { data } = await db().auth.getSession();
+  await changed(db().from("player_reports").update({ status, handled_by: data?.session?.user?.id || null, handled_at: new Date().toISOString() }).in("id", ids).select("id"), "that player report");
+}
+export async function setSupport(id: string, status: "open" | "done") {
+  const { data } = await db().auth.getSession();
+  await changed(db().from("support_requests").update({ status, handled_by: status === "done" ? data?.session?.user?.id || null : null, handled_at: status === "done" ? new Date().toISOString() : null }).eq("id", id).select("id"), "that support request");
+}
+export async function addEvent(e: { kind: string; title: string; topic_id: string | null; mult: number; starts_at: string; ends_at: string }) {
+  const { data } = await db().auth.getSession();
+  await changed(db().from("game_events").insert({ ...e, active: true, created_by: data?.session?.user?.id || null }).select("id"), "the event");
+}
+export async function setEventActive(id: string, active: boolean) {
+  await changed(db().from("game_events").update({ active }).eq("id", id).select("id"), "that event");
+}
+export async function deleteEvent(id: string) {
+  await changed(db().from("game_events").delete().eq("id", id).select("id"), "that event");
 }

@@ -296,7 +296,7 @@ var SEC_TITLES = {
   topics: ['Topics', 'Which topics are live, who sponsors them, and the topic of the day.'], players: ['Players', 'Find a player, check their account, grant coins or ban.'],
   announce: ['Announcements', 'A message on the Home screen for every player.'], rules: ['Rules & timers', 'Questions per duel, seconds, points and the Floor duel clock.'], econ: ['Economy', 'XP and coins for answers, wins, quests.'],
   shop: ['Shop', 'Prices and which items are on sale.'], quests: ['Quests', 'Which daily quests can appear and what they pay.'], events: ['Events', 'Speed Weekend, Saturday Quiz Cup and holiday tables.'],
-  leagues: ['Leagues', 'League thresholds and league points per duel.'], ads: ['Ads', 'Your own sold campaigns first, then Google, then a house promo.'], bots: ['Computer players', 'How sharp the computer opponents are and who plays.'],
+  leagues: ['Leagues', 'Weekly moves (Monday 00:00 UTC) and league points per duel.'], ads: ['Ads', 'Your own sold campaigns first, then Google, then a house promo.'], bots: ['Computer players', 'How sharp the computer opponents are and who plays.'],
   beta: ['Closed beta', 'Who gets in while the game is invite-only.'],
   audit: ['Audit log', 'Every published change, newest first.']
 };
@@ -326,8 +326,7 @@ var FORMS = {
     ['events.holidays', 'Holiday tables (December, Valentine’s week, June)', 'bool', {}]
   ],
   leagues: [
-    ['leagues.silver', 'Silver from', 'num', { min: 1, max: 5000, unit: 'pts' }], ['leagues.gold', 'Gold from', 'num', { min: 1, max: 5000, unit: 'pts' }],
-    ['leagues.diamond', 'Diamond from', 'num', { min: 1, max: 5000, unit: 'pts' }], ['leagues.twist', 'Genius from', 'num', { min: 1, max: 9000, unit: 'pts' }],
+    ['leagues.promote', 'Move up a league at (per week)', 'num', { min: 1, max: 5000, unit: 'pts' }], ['leagues.stay', 'Move down a league under (per week)', 'num', { min: 0, max: 5000, unit: 'pts' }],
     ['leagues.win', 'Win', 'num', { min: 0, max: 200, unit: 'pts' }], ['leagues.second', 'Runner-up (3–4 player games)', 'num', { min: 0, max: 100, unit: 'pts' }],
     ['leagues.loss', 'Every other game (season progress, never minus)', 'num', { min: 0, max: 50, unit: 'pts' }], ['leagues.botHalf', 'Half points when 2+ computer players sit at the table', 'bool', {}]
   ],
@@ -426,14 +425,84 @@ class Component extends React.Component {
     anet.loadAll(u.role === 'admin').then(function (d) {
       var sess = { role: u.role, name: u.name };
       self.netApply(d, sess);
+      self.netExtra(u.role === 'admin');
       self.setState({ boot: false, busy: false, noAccess: false, sess: sess, sec: 'dash', pass: '', showPass: false, loginErr: '' }, function () { if (fresh) self.logEntry('Signed in', 'auth'); });
     }, function (e) { self.setState({ boot: false, busy: false, loginErr: (e && e.message) || 'Could not load the admin. Try again.' }); });
+  }
+  // Step 6: launch reports, player reports, support requests and themed events (loaded beside loadAll).
+  netExtra(admin) {
+    var self = this; if (this.preview) return; this.xtBusy = true; this.xtErr = '';
+    return anet.loadExtra(admin == null ? this.isAdmin() : admin).then(function (x) { self.xd = x; self.xtBusy = false; self.setState({ v: self.state.v + 1 }); },
+      function (e) { self.xtBusy = false; self.xtErr = (e && e.message) || 'Could not load the reports.'; self.setState({ v: self.state.v + 1 }); });
+  }
+  xtDo(p, ok) { var self = this; return p.then(function () { if (ok) self.toast(ok); return self.netExtra(); }, function (e) { self.toast((e && e.message) || 'Something went wrong. Try again.'); }); }
+  xtTables(sec) {
+    var self = this, X = this.xd || {}, who = X.who || {}, out = [], refresh = function () { self.netExtra(); };
+    var nm = function (id) { var p = who[id]; return p ? (p.username || 'no name') : id ? 'deleted player' : '—'; };
+    var day = function (d) { var x = new Date(d); return isNaN(x) ? String(d || '') : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+    var when = function (d) { var x = new Date(d); return isNaN(x) ? '' : x.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+    var pct = function (a, b) { return b ? Math.round(100 * a / b) + '%' : '–'; };
+    var lvlOf = function (p) { return p == null ? '–' : p > 75 ? 'L1' : p >= 40 ? 'L2' : 'L3'; };
+    var note15 = 'Counts players 15+ who allow usage analytics.';
+    if (sec === 'dash') {
+      out.push({ title: 'Daily · last 30 days', note: note15, refresh: refresh, cols: [{ l: 'Day' }, { l: 'Active players', num: 1 }, { l: 'New players', num: 1 }, { l: 'Duels started', num: 1 }, { l: 'Finished', num: 1 }, { l: 'Quit mid-duel', num: 1 }],
+        rows: (X.daily || []).map(function (r) { return { cells: [day(r.day), r.active_players, r.new_players, r.duels_started, r.duels_finished, r.quits] }; }), empty: (X.daily || []).length ? '' : 'No days yet.' });
+      out.push({ title: 'Retention', note: 'New players by start day; D1/D7/D30 = came back that day.', cols: [{ l: 'Started' }, { l: 'Players', num: 1 }, { l: 'D1', num: 1 }, { l: 'D7', num: 1 }, { l: 'D30', num: 1 }],
+        rows: (X.retention || []).map(function (r) { var f = function (v) { return v == null ? 'not yet' : pct(v, r.players) + ' (' + v + ')'; }; return { cells: [day(r.cohort), r.players, f(r.d1), f(r.d7), f(r.d30)] }; }),
+        empty: (X.retention || []).length ? '' : 'No new players with usage analytics yet.' });
+      out.push({ title: 'Topics · last 30 days', note: 'Most played first. Quit % = left mid-duel.', cols: [{ l: 'Topic' }, { l: 'Duels', num: 1 }, { l: 'Players', num: 1 }, { l: 'Quits', num: 1 }, { l: 'Quit %', num: 1 }],
+        rows: (X.topics || []).map(function (r) { return { cells: [r.name, r.duels, r.players, r.quits, r.quit_pct == null ? '–' : r.quit_pct + '%'] }; }), empty: (X.topics || []).length ? '' : 'No duels in the last 30 days.' });
+      out.push({ title: 'Hardest questions', note: '10+ plays. Written level vs the level the answers point to (over 75 % right = L1, 40–75 % = L2, under 40 % = L3).', cols: [{ l: 'Topic' }, { l: 'Question', wide: 1 }, { l: 'Written', num: 1 }, { l: '% right', num: 1 }, { l: 'Measured', num: 1 }, { l: 'Plays', num: 1 }, { l: 'Reports', num: 1 }], hasAct: true,
+        rows: (X.hardest || []).map(function (r) { return { cells: [r.topic_id, r.question, 'L' + (r.level || 2), r.pct_right == null ? '–' : r.pct_right + '%', lvlOf(r.pct_right), r.plays, r.reports],
+          btns: [{ l: 'Open', go: function () { self.setState({ sec: 'questions', qt: r.topic_id }); } }] }; }), empty: (X.hardest || []).length ? '' : 'No question has 10 plays yet.' });
+    }
+    if (sec === 'reports') {
+      var pr = X.preports || [], openN = pr.filter(function (r) { return r.status === 'open'; }).length;
+      out.push({ title: 'Player reports', note: openN + ' open', refresh: refresh, hasAct: true, cols: [{ l: 'When' }, { l: 'Player' }, { l: 'Reason' }, { l: 'Where' }, { l: 'Reported by' }, { l: 'Status' }],
+        rows: pr.map(function (r) { var open = r.status === 'open'; return { cls: open ? '' : 'done', cells: [when(r.created_at), nm(r.target_id), r.reason, r.place || '', nm(r.reporter_id), r.status],
+          btns: open ? [{ l: 'Find player', go: function () { self.setState({ sec: 'players', q: nm(r.target_id) }, function () { self.netPlayers(nm(r.target_id)); }); } },
+            { l: 'Done', cls: 'b-pri', go: function () { self.xtDo(anet.setPlayerReports([r.id], 'done'), 'Marked done.'); } },
+            { l: 'Dismiss', cls: 'b-ghost', go: function () { self.xtDo(anet.setPlayerReports([r.id], 'dismissed'), 'Dismissed.'); } }] : [] }; }),
+        empty: pr.length ? '' : 'No player reports. Players report others from a profile, the result screen or a challenge card.' });
+      var sp = X.support || [], openS = sp.filter(function (r) { return r.status === 'open'; }).length;
+      out.push({ title: 'Help & support', note: openS + ' open · email copies go to info@duelbolt.app once email is switched on', refresh: refresh, hasAct: true, cols: [{ l: 'When' }, { l: 'Player' }, { l: 'Topic' }, { l: 'Message', wide: 1 }, { l: 'Reply to' }],
+        rows: sp.map(function (r) { var open = r.status === 'open'; return { cls: open ? '' : 'done', cells: [when(r.created_at), nm(r.profile_id), r.topic, r.message, r.email || 'no email'],
+          btns: [open ? { l: 'Done', cls: 'b-pri', go: function () { self.xtDo(anet.setSupport(r.id, 'done'), 'Marked done.'); } } : { l: 'Reopen', cls: 'b-ghost', go: function () { self.xtDo(anet.setSupport(r.id, 'open'), 'Reopened.'); } }]
+            .concat(r.email ? [{ l: 'Reply', go: function () { window.open('mailto:' + encodeURIComponent(r.email) + '?subject=' + encodeURIComponent('DUELBOLT support'), '_blank'); } }] : []) }; }),
+        empty: sp.length ? '' : 'No support requests. Players write from Profile › Help & support.' });
+    }
+    if (sec === 'events') {
+      var KIND = { xp: 'Double XP', coins: 'Double coins', topic: 'Topic bonus' }, now = Date.now();
+      out.push({ title: 'Themed events', refresh: refresh, hasAct: true, cols: [{ l: 'Title' }, { l: 'Kind' }, { l: 'Topic' }, { l: '×', num: 1 }, { l: 'From' }, { l: 'To' }, { l: 'State' }],
+        rows: (X.events || []).map(function (e) { var a = Date.parse(e.starts_at), b = Date.parse(e.ends_at), st = !e.active ? 'Paused' : now < a ? 'Planned' : now > b ? 'Ended' : 'Running';
+          return { cls: st === 'Ended' || st === 'Paused' ? 'done' : '', cells: [e.title, KIND[e.kind] || e.kind, e.topic_id || '', e.mult, when(e.starts_at), when(e.ends_at), st],
+            btns: [{ l: e.active ? 'Pause' : 'Resume', go: function () { self.xtDo(anet.setEventActive(e.id, !e.active), e.active ? 'Paused.' : 'Resumed.'); } },
+              { l: 'Delete', cls: 'b-ghost', go: function () { if (window.confirm('Delete “' + e.title + '”?')) self.xtDo(anet.deleteEvent(e.id), 'Deleted.'); } }] }; }),
+        empty: (X.events || []).length ? '' : 'No themed events yet. Add one above.' });
+    }
+    return out;
+  }
+  evForm() {
+    var self = this, F = this.state.evf || {}, pad = function (n) { return ('0' + n).slice(-2); }, loc = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    if (!this.state.evf) { var t = new Date(); t.setMinutes(0, 0, 0); t.setHours(t.getHours() + 1); var t2 = new Date(t.getTime() + 2 * 864e5); F = { kind: 'xp', title: 'Double XP weekend', topic: '', mult: '2', from: loc(t), to: loc(t2) }; }
+    var set = function (k) { return function (e) { var n = Object.assign({}, F); n[k] = e.target.value; self.setState({ evf: n }); }; };
+    var tops = (TOPICS || []).map(function (t) { return { v: t.id, l: t.name }; });
+    var a = Date.parse(F.from), b = Date.parse(F.to), m = +F.mult;
+    var err = !String(F.title || '').trim() ? 'Give the event a title.' : isNaN(a) || isNaN(b) ? 'Pick a start and an end.' : b <= a ? 'The end must be after the start.' : !(m >= 1 && m <= 5) ? 'Multiplier from 1 to 5.' : F.kind === 'topic' && !F.topic ? 'Pick the topic.' : '';
+    return { err: err, fields: [
+      { label: 'Kind', sel: true, value: F.kind, change: set('kind'), opts: [{ v: 'xp', l: 'Double XP' }, { v: 'coins', l: 'Double coins' }, { v: 'topic', l: 'Topic bonus (XP)' }] },
+      { label: 'Title shown on Home', type: 'text', value: F.title, change: set('title') },
+      { label: 'Topic (topic bonus only)', sel: true, value: F.topic, change: set('topic'), opts: [{ v: '', l: '—' }].concat(tops) },
+      { label: 'Multiplier', type: 'number', min: 1, max: 5, step: 0.5, value: F.mult, change: set('mult') },
+      { label: 'Starts', type: 'datetime-local', value: F.from, change: set('from') },
+      { label: 'Ends', type: 'datetime-local', value: F.to, change: set('to') }],
+      add: function () { if (err) return; self.xtDo(anet.addEvent({ kind: F.kind, title: String(F.title).trim().slice(0, 80), topic_id: F.kind === 'topic' ? F.topic : null, mult: m, starts_at: new Date(a).toISOString(), ends_at: new Date(b).toISOString() }), 'Event added.').then(function () { self.setState({ evf: null }); self.logEntry('Added themed event “' + F.title + '”', 'event'); }); } };
   }
   netLeague(lp, L) { return lp >= L.twist ? 'Genius' : lp >= L.diamond ? 'Diamond' : lp >= L.gold ? 'Gold' : lp >= L.silver ? 'Silver' : 'Bronze'; }
   netPlayerRows(list, L) {
     var self = this, by = this.reportsBy || {};
     return (list || []).map(function (p) { var st = p.stats || {};
-      return { id: p.id, name: p.username || 'no name · ' + String(p.id).slice(0, 6), cc: p.country, level: p.level, league: self.netLeague(p.league_points || 0, L), coins: p.coins || 0, games: st.games || 0, wins: st.wins || 0,
+      return { id: p.id, name: p.username || 'no name · ' + String(p.id).slice(0, 6), cc: p.country, level: p.level, league: ['Bronze', 'Silver', 'Gold', 'Diamond', 'Genius'][Math.max(0, Math.min(4, p.league || 0))] + ' · ' + (p.league_points || 0) + ' pts this week', coins: p.coins || 0, games: st.games || 0, wins: st.wins || 0,
         joined: Date.parse(p.created_at), last: Date.parse(p.last_seen_at), banned: !!p.banned, muted: !!p.muted, reports: by[p.id] || 0, real: false, bot: !!p.is_bot, under15: !!p.under15 }; });
   }
   netApply(d, sess) {
@@ -815,6 +884,7 @@ class Component extends React.Component {
     V.canEditCfg = admin || sec === 'announce' || sec === 'questions' || sec === 'reports';
     V.isForm = !!FORMS[sec]; V.canReset = !!{ rules: 1, econ: 1, events: 1, topics: 1, leagues: 1, ads: 1, bots: 1, shop: 1, quests: 1, announce: 1 }[sec];
     ['dash', 'players', 'reports', 'shop', 'quests', 'audit', 'announce', 'bots', 'beta', 'ads', 'questions', 'topics'].forEach(function (k) { V['is_' + k] = sec === k; });
+    V.xt = LIVE && !this.preview ? this.xtTables(sec) : []; V.hasEvf = LIVE && !this.preview && sec === 'events' && this.isAdmin(); V.evf = V.hasEvf ? this.evForm() : null; V.hasXt = V.xt.length > 0 || V.hasEvf; V.xtBusy = !!this.xtBusy && V.hasXt; V.xtErr = V.hasXt ? this.xtErr || '' : '';
 
     // generic form
     V.fields = (FORMS[sec] || []).map(function (f) {

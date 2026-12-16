@@ -2484,3 +2484,19 @@ html.bb-lite .tw .volt .v-glow{display:none}
 html.bb-lite .tw .live-dot,html.bb-lite .tw .opt.right::before,html.bb-lite .tw .q-img.loading::after,html.bb-lite .tw .lv-dot,html.bb-lite .tw .gt-hole,html.bb-lite .tw .qcard.last,html.bb-lite .tw .sheet-res .qu-p.won .qu-av,html.bb-lite .tw .q-ring .ring-t.low,html.bb-lite .tw .eqz i{animation:none}
 html.bb-lite .tw,html.bb-lite .tw *{--bka:none!important;--tba:none!important}
 html.bb-lite .tw .fx-fireworks .fxd:nth-child(n+13){display:none}
+
+/* ---------- admin step 6 tables (hand-added) ---------- */
+.adm .xt-wrap{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+.adm .xt-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.adm .xt-h .grow{flex:1}
+.adm .xt-scroll{overflow-x:auto}
+.adm .xt-t{width:100%;border-collapse:collapse;font-size:14px}
+.adm .xt-t th{text-align:left;font-weight:700;font-size:12px;color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.adm .xt-t td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:top}
+.adm .xt-t .xn{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.adm .xt-t .wide{min-width:260px;max-width:520px}
+.adm .xt-t td.act{white-space:nowrap;text-align:right}
+.adm .xt-t td.act .btn+.btn{margin-left:6px}
+.adm .xt-t tr.done td{opacity:.5}
+.adm .xf{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px;margin:10px 0}
+.adm .xf .flbl{display:flex;flex-direction:column;gap:6px}.adm .xt .row2 .btn{width:auto}

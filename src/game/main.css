@@ -2623,3 +2623,7 @@ html.bb-lite .tw .fx-fireworks .fxd:nth-child(n+13){display:none}
 .tw .qp-row .qp-s{font-variant-numeric:tabular-nums}
 @media (min-width:720px){.tw .chs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tw .chs>.hrow-h{grid-column:1/-1}}
 .tw .lv-row>.lv-i{flex:1 0 150px}
+/* v5c: the globe is back in the lobby; the found player lands with a pop */
+.tw .gpin{animation:pinIn .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pinIn{from{transform:translate(-50%,-100%) scale(.4);opacity:0}to{transform:translate(-50%,-150%) scale(1);opacity:1}}
+.tw .lobby-main .globe-wrap{margin:28px 0 18px}

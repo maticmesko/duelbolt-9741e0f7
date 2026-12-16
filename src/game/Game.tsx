@@ -29,8 +29,8 @@ var TOPICS = [
   { id: 'words', name: 'Words & Languages', cat: 'Culture', hue: 'amber', ic: 'abc', n: 12 },
   { id: 'europe', name: 'Europe', cat: 'Geography', hue: 'blue', ic: 'flag', n: 12 },
   /* audio topics: tunes are synthesised in the browser (public-domain melodies) */
-  { id: 'classical', name: 'Classical Tunes', cat: 'Music', hue: 'pink', ic: 'note', audio: true, n: 10 },
-  { id: 'folk', name: 'Folk Tunes', cat: 'Music', hue: 'amber', ic: 'note', audio: true, n: 10 },
+  { id: 'classical', name: 'Classical Tunes', cat: 'Music', hue: 'pink', ic: 'note', n: 10 },
+  { id: 'folk', name: 'Folk Tunes', cat: 'Music', hue: 'amber', ic: 'note', n: 10 },
   { id: 'flags', name: 'Flags of the World', cat: 'Geography', hue: 'coral', ic: 'flag', n: 26 },
   { id: 'rivers', name: 'Rivers & Lakes', cat: 'Geography', hue: 'blue', ic: 'globe', n: 12 },
   { id: 'islands', name: 'Islands', cat: 'Geography', hue: 'mint', ic: 'globe', n: 12 },
@@ -1996,6 +1996,8 @@ class Component extends React.Component {
   /* the server seated an opponent: show them in the seat, then the prototype's "found" beat */
   lobbyFound(r) {
     var L = this.lobby, self = this; if (!L || L.done) return;
+    /* v5c: the globe searches for at least 3 s, so finding someone feels like a moment */
+    var wait = 3000 - (this.now() - L.t0); if (wait > 0 && !L.waitFound) { L.waitFound = true; this.later(function () { L.waitFound = false; if (self.lobby === L) self.lobbyFound(r); }, wait); return; }
     L.found = r; var mine = null; (r.seats || []).forEach(function (s) { if (s.profile_id && self.myPid && s.profile_id === self.myPid) mine = s.seat; });
     var opp = (r.seats || []).filter(function (s) { return s.seat !== mine && !s.empty; })[0];
     L.slots[0] = this.srvProfile(opp || {}); this.snd('join'); this.lobbyFull();
@@ -2044,7 +2046,7 @@ class Component extends React.Component {
     if (md === 'extreme') {
       this.g = { kind: 'floor', mode: 'extreme', n: 2, tid: tid, bank: [], bi: 0, clocks: SV.order.map(function (seat) { return SV.floor && SV.floor.clocks ? SV.floor.clocks[seat] / 1000 : (R0.floorSec || CFG.rules.floorSec); }), turn: SV.floor ? (SV.pOf[SV.floor.turn] || 0) : 0, q: null, phase: 'q', log: [], lastT: Date.now(), flash: null, rights: [0, 0], winner: -1, scores: [0, 0] };
       this.setState({ screen: 'game', exit: false, rules: false, emoteOpen: false, v: this.state.v + 1 });
-      this.g.phase = 'vs'; this.syncMusic(true); this.fmStart(); if (!this.preview && !SV.resume) this.floorPre((this.source === 'tutorial' ? 1500 : 1900) + 2450); this.vsIntro(function () { var g2 = self.g; if (!g2) return; g2.lastT = Date.now(); self.floorNext(); self.floorLoop(); });
+      this.g.phase = 'vs'; this.syncMusic(true); this.fmStart(); if (!this.preview && !SV.resume) this.floorPre(this.vsLen()); this.vsIntro(function () { var g2 = self.g; if (!g2) return; g2.lastT = Date.now(); self.floorNext(); self.floorLoop(); });
     } else {
       var rounds = SV.total || CFG.rules.rounds, tot = SV.totals || {};
       this.g = { kind: 'quiz', mode: 'classic', n: n, tid: tid, audio: !!t.audio, qs: Array.apply(null, Array(rounds)).map(blank), i: SV.i0 || 0, baseSec: null, hits: SV.order.map(function (seat) { return (tot[seat] || {}).hits || 0; }), absent: SV.pending ? [false, true] : null, pending: !!SV.pending, phase: 'intro', log: [], sec: t.audio ? CFG.rules.audioSec : sec,
@@ -2052,7 +2054,7 @@ class Component extends React.Component {
       this.setState({ screen: 'game', exit: false, rules: false, emoteOpen: false, v: this.state.v + 1 });
       for (var bi = 0; bi < this.g.i; bi++) this.g.log.push({ ok: false, id: '', q: '', a: '', mine: null });
       /* the first question is asked for while the VS countdown runs (the server starts its clock when the intro ends) */
-      if (!this.preview && !SV.resume) this.srvPre(this.g, this.g.i, (this.source === 'tutorial' ? 1500 : 1900) + 2450 + 850);
+      if (!this.preview && !SV.resume) this.srvPre(this.g, this.g.i, this.vsLen() + 850);
       this.vsIntro(function () { self.nextQ(true); });
     }
   }
@@ -2061,13 +2063,15 @@ class Component extends React.Component {
     var at = function (ms, f) { self.later(function () { if (self.gid !== gid) return; f(); }, ms); };
     var quick = this.source === 'tutorial';
     this.vs = { step: 'vs' }; this.sfx('whoosh'); this.sfx('found', { delay: 0.12 }); at(380, function () { self.sfx('vszap'); }); this.bump();
-    var t0 = quick ? 1500 : 1900;
-    at(t0, function () { self.vs = { step: 'n', n: 3 }; self.sfx('count'); self.bump(); });
-    at(t0 + 650, function () { self.vs = { step: 'n', n: 2 }; self.sfx('count'); self.bump(); });
-    at(t0 + 1300, function () { self.vs = { step: 'n', n: 1 }; self.sfx('count', { rate: 1.12 }); self.bump(); });
-    at(t0 + 1950, function () { self.vs = { step: 'go' }; self.sfx('go'); self.haptic(30); self.bump(); });
-    at(t0 + 2450, function () { self.vs = null; self.bump(); cb(); });
+    /* v5c: a longer face-off, then a slower 3-2-1 with a buzz on every number (the tutorial keeps the short one) */
+    var t0 = quick ? 1500 : 2600, st = quick ? 650 : 800;
+    at(t0, function () { self.vs = { step: 'n', n: 3 }; self.sfx('count'); self.haptic(15); self.bump(); });
+    at(t0 + st, function () { self.vs = { step: 'n', n: 2 }; self.sfx('count'); self.haptic(15); self.bump(); });
+    at(t0 + 2 * st, function () { self.vs = { step: 'n', n: 1 }; self.sfx('count', { rate: 1.12 }); self.haptic(15); self.bump(); });
+    at(t0 + 3 * st, function () { self.vs = { step: 'go' }; self.sfx('go'); self.haptic([40, 30, 60]); self.bump(); });
+    at(this.vsLen(), function () { self.vs = null; self.bump(); cb(); });
   }
+  vsLen() { return this.source === 'tutorial' ? 1500 + 2450 : 2600 + 3 * 800 + 600; }
   randomTopic(noAudio) {
     var P = this.prof, live = this.liveTopics().filter(function (t) { return !t.audio || !noAudio; }), favs = (P.favs || []).filter(function (id) { return live.some(function (t) { return t.id === id; }); });
     var pool = favs.length ? favs : live.map(function (t) { return t.id; });
@@ -3865,7 +3869,7 @@ class Component extends React.Component {
     if (L) {
       var el = L.frozenEl != null ? L.frozenEl : Math.min(L.limit, now - L.t0), left = Math.max(0, L.limit - el);
       var filled = L.slots.filter(function (x) { return !!x; }).length, dots = GLOBE_DOTS.slice();
-      L.slots.forEach(function (s) { if (s && s.kind === 'human') { dots.push({ x: s.gx, y: s.gy, dl: 0, cls: 'gdot hit' }); V.lb.pins.push({ x: s.gx, y: s.gy, label: s.name }); } });
+      L.slots.forEach(function (s) { if (s && s.kind === 'human') { if (s.gx === 50 && s.gy === 50 || s.gx == null) { var gd = GLOBE_DOTS[hashStr(s.name || '') % GLOBE_DOTS.length]; s.gx = gd.x; s.gy = gd.y; } dots.push({ x: s.gx, y: s.gy, dl: 0, cls: 'gdot hit' }); V.lb.pins.push({ x: s.gx, y: s.gy, label: s.name }); } });
       var seats = [{ cls: 'lseat you', avCls: mp.av, initial: mp.initial, name: mp.name, sub: 'Level ' + li.level, hasFlag: true, flag: mp.flag, isBot: false }];
       L.slots.forEach(function (s, i) {
         if (!s) seats.push({ cls: 'lseat search', avCls: 'av-search', initial: '', name: 'Searching…', sub: 'Seat ' + (i + 2), hasFlag: false, isBot: false });

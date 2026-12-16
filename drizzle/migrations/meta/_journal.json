@@ -50,6 +50,13 @@
       "when": 1797430230007,
       "tag": "0006_social_follow_block_report",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797431344192,
+      "tag": "0007_social_fk_indexes",
+      "breakpoints": true
     }
   ]
 }

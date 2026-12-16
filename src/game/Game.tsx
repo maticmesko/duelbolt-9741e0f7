@@ -1195,7 +1195,7 @@ class Component extends React.Component {
     var self = this, P = this.prof;
     if (this.srvName) { this.netSync(); this.netGo(); return; }
     /* somebody new who came through a challenge link or a profile page: one name field, then straight into the duel */
-    if (this.props && (this.props.challenge || this.props.vs) && !P.created) { if (!this.state.guest) this.setState({ guest: { name: '', err: '', busy: false }, start: false }); return; }
+    if (this.props && (this.props.challenge || this.props.vs) && P.fresh && !this.guestOk) { if (!this.state.guest) this.setState({ guest: { name: P.name || '', err: '', busy: false }, start: false }); return; }
     net.saveProfile(P.name, Object.assign({}, P.look), P.cc).then(function (v) {
       if (v === 'ok') { self.srvName = P.name; self.netName(0); return; }
       if (n >= 4) return;
@@ -1212,7 +1212,7 @@ class Component extends React.Component {
     this.setState({ guest: Object.assign({}, g, { busy: true, err: '' }) });
     net.saveProfile(nm, Object.assign({}, P.look), P.cc).then(function (v) {
       if (v !== 'ok') { self.setState({ guest: Object.assign({}, self.state.guest, { busy: false, err: self.nameMsg(v) || 'Something went wrong. Try again.' }) }); self.snd('bad'); return; }
-      P.name = nm; P.created = true; self.srvName = nm; self.guestCh = true; self.save(); self.sfx('play');
+      P.name = nm; P.created = true; self.srvName = nm; self.guestCh = true; self.guestOk = true; self.save(); self.sfx('play');
       self.setState({ guest: null }, function () { self.netName(0); });
     }, function (e) { self.setState({ guest: Object.assign({}, self.state.guest, { busy: false, err: (e && e.message) || 'Something went wrong. Try again.' }) }); });
   }
@@ -3621,7 +3621,7 @@ class Component extends React.Component {
     var popT = liveT.slice().sort(function (a, b) { return topicPlays(b.id) - topicPlays(a.id); }).slice(0, 12);
     var lastTopic = P.lastT ? topicById(P.lastT) : null, sameCat = lastTopic ? liveT.filter(function (t) { return t.cat === lastTopic.cat && t.id !== lastTopic.id && favs.indexOf(t.id) < 0; }) : [];
     var newT = rot(liveT.filter(function (t) { return NEW_IDS.indexOf(t.id) >= 0; }), dn0 * 3).slice(0, 12);
-    V.homeRowsA = [row('Your topics', '', mineT.slice(0, 8), null, true)];
+    V.homeRowsA = noTopics ? [] : [row('Your topics', '', mineT.slice(0, 8), null, true)];
     // Daily Duel: the same questions for everyone today
     var DI = this.dailyInfo(), PD = P.daily && DI && P.daily.key === DI.key ? P.daily : null, mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dnow = new Date(this.now());
     V.hasDaily = !!DI;

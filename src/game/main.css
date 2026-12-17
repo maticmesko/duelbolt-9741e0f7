@@ -2703,40 +2703,51 @@ html.bb-lite .tw .tbig .illu,html.bb-lite .tw .tp-art .illu,html.bb-lite .tw .dl
 .tw .sheet-live.inv{animation:liveShake .5s ease-in-out 2}
 @keyframes liveShake{0%,100%{transform:none}25%{transform:translateX(-5px) rotate(-.6deg)}75%{transform:translateX(5px) rotate(.6deg)}}
 @media (prefers-reduced-motion:reduce){.tw .lv-ring,.tw .sheet-live.inv,.tw .lv-art .illu{animation:none}}
-/* v5c fit: the whole question fits one screen on every phone (no scrolling), bigger and centred on tablets */
+/* v5c fit: phones use the whole screen: one answer per row, big type; 2 x 2 only when that does not fit (Game.fitCheck -> .grid2). Tablets: bigger and centred */
 @media (max-width:699px){
-  .tw .opts.short{grid-template-columns:1fr 1fr}
-  .tw .opts.short .opt{padding-right:10px}
+  .tw{--oh:72px;--ohx:100px;--of:21px}
+  .tw .qgame{justify-content:flex-start;gap:10px}
+  .tw .qgame .qdots,.tw .qgame .turn{margin-top:0}.tw .qgame .q-status,.tw .qgame .f-foot{margin-bottom:0}
+  .tw .qcard{flex:1 0 auto;min-height:0!important;justify-content:center;padding:44px 18px 18px;margin-top:28px;--qimg:clamp(110px,28dvh,300px)}
+  .tw .qcard.photo:not(.solo){--qimg:clamp(80px,19dvh,220px)}
+  .tw .q-text{font-size:clamp(23px,6.8vw,30px);line-height:1.2}
+  .tw .qcard.photo:not(.solo) .q-text{font-size:clamp(19px,5.4vw,24px)}
+  .tw .opts{flex:1 1 auto;max-height:calc(4 * var(--ohx) + 30px);grid-template-columns:1fr;grid-template-rows:repeat(4,minmax(var(--oh),1fr));gap:10px}
+  .tw .opts.grid2{max-height:calc(2 * var(--ohx) + 10px);grid-template-rows:repeat(2,minmax(var(--oh),1fr))}
+  .tw .qcard.fitimg{--qimg:14dvh}.tw .qcard.photo:not(.solo).fitimg{--qimg:10dvh}
+  .tw .opts.tight{--oh:46px;--of:17px;gap:6px}.tw .opts.tight .opt{padding-top:4px;padding-bottom:4px}.tw .opts.tight .opt .o-shape{width:26px;height:26px}
+  .tw .qcard.fit3{flex-grow:0}.tw .opts.grid2{max-height:none}
+  .tw .opt{min-height:var(--oh)!important;font-size:var(--of);border-radius:18px;padding:8px 16px 8px 10px}
+  .tw .opt .o-shape{width:34px;height:34px}
+  .tw .opts.grid2{grid-template-columns:1fr 1fr}
+  .tw .opts.grid2 .opt{padding-right:10px;font-size:calc(var(--of) - 1px)}
 }
 @media (max-width:699px) and (max-height:780px){
+  .tw{--oh:62px;--ohx:80px;--of:19px}
   .tw .qgame{gap:8px}
-  .tw .qcard{--qimg:24dvh;min-height:0!important;padding:40px 16px 14px;margin-top:26px}
-  .tw .qcard.photo:not(.solo){--qimg:14dvh}
-  .tw .qcard.photo:not(.solo) .q-text{font-size:18px}
-  .tw .opt{min-height:54px!important}
+  .tw .qcard{padding:40px 16px 14px;margin-top:26px;--qimg:24dvh}
+  .tw .qcard.photo:not(.solo){--qimg:15dvh}
   .tw .opts{gap:8px}
 }
 @media (max-width:699px) and (max-height:700px){
+  .tw{--oh:56px;--ohx:66px;--of:18px}
   .tw .qgame{gap:6px;padding-top:2px}
   .tw .qp{padding:4px 10px 4px 4px}.tw .qp .av{width:32px;height:32px}.tw .qp-s{font-size:18px}.tw .qp-n{font-size:11px}
   .tw .qdots{transform:scale(.8)}
-  .tw .qcard{--qimg:21dvh;padding:38px 14px 12px;margin-top:24px}
+  .tw .qcard{padding:38px 14px 12px;margin-top:24px;--qimg:21dvh}
   .tw .qcard.photo:not(.solo){--qimg:12dvh}
-  .tw .qcard.photo:not(.solo) .q-text{font-size:17px}
-  .tw .q-text{font-size:19px}
-  .tw .opt{min-height:48px!important;font-size:16px;border-radius:16px}
-  .tw .opt .o-shape{width:28px;height:28px}
+  .tw .q-text{font-size:21px}.tw .qcard.photo:not(.solo) .q-text{font-size:18px}
+  .tw .opt{border-radius:16px}.tw .opt .o-shape{width:30px;height:30px}
   .tw .opts{gap:7px}
 }
 @media (max-width:699px) and (max-height:600px){
+  .tw{--oh:48px;--ohx:54px;--of:17px}
   .tw .qdots{display:none}
-  .tw .qcard{--qimg:17dvh;padding:36px 12px 10px}
+  .tw .qcard{padding:36px 12px 10px;--qimg:17dvh}
   .tw .q-ring{transform:translateX(-50%) scale(.86);transform-origin:50% 0}
   .tw .qcard.photo:not(.solo){--qimg:10dvh}
-  .tw .q-text{font-size:17px}
-  .tw .qcard.photo:not(.solo) .q-text{font-size:16px}
-  .tw .opt{min-height:42px!important;font-size:15px;padding:5px 10px 5px 6px}
-  .tw .opt .o-shape{width:24px;height:24px}
+  .tw .q-text{font-size:19px}.tw .qcard.photo:not(.solo) .q-text{font-size:17px}
+  .tw .opt{padding:5px 12px 5px 6px}.tw .opt .o-shape{width:26px;height:26px}
   .tw .q-status{font-size:12px;min-height:0}
   .tw .opts{gap:6px}.tw .qgame{gap:5px}
 }

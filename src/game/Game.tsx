@@ -1119,11 +1119,12 @@ class Component extends React.Component {
     this.applyPreview(pv);
   }
 
-  componentWillUnmount() { try { document.removeEventListener('visibilitychange', this.visH); window.removeEventListener('pagehide', this.hideH); window.removeEventListener('pageshow', this.showH); this.audioHide(true); } catch (e) { } try { if (this.srv && this.srv.un) this.srv.un(); if (this.plUn) this.plUn(); this.plUn = null; this.roomDrop(); } catch (e) { } this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } try { document.removeEventListener('keydown', this.keyFn); window.removeEventListener('beforeinstallprompt', this.bipFn); window.removeEventListener('appinstalled', this.instFn); } catch (e) { } }
+  componentWillUnmount() { try { window.removeEventListener('resize', this.rszH); document.removeEventListener('visibilitychange', this.visH); window.removeEventListener('pagehide', this.hideH); window.removeEventListener('pageshow', this.showH); this.audioHide(true); } catch (e) { } try { if (this.srv && this.srv.un) this.srv.un(); if (this.plUn) this.plUn(); this.plUn = null; this.roomDrop(); } catch (e) { } this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } try { document.removeEventListener('keydown', this.keyFn); window.removeEventListener('beforeinstallprompt', this.bipFn); window.removeEventListener('appinstalled', this.instFn); } catch (e) { } }
   componentDidMount() { var self = this; if (!this.preview) { this.chTimer = setInterval(function () { try { self.checkChallenges(); } catch (e) { } }, 4000); this.booting = true; var bootEnd = function () { if (!self.booting) return; self.booting = false; self.bump(); }; try { document.fonts.ready.then(function () { setTimeout(bootEnd, 250); }); } catch (e) { } setTimeout(bootEnd, 1800); } var un = function () { self.audioUnlock(); }; try { document.addEventListener('pointerdown', un, { passive: true }); document.addEventListener('keydown', un); } catch (e) { }
     /* v5c: no sound while the game is not on screen (app switched, phone locked, tab hidden) */
     this.visH = function () { self.audioHide(document.visibilityState === 'hidden'); }; this.hideH = function () { self.audioHide(true); }; this.showH = function () { self.audioHide(document.visibilityState === 'hidden'); };
-    try { document.addEventListener('visibilitychange', this.visH); window.addEventListener('pagehide', this.hideH); window.addEventListener('pageshow', this.showH); } catch (e) { } if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview && !this.ageNo()) this.netBoot();
+    try { document.addEventListener('visibilitychange', this.visH); window.addEventListener('pagehide', this.hideH); window.addEventListener('pageshow', this.showH); } catch (e) { }
+    this.rszH = function () { if (self.g && self.state.screen === 'game') self.bump(); }; try { window.addEventListener('resize', this.rszH); } catch (e) { } setTimeout(function () { self.fitCheck(); }, 400); if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview && !this.ageNo()) this.netBoot();
     /* desktop: keys 1 to 4 answer; the browser's install offer is kept for later (Add to Home Screen) */
     this.keyFn = function (e) { try { var k = '1234'.indexOf(e.key); if (k < 0 || e.key === '' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; var S = self.state, tg = e.target && e.target.tagName; if (S.screen !== 'game' || S.exit || S.report || S.help || tg === 'INPUT' || tg === 'TEXTAREA') return; self.answer(k); } catch (x) { } };
     this.bipFn = function (e) { try { e.preventDefault(); } catch (x) { } self.bip = e; };
@@ -1607,6 +1608,7 @@ class Component extends React.Component {
   toggleCb() { var self = this; this.setState({ cb: !this.state.cb }, function () { self.saveSettings(); }); }
   isLight() { var t = this.state.theme; if (t === 'light') return true; if (t === 'system') { try { return window.matchMedia('(prefers-color-scheme: light)').matches; } catch (e) { } } return false; }
   componentDidUpdate() {
+    this.fitCheck();
     var g = this.g;
     if (!g || g.kind || this.state.screen !== 'game' || this.frozen) return; /* g.kind: quiz and floor duels have no card turn timer (a floor duel on your turn crashed here) */
     var mine = g.turn === 0 && g.winner < 0 && !this.result;
@@ -1787,6 +1789,19 @@ class Component extends React.Component {
   }
   clearTimers() { if (this.clk) this.clkStop(0.05); if (this.fm) this.fmStop(0.3); this.timers.forEach(function (t) { clearTimeout(t); }); this.timers = []; this.aiTimer = null; this.ticking = false; this.tm = null; this.tKey = null; }
   bump(cb) { this.setState({ v: this.state.v + 1 }, cb); }
+  /* v5c: on a phone the answers go one per row, as big as the screen allows; only when the question does not fit that way they go 2 x 2 */
+  fitCheck() {
+    var g = this.g; if (!g || (g.kind !== 'quiz' && g.kind !== 'floor') || this.state.screen !== 'game' || typeof window === 'undefined') return;
+    var key = (g.kind === 'floor' ? 'f' + (g.q ? g.q.id || g.q.txt || '' : '') : g.i) + ':' + (g.phase === 'intro' ? 'i' : 'q') + ':' + window.innerWidth + 'x' + window.innerHeight;
+    if (key !== this.fitKey) { this.fitKey = key; var was = g.fit || 0; g.fit = 0; this.fitPending = g.phase !== 'intro'; if (was) { this.bump(); return; } }
+    if (!this.fitPending) return;
+    var q = window.innerWidth < 700 ? document.querySelector('.tw .qgame') : null;
+    if (!q || q.scrollHeight <= q.clientHeight + 2) { this.fitPending = false; return; }
+    /* too tall: first a smaller picture (photo questions), then lower answer rows, then answers 2 x 2 */
+    if (!g.fit && document.querySelector('.tw .qgame .q-img')) { g.fit = 1; this.bump(); return; }
+    if ((g.fit || 0) < 2) { g.fit = 2; this.bump(); return; }
+    this.fitPending = false; if (g.fit < 3) { g.fit = 3; this.bump(); }
+  }
   el(id) { return document.getElementById(id); }
   rootEl() { return document.querySelector('.tw'); }
   pf(p) { return (this.players && this.players[p]) || (p === 0 ? this.meProfile() : botProfile(p - 1, p - 1)); }
@@ -4212,7 +4227,7 @@ class Component extends React.Component {
           var who = []; if (rev) for (var p = 0; p < g.n; p++) if (g.picks[p] === i) { var pr = self.pf(p); who.push({ name: pr.name, avCls: pr.av, look: pr.look }); }
           return { label: o, key: String(i + 1), cls: cls, shapeD: SHAPES[SHAPE_OF[OPT_C[i]]], i: i, go: self['answer' + i], dis: rev || g.picks[0] != null || g.phase !== 'q', who: who, hasWho: who.length > 0, aria: 'Answer ' + (i + 1) + ': ' + o }; });
         V.optsCls = 'opts' + (V.opts.length && V.opts.every(function (o) { return String(o.label || '').length <= 14; }) ? ' short' : '');
-        V.optsCls += g.phase === 'read' ? ' reading' : '';
+        V.optsCls += (g.phase === 'read' ? ' reading' : '') + (g.fit === 2 ? ' tight' : g.fit === 3 ? ' tight grid2' : ''); if (g.fit) V.q.cardCls += ' fitimg' + (g.fit === 3 ? ' fit3' : '');
         V.showTip = S.tip && g.i === 0 && g.phase === 'q' && this.source !== 'cup' && !this.tut2 && !this.prof.tutDone;
       } else {
         var myT = g.turn === 0, fl2 = g.flash, fq = g.q || { q: '', opts: [] };
@@ -4221,6 +4236,7 @@ class Component extends React.Component {
           canPass: myT && g.phase === 'q', passLabel: 'Pass (−' + CFG.rules.floorPenalty + ' s)', rule: 'A right answer hands the clock to your opponent. Wrong or pass costs ' + CFG.rules.floorPenalty + ' s. First clock to zero loses.' };
         V.opts = fq.opts.map(function (o, i) { var cls = 'opt c-' + OPT_C[i]; if (fl2 && g.picked === i) cls += fl2.ok ? ' right' : ' wrong'; else if (!myT || fl2) cls += ' dim'; return { label: o, key: String(i + 1), cls: cls, shapeD: SHAPES[SHAPE_OF[OPT_C[i]]], i: i, go: self['answer' + i], dis: !myT || g.phase !== 'q', who: [], hasWho: false, aria: 'Answer ' + (i + 1) + ': ' + o }; });
         V.optsCls = 'opts' + (V.opts.length && V.opts.every(function (o) { return String(o.label || '').length <= 14; }) ? ' short' : '');
+        if (g.fit >= 2) V.optsCls += g.fit === 3 ? ' tight grid2' : ' tight';
       }
       V.meHasEmote = !!this.emo[0]; V.meEmote = this.emo[0] ? this.emo[0].text : '';
       V.hasResult = !!this.result;

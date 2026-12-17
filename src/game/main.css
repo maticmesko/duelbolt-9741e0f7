@@ -2762,3 +2762,6 @@ html.bb-lite .tw .tbig .illu,html.bb-lite .tw .tp-art .illu,html.bb-lite .tw .dl
   .tw .qcard{min-height:0;padding:46px 28px 20px}.tw .qcard{--qimg:22dvh}.tw .qcard.photo:not(.solo){--qimg:15dvh}
   .tw .opt{min-height:74px!important;font-size:20px}.tw .qgame{gap:12px}
 }
+
+/* v5c: the question reads alone for a moment, then the answers are dealt in like cards (the prototype's optIn plays when .reading goes) */
+.tw .opts.reading .opt{animation:none!important;opacity:0;transform:translateY(26px) scale(.92);pointer-events:none}

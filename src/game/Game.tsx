@@ -701,6 +701,8 @@ var QUEST_POOL = [
   { id: 'b_fast3', t: 'Answer 3 right in under 5 seconds', goal: 3, m: 'fast5', r: 60, beg: true }, { id: 'b_topics2', t: 'Try 2 different topics', goal: 2, m: 'topics', r: 50, beg: true }
 ];
 var BEGINNER_LEVEL = 5;
+/* v5c: a duel question shows alone for this long before the answers are dealt; the server clock (and the points) start with the answers */
+var QREAD = 1000;
 var SEASON_EPOCH = Date.UTC(2026, 9, 5) / 864e5;
 var GLOBE_DOTS = (function () {
   var r = TW.rng(7), out = [], cls = ['gdot', 'gdot a', 'gdot c'];
@@ -1742,7 +1744,7 @@ class Component extends React.Component {
     if (pv === 'livewait') { S.liveWait = { name: 'mici_ns', tid: 'cars' }; this.liveW = { t0: Date.now() - 9000, ms: 25000, left: 16 }; return; }
     if (pv === 'consent') { S.consent = true; S.cs = { age: null, ads: false, ana: false, more: false }; return; }
     if (pv === 'terms' || pv === 'privacy') { S.tab = 'profile'; S.legal = pv; return; }
-    if (pv === 'game' || pv === 'reveal' || pv === 'audio' || pv === 'group' || pv === 'vs' || pv === 'coach' || pv === 'bolt' || pv === 'photo' || pv === 'photo2') {
+    if (pv === 'game' || pv === 'reveal' || pv === 'audio' || pv === 'group' || pv === 'vs' || pv === 'coach' || pv === 'bolt' || pv === 'photo' || pv === 'photo2' || pv === 'read') {
       var tid = pv === 'audio' ? 'classical' : pv === 'photo' || pv === 'photo2' ? 'flags' : 'movies', qs = mk(tid, 7), n = pv === 'group' ? 4 : 2;
       if (tid === 'flags') { var allF = mk('flags', 40), phF = allF.filter(function (q) { return q.img && (pv === 'photo' ? !q.txt : !!q.txt); }); qs = allF.filter(function (q) { return !q.img; }).slice(0, 2).concat(phF.slice(0, 5)); }
       if (n === 4) this.players = this.presetPlayers();
@@ -1753,6 +1755,7 @@ class Component extends React.Component {
       if (n === 4) { this.source = 'cup'; g.hits = [2, 1, 2, 0]; }
       this.g = g; S.screen = 'game'; S.tip = false; this.emo = n === 4 ? { 2: { text: 'Too easy' } } : {};
       if (pv === 'vs') { this.vs = { step: 'vs' }; this.source = 'online'; }
+      if (pv === 'read') { g.phase = 'read'; g.picks = []; g.frozenLeft = null; }
       if (pv === 'coach') { g.i = 0; g.qs = qs.slice(0, 3); g.picks = []; g.times = []; g.scores = [0, 0]; g.rights = [0, 0]; g.log = []; g.sec = 15; g.frozenLeft = 12.4; this.tut2 = { said: 'x' }; this.source = 'tutorial'; }
       if (pv === 'bolt') { g.i = 3; g.phase = 'reveal'; g.picks = [qs[3].right, (qs[3].right + 1) % 4]; g.times = [1.2, 3.4]; g.last = [19, 0]; g.scores = [72, 34]; g.bolt = true; g.log = [{ ok: true }, { ok: true }, { ok: false }]; }
       return;
@@ -2153,7 +2156,7 @@ class Component extends React.Component {
       this.setState({ screen: 'game', exit: false, rules: false, emoteOpen: false, v: this.state.v + 1 });
       for (var bi = 0; bi < this.g.i; bi++) this.g.log.push({ ok: false, id: '', q: '', a: '', mine: null });
       /* the first question is asked for while the VS countdown runs (the server starts its clock when the intro ends) */
-      if (!this.preview && !SV.resume) this.srvPre(this.g, this.g.i, this.vsLen() + 850);
+      if (!this.preview && !SV.resume) this.srvPre(this.g, this.g.i, this.vsLen() + 350 + QREAD);
       this.vsIntro(function () { self.nextQ(true); });
     }
   }
@@ -2190,12 +2193,12 @@ class Component extends React.Component {
     g.phase = 'intro'; g.picks = []; g.times = []; g.last = []; g.lastTick = -1; g.bolt = false; g.sent = false; g.mine = null; g.pollN = (g.pollN || 0) + 1; this.bump();
     var lastQ = g.i === g.qs.length - 1 && CFG.rules.lastDouble; this.sfx(lastQ ? 'finalq' : first ? 'qin' : 'swap');
     if (g.baseSec == null) g.baseSec = g.sec;
-    var qi = g.i, intro = SV.resume ? 300 : lastQ ? 2100 : first ? 850 : 1100; SV.resume = false;
+    var qi = g.i, intro = SV.resume ? 300 : lastQ ? 1600 : first ? 350 : 1100; SV.resume = false;
     net.matchSave({ id: SV.id, i: qi, source: this.source });
     /* the question was asked for ahead (during the reveal of the last one, or the VS countdown) with the server clock set to start
        when this intro ends; one that was not (a resumed match, a call that failed) is asked for now */
     if (g.pre && g.pre.qi === qi && g.pre.e) g.pre = null;
-    var resumed = !g.pre || g.pre.qi !== qi; if (resumed) this.srvPre(g, qi, intro);
+    var resumed = !g.pre || g.pre.qi !== qi; if (resumed) this.srvPre(g, qi, intro + QREAD);
     var P = g.pre, t1 = Date.now() + intro, go = function () {
       if (self.g !== g || g.i !== qi || g.phase !== 'intro') return;
       if (P.e) { g.pre = null; self.netMatchFail(P.e, false, function () { SV.resume = true; self.nextQ(); }); return; }
@@ -2203,17 +2206,23 @@ class Component extends React.Component {
       var show = function () {
         if (self.g !== g || g.i !== qi || g.phase !== 'intro') return;
         var im = Q.img ? self.preImg(Q.img) : null;
-        if (im && !im.complete && !g.waitImg) { g.waitImg = true; g.imgLoading = true; self.bump(); var fin = function () { if (!g.waitImg) return; g.waitImg = false; g.imgLoading = false; start(); }; im.addEventListener('load', fin); im.addEventListener('error', fin); setTimeout(fin, 900); return; }
-        start();
+        if (im && !im.complete && !g.waitImg) { g.waitImg = true; g.imgLoading = true; self.bump(); var fin = function () { if (!g.waitImg) return; g.waitImg = false; g.imgLoading = false; read(); }; im.addEventListener('load', fin); im.addEventListener('error', fin); setTimeout(fin, 900); return; }
+        read();
       };
-      var d = Math.max(g.srvT0, resumed ? t1 : 0) - Date.now(); if (d > 8) self.later(show, d); else show();
+      var d = Math.max(g.srvT0 - QREAD, resumed ? t1 : 0) - Date.now(); if (d > 8) self.later(show, d); else show();
     };
     if (P.r || P.e) go(); else P.cb = go;
+    /* v5c: the question alone first (QREAD), then the answers are dealt when the server clock starts */
+    function read() {
+      var Q = g.qs[g.i]; if (!self.g || self.g !== g || g.i !== qi || g.phase !== 'intro') return; g.waitImg = false;
+      if (Q.img) self.sfx('photo'); if (g.audio) self.playTune(Q.tune);
+      var d = g.srvT0 - Date.now(); if (d <= 60) { start(); return; }
+      g.phase = 'read'; self.bump(); self.later(start, d);
+    }
     function start() {
-      var Q = g.qs[g.i]; if (!self.g || self.g !== g) return; g.waitImg = false;
-      g.phase = 'q'; g.t0 = g.srvT0; self.bump(); if (Q.img) self.sfx('photo');
+      var Q = g.qs[g.i]; if (!self.g || self.g !== g || g.i !== qi || (g.phase !== 'read' && g.phase !== 'intro')) return; g.waitImg = false;
+      g.phase = 'q'; g.t0 = g.srvT0; g.dealAt = Date.now(); self.bump();
       [0, 1, 2, 3].forEach(function (k) { self.later(function () { self.snd('deal'); }, k * 70); });
-      if (g.audio) self.playTune(Q.tune);
       /* the other seats: the server says when each tap lands (never what it is before the reveal) */
       g.others.forEach(function (o) {
         var p = SV.pOf[o.seat]; if (p == null || o.lands_at == null || o.lands_at >= g.deadline) return;
@@ -2296,7 +2305,7 @@ class Component extends React.Component {
     this.bump();
     var hold = CFG.rules.revealMs + (this.tut2 ? 1600 : 0), nx = g.i + 1, lastN = nx === g.qs.length - 1 && CFG.rules.lastDouble;
     /* the next question is asked for now, with its clock set to start when this reveal and its intro are over */
-    if (!r.finished && nx < g.qs.length && !this.preview) { this.srvPre(g, nx, hold + (lastN ? 2100 : 1100)); net.matchSave({ id: SV.id, i: nx, source: this.source }); }
+    if (!r.finished && nx < g.qs.length && !this.preview) { this.srvPre(g, nx, hold + (lastN ? 1600 : 1100) + QREAD); net.matchSave({ id: SV.id, i: nx, source: this.source }); }
     /* the last question shown from answers that came ahead: the server closes the match (result and rewards) while the reveal is on screen */
     if (r.local && nx >= g.qs.length) net.match({ action: 'reveal', match_id: SV.id, q_index: g.i }).then(function (x) { if (self.g !== g || g.phase === 'over' || !x.finished) return; g.fin = x.finished; if (g.finCb) g.finCb(); }, function () { });
     this.later(function () {
@@ -4192,7 +4201,7 @@ class Component extends React.Component {
           clock: g.kind === 'floor' ? g.clocks[p].toFixed(1) : '', clockPct: g.kind === 'floor' ? Math.round(100 * g.clocks[p] / CFG.rules.floorSec) : 0, low: g.kind === 'floor' && g.clocks[p] < 5 }; });
       V.qPlayersCls = 'qplayers n' + g.n;
       if (g.kind === 'quiz') {
-        var Q = g.qs[Math.min(g.i, g.qs.length - 1)], left = g.frozenLeft != null ? g.frozenLeft : g.phase === 'q' ? Math.max(0, g.sec - (Date.now() - g.t0) / 1000) : g.phase === 'intro' ? g.sec : 0, rev = g.phase === 'reveal', last = g.i === g.qs.length - 1 && CFG.rules.lastDouble;
+        var Q = g.qs[Math.min(g.i, g.qs.length - 1)], left = g.frozenLeft != null ? g.frozenLeft : g.phase === 'q' ? Math.max(0, g.sec - (Date.now() - g.t0) / 1000) : g.phase === 'intro' || g.phase === 'read' ? g.sec : 0, rev = g.phase === 'reveal', last = g.i === g.qs.length - 1 && CFG.rules.lastDouble;
         var streak = 0; for (var li2 = g.log.length - 1; li2 >= 0 && g.log[li2].ok; li2--) streak++;
         V.q = { introCls: 'qintro' + (last && g.phase === 'intro' ? ' lastq' : ''), lastIntro: !!(last && g.phase === 'intro'), topic: gt.name, round: 'Question ' + Math.min(g.i + 1, g.qs.length) + ' of ' + g.qs.length, intro: g.phase === 'intro', showQ: g.phase !== 'intro', last: last, introBig: last ? 'Last question' : 'Question ' + (g.i + 1), introSub: last ? 'Counts as two right answers' : gt.name, introCard: qCard(last ? 'amber' : OPT_C[g.i % 4], last ? '×2' : String(g.i + 1)),
           text: g.audio ? 'Which piece is this?' : Q.txt, hasText: g.audio || !!Q.txt, srText: Q.q, noText: !g.audio && !Q.txt, hasImg: !!Q.img, img: Q.img, bg: Q.img ? "url('" + Q.img + "')" : 'none', alt: Q.alt || 'Photo for this question', imgCls: 'q-img' + (g.imgLoading ? ' loading' : '') + (Q.qt === 'photo' ? ' solo' : ''), audio: !!g.audio, secs: Math.ceil(left), ring: (163.4 * (1 - left / g.sec)).toFixed(1), ringCls: 'ring-t' + (left < 3.5 && g.phase === 'q' ? ' low' : '') + (rev ? ' done' : ''),
@@ -4203,6 +4212,7 @@ class Component extends React.Component {
           var who = []; if (rev) for (var p = 0; p < g.n; p++) if (g.picks[p] === i) { var pr = self.pf(p); who.push({ name: pr.name, avCls: pr.av, look: pr.look }); }
           return { label: o, key: String(i + 1), cls: cls, shapeD: SHAPES[SHAPE_OF[OPT_C[i]]], i: i, go: self['answer' + i], dis: rev || g.picks[0] != null || g.phase !== 'q', who: who, hasWho: who.length > 0, aria: 'Answer ' + (i + 1) + ': ' + o }; });
         V.optsCls = 'opts' + (V.opts.length && V.opts.every(function (o) { return String(o.label || '').length <= 14; }) ? ' short' : '');
+        V.optsCls += g.phase === 'read' ? ' reading' : '';
         V.showTip = S.tip && g.i === 0 && g.phase === 'q' && this.source !== 'cup' && !this.tut2 && !this.prof.tutDone;
       } else {
         var myT = g.turn === 0, fl2 = g.flash, fq = g.q || { q: '', opts: [] };

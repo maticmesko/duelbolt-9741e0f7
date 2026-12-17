@@ -996,13 +996,14 @@ var SFX_DEF = {
   whoosh: ['bb_sfx_whoosh', 0.7], vszap: ['bb_sfx_vs_zap', 0.75], stamp: ['bb_sfx_stamp', 0.75], pop: ['bb_sfx_pop', 0.7], buy: ['bb_sfx_buy', 0.75], equip: ['bb_sfx_equip', 0.6],
   ping: ['bb_sfx_search_ping', 0.45], combo: ['bb_sfx_combo', 0.7], lvlbig: ['bb_sfx_levelup_big', 0.85, 1], promote: ['bb_sfx_promote', 0.85, 1], xptick: ['bb_sfx_xp_tick', 0.35],
   copy: ['bb_sfx_copy', 0.55], photo: ['bb_sfx_photo', 0.55], tour: ['bb_sfx_tour', 0.5], draw: ['bb_sfx_draw', 0.75, 1], perfect: ['bb_sfx_perfect', 0.85, 1],
+  chestshake: ['bb_sfx_chest_shake', 0.6], chestopen: ['bb_sfx_chest_open', 0.7], goalpip: ['bb_sfx_goal_pip', 0.45], goaldone: ['bb_sfx_goal_done', 0.75], star: ['bb_sfx_star', 0.5],
   win: [['bb_st_win1', 'bb_st_win2'], 0.9, 1], lose: ['bb_st_lose', 0.85, 1], found: ['bb_st_reveal1', 0.85, 1], bigreveal: ['bb_st_reveal2', 0.9, 1]
 };
 var MUSIC_DEF = { hub: ['bb_mus_welcome1', 'bb_mus_welcome2'], lobby: ['bb_mus_lobby1', 'bb_mus_lobby2'], quiz: ['bb_mus_quiz1', 'bb_mus_quiz2'], tense: ['bb_mus_tense'], hard: ['bb_mus_hard'] };
 /* Floor music: HARD light part, then the strong part from 1:32 timed so its peak (2:01) lands on the losing clock's zero */
 var FM = { strongAt: 92.0, climax: 121.0, beat: 0.53182, bar: 2.12728, loopFrom: 88.6, loopTo: 54.463, trigger: 10 };
 var FLOOR_LOOP = 32.011088, FLOOR_TICK = FLOOR_LOOP / 32, FLOOR_LEAD = 0.00698;
-var SFX_PRELOAD = ['floorclock', 'floorout', 'lvlbig', 'promote', 'buy', 'equip', 'copy', 'tour', 'draw', 'perfect', 'pop', 'ping', 'whoosh', 'vszap', 'stamp', 'combo', 'photo', 'xptick', 'swap', 'tap', 'play', 'tab', 'open', 'close', 'select', 'deselect', 'error', 'toast', 'shuffle', 'join', 'count', 'go', 'qin', 'deal', 'lock', 'correct', 'fast', 'wrong', 'timeup', 'tick', 'urgent', 'opp', 'reveal', 'point', 'land', 'finalq', 'win', 'lose', 'found', 'bigreveal', 'coin', 'coins', 'ding', 'reward', 'streak', 'volt', 'on', 'off'];
+var SFX_PRELOAD = ['chestshake', 'chestopen', 'goalpip', 'goaldone', 'star', 'floorclock', 'floorout', 'lvlbig', 'promote', 'buy', 'equip', 'copy', 'tour', 'draw', 'perfect', 'pop', 'ping', 'whoosh', 'vszap', 'stamp', 'combo', 'photo', 'xptick', 'swap', 'tap', 'play', 'tab', 'open', 'close', 'select', 'deselect', 'error', 'toast', 'shuffle', 'join', 'count', 'go', 'qin', 'deal', 'lock', 'correct', 'fast', 'wrong', 'timeup', 'tick', 'urgent', 'opp', 'reveal', 'point', 'land', 'finalq', 'win', 'lose', 'found', 'bigreveal', 'coin', 'coins', 'ding', 'reward', 'streak', 'volt', 'on', 'off'];
 // legacy event names used across the code → DUELBOLT sounds
 var SND_MAP = { color: 'select', deal: 'deal', play: 'lock', tick: 'tick', bad: 'error', join: 'join', full: 'play', coin: 'coin', emote: 'eget', skip: 'press', twist: 'correct', win: 'win', lose: 'lose', rev: 'reveal', pen: 'penalty', draw: 'tap', chain: 'reveal', jump: 'fast' };
 
@@ -1058,7 +1059,7 @@ function topicFollowers(tid) { return 80 + hashStr(tid + 'fol') % 2400; }
 var TPAL = ['coral', 'teal', 'violet', 'amber', 'sky', 'pink'];
 /* topic colour that leads the duel screens (v5): a hand-picked hex per topic, else the palette colour */
 var PAL_HEX = { coral: '#FF7A66', teal: '#34D1BF', violet: '#AC8FFF', amber: '#FFC447', sky: '#6FA8FF', pink: '#FF8FC0' };
-var TOPIC_HEX = {"capitals":"#3E7BFA","geo":"#22A06B","europe":"#3446C2","flags":"#E94B4B","rivers":"#1593D1","islands":"#13B5A4","mountains":"#6E63E6","usstates":"#C2384F","landmarks":"#EE9B2F","space":"#5236C9","body":"#F05A78","science":"#17A2B8","chemistry":"#2DB46E","physics":"#3A6FE0","dinosaurs":"#7AA63A","weather":"#3FA9F5","math":"#8A5CF0","inventions":"#F2B21B","animals":"#D9772B","oceans":"#1B7FD6","birds":"#E8B23A","plants":"#3FA34D","pets":"#EF6F5E","football":"#1FA05A","olympics":"#2E6BE6","tennis":"#D9673A","basketball":"#4A47B8","f1":"#DE3A3A","winter":"#5AB4E8","cycling":"#F2C230","movies":"#E8485C","tv":"#7B5CE6","animated":"#F2A23A","heroes":"#3D5AE0","sitcoms":"#F26FA0","pop":"#F25C9A","retro":"#8E5CF0","classical":"#A34F8F","folk":"#D98B3A","rock":"#303652","hiphop":"#6C4BD8","eurovision":"#4C6FFF","instruments":"#D9733A","history":"#C8913A","egypt":"#E0B03A","rome":"#D2553D","ww2":"#6B7A3C","explorers":"#2A8C8C","food":"#F26B4F","coffee":"#8C5A3C","cars":"#2F7DE1","fashion":"#E35DA6","desserts":"#F28FB0","art":"#9B5DE5","books":"#2F8F6B","words":"#F2B33A","myth":"#3A3F9E","architecture":"#4C86C6","games":"#7A4FE0","boardgames":"#2FA88A","chess":"#3A3F5C","internet":"#2F8CF0"};
+var TOPIC_HEX = {"capitals":"#4984FF","geo":"#22A06B","europe":"#7582DD","flags":"#EE5050","rivers":"#1593D1","islands":"#13B5A4","mountains":"#847BED","usstates":"#D56275","landmarks":"#EE9B2F","space":"#8B78DE","body":"#F05A78","science":"#17A2B8","chemistry":"#2DB46E","physics":"#5584E8","dinosaurs":"#7AA63A","weather":"#3FA9F5","math":"#9A70F5","inventions":"#F2B21B","animals":"#D9772B","oceans":"#1D8AE8","birds":"#E8B23A","plants":"#3FA34D","pets":"#EF6F5E","football":"#1FA05A","olympics":"#4F84EE","tennis":"#D9673A","basketball":"#8280D1","f1":"#E75A5A","winter":"#5AB4E8","cycling":"#F2C230","movies":"#ED4D61","tv":"#8F74ED","animated":"#F2A23A","heroes":"#6A81EB","sitcoms":"#F26FA0","pop":"#F25C9A","retro":"#9D70F5","classical":"#BC6EA9","folk":"#D98B3A","rock":"#7886C7","hiphop":"#9076E5","eurovision":"#607FFF","instruments":"#D9733A","history":"#C8913A","egypt":"#E0B03A","rome":"#DA654E","ww2":"#7E9044","explorers":"#2A9696","food":"#F26B4F","coffee":"#B87852","cars":"#3D88E8","fashion":"#E35DA6","desserts":"#F28FB0","art":"#A66CEB","books":"#2F9971","words":"#F2B33A","myth":"#7C80D2","architecture":"#518BCB","games":"#9673EA","boardgames":"#2FA88A","chess":"#7B86C3","internet":"#2F8CF0"};
 function topicHex(tid) { return TOPIC_HEX[tid] || PAL_HEX[tColor(tid)] || '#FF7A66'; }
 function tcls(tid) { return 'tc-' + tColor(tid) + ' tt-' + tid; }
 function setTopicColour(tid) { try { var hx = topicHex(tid); if (document.documentElement.style.getPropertyValue('--tc') !== hx) document.documentElement.style.setProperty('--tc', hx); } catch (e) { } }
@@ -3335,6 +3336,10 @@ class Component extends React.Component {
   resultFx() {
     var self = this, gid = this.gid; if (this.preview) return;
     this.sfx('stamp', { delay: 0.05 }); var RQ = this.result && this.result.qu; if (RQ && / win/.test(RQ.titleCls || '')) this.sfx('pop', { delay: 0.35 });
+    /* v5c: the chest, daily goal and mastery cards each get their sound, in time with their animation */
+    if (RQ && RQ.hasChest) { this.sfx('chestshake', { delay: 0.3 }); this.sfx('chestopen', { delay: 1.28 }); this.sfx('coins', { delay: 1.5 }); }
+    if (RQ && RQ.goal) { for (var gi = 0; gi < RQ.goal.n; gi++) this.sfx('goalpip', { delay: 0.55 + gi * 0.14, rate: 1 + gi * 0.12 }); if (RQ.goal.done && / \+\d+ coins$/.test(RQ.goal.label)) this.sfx('goaldone', { delay: 1.0 }); }
+    if (RQ && RQ.mast && RQ.mast.tier > 0) this.sfx('star', { delay: 1.2 });
     if (!this.state.motion) return;
     setTimeout(function () {
       if (self.gid !== gid) return; var root = document.querySelector('.tw .sheet-res'); if (!root) return;

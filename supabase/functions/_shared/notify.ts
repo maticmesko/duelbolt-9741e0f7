@@ -3,6 +3,7 @@
 // Only players who added an email to their account get one, and they can turn it off (prefs.mailCh = false).
 // deno-lint-ignore-file no-explicit-any
 import type { Db } from "./supa.ts";
+import { mailChallenge as tplChallenge } from "./mailTemplates.ts";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/resend";
 const FROM = "DUELBOLT <play@duelbolt.app>";
@@ -14,7 +15,7 @@ export function emailOn(cfg: any): boolean {
 }
 
 // "X challenged you": never throws, a failed email must not fail the challenge.
-export async function mailChallenge(db: Db, cfg: any, toProfileId: string, fromName: string, topicName: string, code: string) {
+export async function mailChallenge(db: Db, cfg: any, toProfileId: string, fromName: string, topicName: string, code: string, topicId = "") {
   try {
     if (!emailOn(cfg)) return;
     const { data: p } = await db.from("profiles").select("user_id, username").eq("id", toProfileId).maybeSingle();
@@ -25,12 +26,8 @@ export async function mailChallenge(db: Db, cfg: any, toProfileId: string, fromN
     const email = u?.user?.email, confirmed = u?.user?.email_confirmed_at;
     if (!email || !confirmed) return;
     const link = `${SITE}/c/${encodeURIComponent(code)}`;
-    const subject = `${fromName} challenged you in ${topicName}`;
-    const html = `<div style="font-family:Arial,sans-serif;font-size:16px;color:#0E1433">
-<p>${esc(fromName)} challenged you in ${esc(topicName)} on DUELBOLT.</p>
-<p>The same 7 questions, play when you like.</p>
-<p><a href="${link}" style="display:inline-block;background:#FF7A66;color:#0E1433;font-weight:bold;text-decoration:none;padding:12px 20px;border-radius:12px">Play the challenge</a></p>
-<p style="font-size:13px;color:#5A6190">You get this because you added your email in DUELBOLT. Turn it off in Settings.</p></div>`;
+    const T = tplChallenge({ from: fromName, topicId, topic: topicName, link, settings: SITE });
+    const subject = T.subject, html = T.html, text = T.text;
     const res = await fetch(`${GATEWAY_URL}/emails`, {
       method: "POST",
       headers: {
@@ -38,7 +35,7 @@ export async function mailChallenge(db: Db, cfg: any, toProfileId: string, fromN
         "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
         "X-Connection-Api-Key": Deno.env.get("RESEND_API_KEY")!,
       },
-      body: JSON.stringify({ from: FROM, to: [email], subject, html }),
+      body: JSON.stringify({ from: FROM, to: [email], subject, html, text }),
     });
     if (!res.ok) console.error(`challenge email failed [${res.status}]: ${await res.text()}`);
   } catch (e) {

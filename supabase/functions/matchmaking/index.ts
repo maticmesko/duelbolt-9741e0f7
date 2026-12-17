@@ -263,7 +263,7 @@ async function challengeCreate(db: Db, me: Caller, topicId: string, toId: string
     await broadcast(db, "player:" + toId, "challenged", { code, from: me.profile.username });
     // email: only with cfg.notify.email on (off until the sending domain exists) and only for players who added an email
     const { data: tp } = await db.from("topics").select("name").eq("id", topicId).maybeSingle();
-    await mailChallenge(db, me.cfg, toId, me.profile.username || "A player", tp?.name || "DUELBOLT", code);
+    await mailChallenge(db, me.cfg, toId, me.profile.username || "A player", tp?.name || "DUELBOLT", code, topicId);
   }
   return { status: "found", match_id: m.id, code, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
 }

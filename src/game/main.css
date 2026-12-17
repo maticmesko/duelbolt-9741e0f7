@@ -2776,3 +2776,55 @@ html.bb-lite .tw .tbig .illu,html.bb-lite .tw .tp-art .illu,html.bb-lite .tw .dl
 
 /* v5c: the question reads alone for a moment, then the answers are dealt in like cards (the prototype's optIn plays when .reading goes) */
 .tw .opts.reading .opt{animation:none!important;opacity:0;transform:translateY(26px) scale(.92);pointer-events:none}
+/* v5d: Volt scenes in the game (same drawings as the emails): idle bob, blink, a wiggling prop and twinkling sparks */
+.tw .vz{display:inline-block;line-height:0;flex:none}
+.tw .vz .vz-svg{width:100%;height:100%;overflow:visible}
+.tw .vz .vz-volt{transform-box:fill-box;transform-origin:50% 100%}
+.tw .vz .vz-eyes{transform-box:fill-box;transform-origin:50% 50%}
+.tw .vz .vz-prop{transform-box:fill-box;transform-origin:50% 60%}
+.tw .vz .vz-spark{transform-box:fill-box;transform-origin:50% 50%}
+.tw:not(.no-motion) .vz .vz-volt{animation:vzBob 2.6s ease-in-out infinite}
+.tw:not(.no-motion) .vz .vz-eyes{animation:vzBlink 4.4s infinite}
+.tw:not(.no-motion) .vz .vz-prop{animation:vzProp 3.2s ease-in-out infinite}
+.tw:not(.no-motion) .vz .vz-spark{animation:vzTw 1.8s ease-in-out infinite}
+@keyframes vzBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes vzBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes vzProp{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-5deg) translateY(-3px)}60%{transform:rotate(4deg) translateY(0)}}
+@keyframes vzTw{0%,100%{transform:scale(.6);opacity:.5}50%{transform:scale(1.15);opacity:1}}
+@media (prefers-reduced-motion:reduce){.tw .vz *{animation:none!important}}
+html.bb-lite .tw .vz *{animation:none!important}
+/* end of a duel: a bigger Volt with trophy / rematch arrow / equals, peeking over the sheet */
+.tw .sheet-res .res-volt{position:relative;top:auto;right:auto;left:auto;display:block;width:170px;height:100px;margin:-8px auto -10px;animation:voltPeekC .6s cubic-bezier(.2,1.5,.4,1) .5s both;filter:none}
+.tw .sheet-res .res-volt .vz{width:100%;height:100%}
+.tw:not(.no-motion) .res-volt.win .volt{animation:none}
+@keyframes voltPeekC{from{transform:translateY(40px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+/* level up: the level number large in a gold badge, the old number flips away */
+.tw .lvl-up .lv-volt{width:200px;height:118px;margin:-96px auto -6px}
+.tw .lvl-up .lv-volt .vz{width:100%;height:100%}
+.tw .lvl-up .lv-k{font-family:var(--disp);font-size:26px;font-weight:900;letter-spacing:0;text-transform:none;color:#FFC447}
+.tw .lv-badge{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:148px;height:148px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE08A,#FFC447 45%,#E39A1F);box-shadow:inset 0 -8px 0 rgba(150,80,0,.35),0 0 0 6px rgba(255,196,71,.25),0 18px 40px -10px rgba(255,196,71,.7);color:#0E1433;overflow:hidden}
+.tw .lv-bk{font-family:var(--disp);font-size:13px;font-weight:900;letter-spacing:.14em;opacity:.75;margin-top:6px}
+.tw .lv-num,.tw .lv-prev{font-family:var(--disp);font-weight:900;font-size:76px;line-height:.95;font-variant-numeric:tabular-nums}
+.tw .lv-prev{position:absolute;left:0;right:0;top:34px;text-align:center;opacity:0}
+.tw:not(.no-motion) .lv-prev{animation:lvPrev .7s ease-in .35s both}
+.tw:not(.no-motion) .lv-num{animation:lvNew .6s cubic-bezier(.2,1.7,.4,1) .95s both}
+@keyframes lvPrev{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-70px) scale(.7)}}
+@keyframes lvNew{0%{opacity:0;transform:translateY(60px) scale(.6)}100%{opacity:1;transform:none}}
+.tw .lvl-up .lv-r{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:18px;font-weight:800;color:#fff}
+.tw .lvl-up .lv-r b{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#A9B2DB}
+/* Home: Volt's line of the day */
+.tw .hv{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:6px 14px 6px 4px;border:0;border-radius:22px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tw .hv:hover{background:rgba(255,255,255,.08)}
+.tw .hv-art{width:112px;height:66px;margin:-10px 0 -4px}
+.tw .hv-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tw .hv-b b{font-family:var(--disp);font-size:16px;font-weight:900;line-height:1.2;color:#fff}
+.tw .hv-b span{font-size:14px;line-height:1.35;color:var(--muted)}
+.tw .hv-cta{flex:none;padding:9px 16px;border-radius:14px;background:#FF7A66;color:#0E1433;font-weight:900;font-size:14px;box-shadow:0 4px 0 #C24A3B}
+@media (max-width:420px){.tw .hv-art{width:92px;height:56px}.tw .hv-b b{font-size:15px}.tw .hv-b span{font-size:13px}}
+/* streak card, toasts, empty states, lobby */
+.tw .streak-card{position:relative}
+.tw .st-volt{position:absolute;right:6px;top:-30px;width:130px;height:77px;pointer-events:none}
+.tw .toast.has-volt{display:flex;align-items:center;gap:8px;padding-left:6px}
+.tw .toast-volt{width:34px;height:37px;margin:-8px 0 -6px}
+.tw .empty-volt{display:block;width:180px;height:106px;margin:6px auto -4px}
+.tw .lb-volt{display:block;width:150px;height:88px;margin:0 auto -6px}

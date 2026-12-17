@@ -1163,7 +1163,7 @@ class Component extends React.Component {
     var up = N.league_to > N.league_from, down = N.league_to < N.league_from, lg = (LEAGUES[N.league_to] || LEAGUES[0]).n;
     var msg = up ? 'New week. You moved up to ' + lg + ' league.' : down ? 'New week. You dropped to ' + lg + ' league.' : coins ? 'New week.' : '';
     if (coins) msg += ' Tournament prize: +' + coins + ' coins.';
-    if (!msg) return; if (up || coins) this.sfx('promote'); this.toast(msg);
+    if (!msg) return; if (up || coins) this.sfx('promote'); this.toast(msg, up ? 'wow' : down ? 'sad' : 'happy');
   }
   /* a claim or a shop action: the server decides and answers with the new wallet */
   netAct(action, extra, snd, then) {
@@ -1182,7 +1182,7 @@ class Component extends React.Component {
     loader().then(function (rows) { B[key] = { rows: rows || [], at: Date.now() }; self.bump(); }, function () { B[key] = { rows: (c && c.rows) || [], at: Date.now() - 45000 }; self.bump(); });
     return c ? c.rows : null;
   }
-  netFail(e) { if (e && e.code === 'beta') return; this.toast((e && e.message) || 'Something went wrong. Try again.'); }
+  netFail(e) { if (e && e.code === 'beta') return; this.toast((e && e.message) || 'Something went wrong. Try again.', 'think'); }
   /* the settings that live in the server prefs; netBoot keeps a copy so a change made while the boot is still running is not overwritten by the server values */
   prefsNow() { var S = this.state, P = this.prof; return { sound: S.sound, music: S.music, theme: S.theme, cb: S.cb, motion: S.motion, haptics: S.haptics, mode: S.mode, favs: (P.favs || []).slice(), tutDone: !!P.tutDone, tourDone: !!P.tourDone }; }
   netBoot() { var self = this, k = this.bootK = (this.bootK || 0) + 1; this.prefs0 = this.prefsNow(); net.boot().then(function (r) { if (k !== self.bootK) return; self.netApply(r); }).catch(function (e) { if (k === self.bootK) self.netFail(e); }); }
@@ -1811,7 +1811,7 @@ class Component extends React.Component {
     for (var i = 0; i < 6; i++) { s += a[Math.floor(Math.random() * a.length)]; if (i === 2) s += '-'; }
     return s;
   }
-  toast(t) { var self = this, k = ++this.toastK; if (this.state.screen !== 'game') this.sfx('toast'); this.toastText = t; this.bump(); setTimeout(function () { if (self.toastK === k) { self.toastText = ''; self.bump(); } }, 2600); }
+  toast(t, mood) { var self = this, k = ++this.toastK; if (this.state.screen !== 'game') this.sfx('toast'); this.toastText = t; this.toastMood = mood || (this.state.screen !== 'game' ? 'happy' : ''); this.bump(); setTimeout(function () { if (self.toastK === k) { self.toastText = ''; self.bump(); } }, 2600); }
   haptic(p) { if (!this.state.haptics) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } }
   toggleSound() { var self = this; this.setState({ sound: !this.state.sound }, function () { self.saveSettings(); if (self.state.sound) { self.audioUnlock(); self.sfx('on'); } }); }
   toggleMuteAll() { var S = this.state, self = this, any = S.sound || S.music;
@@ -3883,6 +3883,14 @@ class Component extends React.Component {
       else { o.sub = (c.res === 'won' ? 'You won ' : c.res === 'lost' ? 'They won ' : 'Draw ') + (c.me ? c.me.h : 0) + ' : ' + (c.them ? c.them.h : 0) + ' in ' + tn; o.label = 'Rematch'; o.hasGo = true; o.go = function () { self.chRematch(c); }; }
       return o; });
     V.hasCh = V.chItems.length > 0; V.chTurn = CH.filter(function (c) { return c.state === 'play'; }).length; V.chTitle = V.chTurn ? 'Your turn' : 'Challenges';
+    /* v5d: Volt greets on Home with the one thing worth doing now (a challenge, the streak, the Daily Duel, or just a duel) */
+    var dnH = dayNum(this.now()), stH = P.streak || { count: 0, last: -1 }, turnC = CH.filter(function (c) { return c.state === 'play'; })[0], DIh = this.dailyInfo(), dlTodo = !!DIh && !(P.daily && P.daily.key === DIh.key && P.daily.done);
+    var hrH = new Date(this.now()).getHours(), hiW = hrH < 5 ? 'Still up' : hrH < 12 ? 'Good morning' : hrH < 18 ? 'Hi' : 'Good evening', nmH = P.name ? ', ' + P.name : '';
+    if (noTopics) V.homeVolt = null;
+    else if (turnC) V.homeVolt = { mood: 'wow', prop: 'vs', title: turnC.friend + ' is waiting for you!', text: 'Your turn in ' + topicById(turnC.tid).name + '. Same 7 questions.', cta: 'Play', go: function () { self.playChallenge(turnC); } };
+    else if (stH.count >= 1 && stH.last === dnH - 1) V.homeVolt = { mood: 'sad', prop: 'flame', title: 'Don\u2019t lose your ' + stH.count + '-day streak!', text: 'One duel today keeps it alive.', cta: 'Play', go: function () { self.heroPlay(); } };
+    else if (dlTodo) V.homeVolt = { mood: 'happy', prop: 'calendar', title: hiW + nmH + '!', text: 'Today\u2019s Daily Duel: ' + DIh.topic + '. Ready?', cta: 'Play', go: function () { self.playDaily(); } };
+    else V.homeVolt = { mood: 'happy', prop: stH.count >= 2 ? 'flame' : 'trophy', title: stH.count >= 2 ? stH.count + '-day streak. Nice!' : hiW + nmH + '!', text: 'Ready for another duel?', cta: 'Play', go: function () { self.heroPlay(); } };
     V.homeTopicsN = V.homeTopics.length;
     var pk = function (t) { var v = tView(t); v.illu = illuView(t.id); v.cls = 'pk-row ' + tcls(t.id); v.go = function () { self.pickTopic(t.id); }; return v; };
     V.showPicker = !!S.picker && S.screen === 'hub'; V.pickRandCls = 'pk-row pk-rand' + (S.pickSpin ? ' spinning' : '');
@@ -3944,7 +3952,7 @@ class Component extends React.Component {
     var STK = P.streak, dn = dayNum(now), playedToday = STK.last === dn;
     var week = [];
     for (var di = 6; di >= 0; di--) { var dd = new Date(now - di * 864e5); var on = STK.count > 0 && (dn - di) <= STK.last && (dn - di) > STK.last - STK.count; week.push({ label: 'SMTWTFS'.charAt(dd.getDay()), cls: 'dw' + (on ? ' on' : '') + (di === 0 ? ' today' : '') }); }
-    V.st = { canStory: STK.count >= 2, count: STK.count, daysWord: STK.count === 1 ? 'day' : 'days', week: week,
+    V.st = { voltMood: STK.count >= 2 ? 'happy' : STK.count === 1 ? 'wow' : 'sad', canStory: STK.count >= 2, count: STK.count, daysWord: STK.count === 1 ? 'day' : 'days', week: week,
       note: playedToday ? 'Today counts. See you tomorrow' : STK.count ? 'Play a game today to keep it' : 'Play a game to start a streak',
       freeze: STK.freezeWeek === weekNum(now) ? 'Your weekly freeze is used. Miss a day now and the streak resets.' : 'One free freeze per week: miss a single day and your streak survives.',
       miles: STREAK_MILES.map(function (ms) { var cl = STK.claimed.indexOf(ms.day) >= 0; return { day: ms.day, reward: rewardLabel(ms.r), canClaim: STK.count >= ms.day && !cl, claimed: cl, cls: 'ms' + (STK.count >= ms.day ? ' got' : ''), claim: function () { self.claimStreak(ms); } }; }) };
@@ -4105,8 +4113,8 @@ class Component extends React.Component {
     V.showShare = !!this.share;
     if (this.share) { var sh = this.share; V.share = { illu: illuView(sh.tid || this.prof.lastT || TOPICS[0].id), artCls: 'sc-art ' + tcls(sh.tid || this.prof.lastT || TOPICS[0].id), cls: 'scard ' + sh.cls, kicker: sh.k, big: sh.big, sub: sh.sub, c1: sh.c1, c2: sh.c2, hint: S.shareMsg || 'On your phone, pick Instagram or Facebook → Story. On a computer the image is saved.', copyLabel: 'Save image' }; }
     else V.share = { c1: fakeCard('coral', 'num', 1), c2: fakeCard('coral', 'num', 1) };
-    V.showLevelUp = !!this.lvUp && !this.ad && (!this.lvUp.at || Date.now() >= this.lvUp.at || !this.result); V.lv = this.lvUp || {};
-    V.hasToast = !!this.toastText; V.toast = this.toastText;
+    V.showLevelUp = !!this.lvUp && !this.ad && (!this.lvUp.at || Date.now() >= this.lvUp.at || !this.result); V.lv = this.lvUp ? Object.assign({ prev: Math.max(1, (this.lvUp.level || 2) - 1) }, this.lvUp, { reward: String(this.lvUp.reward || '').replace(/^Unlocked:\s*/i, '') }) : {};
+    V.hasToast = !!this.toastText; V.toast = this.toastText; V.toastMood = this.toastText ? this.toastMood || '' : '';
     V.hasAd = !!this.ad;
     if (this.ad) {
       var A = this.ad, aleft = A.frozenLeft != null ? A.frozenLeft : Math.max(0, A.secs - (Date.now() - A.t0) / 1000);
@@ -4241,6 +4249,7 @@ class Component extends React.Component {
       V.meHasEmote = !!this.emo[0]; V.meEmote = this.emo[0] ? this.emo[0].text : '';
       V.hasResult = !!this.result;
       V.resVoltCls = 'res-volt ' + (this.result && this.result.w === 0 ? 'volt-wow win' : 'volt-think');
+      var RQv = this.result && this.result.qu, rt = RQv ? RQv.titleCls || '' : ''; V.resScene = / draw/.test(rt) ? { mood: 'happy', prop: 'equals' } : this.result && this.result.w === 0 ? { mood: 'happy', prop: 'trophy' } : { mood: 'think', prop: 'rematch' };
       if (this.result) {
         V.res = this.result; V.res.canDouble = rewardOn && !this.result.doubled && adsLeft > 0 && this.result.coins > 0; V.res.doubleLabel = 'Watch a video for +' + this.result.coins + ' coins'; var rsp = this.lastDuelSp; V.res.hasSp = !!rsp; V.res.spLogo = rsp ? rsp.c.img : ''; V.res.spGo = function () { self.sponsorClick(rsp); }; var FXV = this.fxView(P.eq.fx || 'confetti', this.result.w === 0 && m); V.hasConfetti = FXV.hasConfetti; V.confetti = FXV.confetti; V.fireworks = FXV.fireworks; V.hasFireworks = FXV.hasFireworks; V.coinsFx = FXV.coins; V.hasCoinsFx = FXV.hasCoins;
         V.res.notTut = !this.result.tutorial;

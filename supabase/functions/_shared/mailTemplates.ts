@@ -6,7 +6,7 @@
 
 export const MAIL_ASSETS = "https://duelbolt.lovable.app/email";
 const SITE_FONTS = "https://duelbolt.lovable.app/fonts";
-const OPERATOR = "Five Lines Interactive, Matic Meško s.p., Borštnikova ulica 33, 2000 Maribor, Slovenia";
+const OPERATOR = "Five Lines Interactive, Borštnikova ulica 33, 2000 Maribor, Slovenia";
 const TOPIC_HEX: Record<string, string> = {"capitals":"#4984FF","geo":"#22A06B","europe":"#7582DD","flags":"#EE5050","rivers":"#1593D1","islands":"#13B5A4","mountains":"#847BED","usstates":"#D56275","landmarks":"#EE9B2F","space":"#8B78DE","body":"#F05A78","science":"#17A2B8","chemistry":"#2DB46E","physics":"#5584E8","dinosaurs":"#7AA63A","weather":"#3FA9F5","math":"#9A70F5","inventions":"#F2B21B","animals":"#D9772B","oceans":"#1D8AE8","birds":"#E8B23A","plants":"#3FA34D","pets":"#EF6F5E","football":"#1FA05A","olympics":"#4F84EE","tennis":"#D9673A","basketball":"#8280D1","f1":"#E75A5A","winter":"#5AB4E8","cycling":"#F2C230","movies":"#ED4D61","tv":"#8F74ED","animated":"#F2A23A","heroes":"#6A81EB","sitcoms":"#F26FA0","pop":"#F25C9A","retro":"#9D70F5","classical":"#BC6EA9","folk":"#D98B3A","rock":"#7886C7","hiphop":"#9076E5","eurovision":"#607FFF","instruments":"#D9733A","history":"#C8913A","egypt":"#E0B03A","rome":"#DA654E","ww2":"#7E9044","explorers":"#2A9696","food":"#F26B4F","coffee":"#B87852","cars":"#3D88E8","fashion":"#E35DA6","desserts":"#F28FB0","art":"#A66CEB","books":"#2F9971","words":"#F2B33A","myth":"#7C80D2","architecture":"#518BCB","games":"#9673EA","boardgames":"#2FA88A","chess":"#7B86C3","internet":"#2F8CF0"};
 // avatar background colours of the game (look.bg 0..7), for the initial when no avatar picture is given
 const AV_BG = ["#FF7A66", "#34D1BF", "#FFC447", "#AC8FFF", "#6FA8FF", "#FF8FC0", "#7BD88F", "#F2A65A"];

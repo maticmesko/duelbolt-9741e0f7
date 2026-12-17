@@ -33,7 +33,7 @@ describe("question mix per duel", () => {
     MIX.forEach((m, i) => expect(count(R.levelPlan(7, i + 1))).toEqual(m));
   });
   it("each level is exactly one step harder than the one before", () => {
-    const score = (m: number[]) => m[1] + 2 * m[2];
+    const score = (m: number[]) => (m[1] ?? 0) + 2 * (m[2] ?? 0);
     for (let i = 1; i < 15; i++) expect(score(count(R.levelPlan(7, i + 1))) - score(count(R.levelPlan(7, i)))).toBe(1);
   });
   it("runs easy to hard and ends on the hardest question", () => {

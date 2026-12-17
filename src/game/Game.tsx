@@ -1077,7 +1077,7 @@ class Component extends React.Component {
     this.H = ['toggleSound', 'toggleMuteAll', 'toggleMotion', 'toggleHaptics', 'openLobby', 'cancelLobby', 'startNowBots', 'openCpu', 'closeCpu', 'cpuBg', 'playCpu', 'openRoom', 'startRoom',
       'openRules', 'closeRules', 'rulesBg', 'goHome', 'newTable', 'drawCard', 'playPending', 'keepPending', 'cancelPick', 'cancelPickBg', 'askExit', 'cancelExit', 'exitBg', 'doExit',
       'roomHostTab', 'roomJoinTab', 'copyRoom', 'newCode', 'onCode', 'tryJoin', 'codeKey', 'pickClassic', 'pickExtreme', 'multiOne', 'multiAll', 'pressTwist', 'catchIt',
-      'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'onBirthYear', 'csBack', 'bdayYes', 'bdayNo', 'openHelp', 'closeHelp', 'onHelpMsg', 'onHelpEmail', 'helpGo', 'downloadData', 'signInEmail', 'a2hsAdd', 'a2hsLater', 'a2hsOk', 'sendWa', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
+      'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'onBirthYear', 'csBack', 'liveAccept', 'liveDecline', 'liveAsync', 'liveStop', 'bdayYes', 'bdayNo', 'openHelp', 'closeHelp', 'onHelpMsg', 'onHelpEmail', 'helpGo', 'downloadData', 'signInEmail', 'a2hsAdd', 'a2hsLater', 'a2hsOk', 'sendWa', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
       'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'skipAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'closePlayer', 'plFollow', 'plChallenge', 'plBlock', 'plReport', 'plReportGo', 'onGuestName', 'guestKey', 'guestGo', 'sendPlay', 'sendCopy', 'sendMsgr', 'closeSend', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep'];
     this.H.forEach(function (k) { self[k] = self[k].bind(self); });
     this.timers = []; this.gid = 0; this.lock = false; this.frozen = false; this.queue = []; this.banner = null; this.bannerK = 0;
@@ -1398,6 +1398,8 @@ class Component extends React.Component {
     if (ev === 'matched') { if (this.lobby) this.lobby.pollAt = 0; }
     else if (ev === 'rematch') { if (this.result && this.lastId && this.lastId === p.match_id && !this.rematch) { this.sfx('ding'); this.toast((p.from || 'Your opponent') + ' wants a rematch. Tap Rematch to play again.'); } }
     else if (ev === 'followed') { this.socAt = 0; this.netSocial(); }
+    else if (ev === 'live_invite') this.liveGot(p);
+    else if (ev === 'live_cancel') { var LI = this.state.liveInv; if (LI && LI.code === p.code && !LI.busy) { this.setState({ liveInv: null }); this.toast(LI.from + ' stopped waiting. Their challenge is on Home.'); } }
     else if (ev === 'challenged') { if (this.state.screen === 'hub') { this.sfx('ding'); this.toast((p.from || 'A player') + ' challenged you. Play it from Home.'); } this.checkChallenges(true); }
   }
   dailyLoad() {
@@ -1736,6 +1738,8 @@ class Component extends React.Component {
     this.players = this.presetPlayers().slice(0, 2); this.source = 'online';
     var self = this, mk = function (tid, n) { return shuffled(bankFor(CFG, tid), TW.rng(hashStr(tid) % 999 + 1)).slice(0, n).map(function (q) { var o = shuffled([q.a].concat(q.w), TW.rng(hashStr(q.id) % 999 + 1)); return { id: q.id, q: q.q || 'Photo question' + (q.alt ? ': ' + q.alt : ''), txt: q.qt === 'photo' ? '' : q.q, img: q.img || '', qt: q.qt || 'text', alt: q.alt || '', a: q.a, opts: o, right: o.indexOf(q.a), d: q.d, tune: q.tune }; }); };
     if (pv === 'guide') { this.guide = { open: true }; return; }
+    if (pv === 'liveinv') { S.liveInv = { code: 'K7Q2MX', from: 'luka_kranj', tid: 'tennis', exp: Date.now() + 18000, busy: false }; return; }
+    if (pv === 'livewait') { S.liveWait = { name: 'mici_ns', tid: 'cars' }; this.liveW = { t0: Date.now() - 9000, ms: 25000, left: 16 }; return; }
     if (pv === 'consent') { S.consent = true; S.cs = { age: null, ads: false, ana: false, more: false }; return; }
     if (pv === 'terms' || pv === 'privacy') { S.tab = 'profile'; S.legal = pv; return; }
     if (pv === 'game' || pv === 'reveal' || pv === 'audio' || pv === 'group' || pv === 'vs' || pv === 'coach' || pv === 'bolt' || pv === 'photo' || pv === 'photo2') {
@@ -2531,8 +2535,9 @@ class Component extends React.Component {
       }, function (e) { self.netFail(e); });
     };
     this.netWhenReady(function () {
-      if (f.link) return go(null); if (f.pid) return go(f.pid);
-      net.searchPlayers(f.name).then(function (rows) { var hit = (rows || []).filter(function (x) { return x.username === f.name; })[0]; if (!hit) { self.toast(f.name + ' is not on DUELBOLT yet. Send a link instead.'); return; } go(hit.id); }, function (e) { self.netFail(e); });
+      /* v5c: a friend is first invited to play live; no answer in 25 s = the usual async challenge */
+      if (f.link) return go(null); if (f.pid) return self.liveAsk(f.pid, f.name, tid, function () { go(f.pid); });
+      net.searchPlayers(f.name).then(function (rows) { var hit = (rows || []).filter(function (x) { return x.username === f.name; })[0]; if (!hit) { self.toast(f.name + ' is not on DUELBOLT yet. Send a link instead.'); return; } self.liveAsk(hit.id, f.name, tid, function () { go(hit.id); }); }, function (e) { self.netFail(e); });
     });
   }
   scrollRanks() { try { var el = document.getElementById('bb-trank'); if (el) el.scrollIntoView({ behavior: this.motionOn() ? 'smooth' : 'auto', block: 'start' }); } catch (e) { } }
@@ -2631,8 +2636,60 @@ class Component extends React.Component {
       net.match({ action: 'state', match_id: RM.id }, 1).then(function (st) { if (self.room !== RM) return; if (st.status === 'live' && !RM.host) { self.roomGo(RM); return; } if (st.status === 'waiting') self.setRoom({ guests: self.roomGuests(st.seats) }); self.roomPoll(RM); }, function () { if (self.room === RM) self.roomPoll(RM); });
     }, 3000);
   }
-  roomGo(RM) { if (this.room !== RM) return; this.botLevel = 'normal'; this.chaos = false; this.snd('full'); this.netEnter({ match_id: RM.id }, 'room', { level: 'normal' }); }
-  roomDrop() { var RM = this.room; this.room = null; if (!RM) return; try { clearTimeout(RM.t); if (RM.un) RM.un(); } catch (e) { } }
+  roomGo(RM) { if (this.room !== RM) return; clearTimeout(RM.giveUp); if (this.state.liveInv) this.setState({ liveInv: null }); this.botLevel = 'normal'; this.chaos = false; this.snd('full'); this.netEnter({ match_id: RM.id }, 'room', { level: 'normal' }); }
+  roomDrop() { var RM = this.room; this.room = null; if (!RM) return; try { clearTimeout(RM.t); clearTimeout(RM.giveUp); if (RM.un) RM.un(); } catch (e) { } }
+  /* ---------- live invite (v5c): you invite a friend; they get 25 s to say yes, then you both play at once ---------- */
+  liveAsk(pid, name, tid, fallback) {
+    var self = this;
+    net.mm({ action: 'live_invite', topic_id: tid, to_id: pid }).then(function (r) {
+      if (!r || r.status === 'async') { fallback(); return; }
+      var LV = self.liveW = { code: r.code, id: r.match_id, pid: pid, name: name, tid: tid, t0: Date.now(), ms: r.expires_in_ms || 25000, fallback: fallback, starting: false };
+      LV.un = net.listen('match:' + r.match_id, function (ev, p) { if (self.liveW !== LV) return; if (ev === 'room' && self.liveSeated((p || {}).seats)) self.liveStart(LV); else if (ev === 'declined') self.liveFall(LV, ((p || {}).by || name) + ' can\u2019t play right now.'); });
+      self.sfx('open'); self.setState({ liveWait: { name: name, tid: tid } }); self.liveTick(LV);
+    }, function () { fallback(); }); /* no live invite possible (older server, network): the async challenge as before */
+  }
+  liveSeated(seats) { var me = this.myPid; return (seats || []).some(function (x) { return !x.empty && x.profile_id && x.profile_id !== me; }); }
+  liveTick(LV) {
+    var self = this; if (this.liveW !== LV || LV.starting) return; var left = LV.ms - (Date.now() - LV.t0);
+    if (left <= 0) { this.liveFall(LV, LV.name + ' did not answer.'); return; }
+    LV.left = Math.ceil(left / 1000); if (LV.left <= 5) this.sfx('tick', { vol: 0.6 }); this.bump();
+    /* every 3 s ask the server too, in case the realtime hint got lost */
+    if (LV.left % 3 === 0) net.match({ action: 'state', match_id: LV.id }, 1).then(function (st) { if (self.liveW === LV && st && self.liveSeated(st.seats)) self.liveStart(LV); }, function () { });
+    setTimeout(function () { self.liveTick(LV); }, 1000);
+  }
+  liveEnd(LV) { if (this.liveW === LV) this.liveW = null; try { if (LV.un) LV.un(); } catch (e) { } }
+  liveStart(LV) {
+    if (LV.starting) return; LV.starting = true; var self = this; this.sfx('join'); this.haptic([30, 40, 30]);
+    net.mm({ action: 'room_start', code: LV.code, fill: false }).then(function (r) { self.liveEnd(LV); self.setState({ liveWait: null }); self.botLevel = 'normal'; self.chaos = false; self.snd('full'); self.netEnter(r, 'room', { level: 'normal' }); },
+      function () { LV.starting = false; self.liveFall(LV, LV.name + ' could not join.'); });
+  }
+  liveFall(LV, msg) {
+    var self = this; if (this.liveW !== LV || LV.starting) return; LV.starting = true;
+    net.mm({ action: 'live_cancel', code: LV.code, to_id: LV.pid }).then(function (r) {
+      if (r && r.closed === false) { LV.starting = false; self.liveStart(LV); return; }
+      self.liveEnd(LV); self.setState({ liveWait: null }); if (msg) self.toast(msg + ' Sent as a challenge instead: play your turn now.'); LV.fallback();
+    }, function () { self.liveEnd(LV); self.setState({ liveWait: null }); LV.fallback(); });
+  }
+  liveAsync() { if (this.liveW) { this.sfx('select'); this.liveFall(this.liveW, ''); } }
+  liveStop() { var LV = this.liveW; if (!LV || LV.starting) return; LV.starting = true; this.sfx('close'); net.mm({ action: 'live_cancel', code: LV.code, to_id: LV.pid }).catch(function () { }); this.liveEnd(LV); this.setState({ liveWait: null }); }
+  liveGot(p) {
+    var S = this.state; if (!p || !p.code || Date.now() > (p.expires_at || 0) || !topicById(p.topic_id)) return;
+    /* busy (in a duel, a lobby, a sheet): no popup; the inviter falls back to an async challenge */
+    if (S.screen !== 'hub' || this.g || this.lobby || S.consent || S.liveInv || S.liveWait) return;
+    this.sfx('ding'); this.haptic([40, 60, 40]);
+    this.setState({ liveInv: { code: p.code, from: p.from || 'A player', tid: p.topic_id, exp: p.expires_at, busy: false } }); this.liveInvTick();
+  }
+  liveInvTick() { var self = this, I = this.state.liveInv; if (!I || I.busy) return; if (Date.now() > I.exp) { this.setState({ liveInv: null }); return; } this.bump(); setTimeout(function () { self.liveInvTick(); }, 1000); }
+  liveAccept() {
+    var I = this.state.liveInv, self = this; if (!I || I.busy) return; this.sfx('play'); this.setState({ liveInv: Object.assign({}, I, { busy: true }) });
+    net.mm({ action: 'live_answer', code: I.code, accept: true }).then(function (r) {
+      self.roomDrop(); var RM = self.room = { id: r.match_id, code: I.code, host: false };
+      RM.un = net.listen('match:' + r.match_id, function (ev) { if (self.room === RM && ev === 'start') self.roomGo(RM); });
+      self.roomPoll(RM);
+      RM.giveUp = setTimeout(function () { if (self.room === RM) { self.roomDrop(); self.setState({ liveInv: null }); self.toast(I.from + ' is no longer waiting.'); } }, 15000);
+    }, function () { self.setState({ liveInv: null }); self.toast('That invite has expired.'); });
+  }
+  liveDecline() { var I = this.state.liveInv; if (!I) return; this.sfx('close'); this.setState({ liveInv: null }); if (!I.busy) net.mm({ action: 'live_answer', code: I.code, accept: false }).catch(function () { }); }
   newTable() { var self = this; this.postAd(function () { self.openLobby(self.chaos); }); }
   goHome() {
     this.clearTimers(); this.gid++; this.netLeave(); this.roomDrop();
@@ -4072,6 +4129,11 @@ class Component extends React.Component {
     V.emoteList = EMOTES.filter(function (e2) { return P.owned.emote.indexOf(e2.id) >= 0; }).map(function (e2) { return { text: e2.t, send: function () { self.sendEmote(e2.t); } }; });
     V.coach = this.voltCoach();
     V.showConsent = !!S.consent && (!this.preview || this.preview === 'consent'); var CS = S.cs || {};
+    /* v5c: live invite sheets */
+    var LW = S.liveWait, LVw = this.liveW, LI = S.liveInv;
+    V.liveWait = LW ? { name: LW.name, topic: (topicById(LW.tid) || {}).name || '', illu: illuView(LW.tid), artCls: 'lv-art ' + tcls(LW.tid), secs: LVw && LVw.left != null ? LVw.left : 25, pct: LVw ? Math.max(0, Math.min(100, Math.round(100 * (Date.now() - LVw.t0) / LVw.ms))) : 0, starting: !!(LVw && LVw.starting) } : null;
+    var liLeft = LI ? Math.max(0, Math.ceil((LI.exp - Date.now()) / 1000)) : 0;
+    V.liveInv = LI && S.screen === 'hub' && !this.g ? { from: LI.from, topic: (topicById(LI.tid) || {}).name || '', illu: illuView(LI.tid), artCls: 'lv-art ' + tcls(LI.tid), secs: liLeft, pct: Math.max(0, Math.min(100, Math.round(100 * liLeft / 25))), busy: !!LI.busy, notBusy: !LI.busy } : null;
     V.cs = { step2: !!CS.step2, step1: !CS.step2, digits: [0, 1, 2, 3].map(function (i) { var y = CS.year || ''; return { d: y.charAt(i) || '', cls: 'cs-dg' + (y.length === i ? ' cur' : '') + (y.charAt(i) ? ' on' : '') }; }), year: CS.year || '', askBday: !!CS.ask, bdYesCls: 'seg-b' + (CS.bday === true ? ' on' : ''), bdNoCls: 'seg-b' + (CS.bday === false ? ' on' : ''), bdYesOn: CS.bday === true ? 'true' : 'false', bdNoOn: CS.bday === false ? 'true' : 'false', tooYoung: !!CS.locked, notYoung: !CS.locked, adultCls: 'seg-b' + (CS.age === 'adult' ? ' on' : ''), childCls: 'seg-b' + (CS.age === 'child' ? ' on' : ''), adultOn: CS.age === 'adult' ? 'true' : 'false', childOn: CS.age === 'child' ? 'true' : 'false',
       needAge: !!CS.needAge && !CS.age, more: !!CS.more && CS.age === 'adult', kid: CS.age === 'child', notKid: CS.age !== 'child' && CS.age !== 'no', adsCls: 'set-row' + (CS.ads ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), anaCls: 'set-row' + (CS.ana ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), adsOn: CS.ads ? 'true' : 'false', anaOn: CS.ana ? 'true' : 'false',
       allLabel: CS.age === 'child' || CS.age === 'no' ? 'Continue' : 'Accept all', moreLabel: CS.more ? 'Hide choices' : 'Choose' };

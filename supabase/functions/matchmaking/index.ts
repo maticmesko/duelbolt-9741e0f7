@@ -16,6 +16,9 @@
 // POST { action: "room_create", topic_id, seats: 2|3|4 }
 // POST { action: "room_join",   code }
 // POST { action: "room_start",  code, fill?: boolean }     -> host only; fill = computer players in empty seats
+// POST { action: "live_invite", topic_id, to_id }          -> a 2-seat room + an invite on player:<to_id>; status "async" for a computer friend
+// POST { action: "live_answer", code, accept }             -> accept = take the seat (the host then starts); decline tells the host
+// POST { action: "live_cancel", code, to_id }              -> host gave up waiting: the room closes (unless the seat was just taken) and the invite closes on the other side
 // deno-lint-ignore-file no-explicit-any
 import { handler, caller, json, fail, broadcast, publicSeats, Db, Caller } from "../_shared/supa.ts";
 import { createMatch, pickWorldBots, computerSeat, loadMatch, finishMatch, getRound, botQuizRow, ensureDaily, liveTopics } from "../_shared/matches.ts";
@@ -42,6 +45,9 @@ Deno.serve(handler(async (req, body, db) => {
     case "room_create": return json(await roomCreate(db, me, String(body.topic_id || ""), Number(body.seats) || 2));
     case "room_join": return json(await roomJoin(db, me, String(body.code || "")));
     case "room_start": return json(await roomStart(db, me, String(body.code || ""), body.fill !== false));
+    case "live_invite": return json(await liveInvite(db, me, String(body.topic_id || ""), String(body.to_id || "")));
+    case "live_answer": return json(await liveAnswer(db, me, String(body.code || ""), !!body.accept));
+    case "live_cancel": return json(await liveCancel(db, me, String(body.code || ""), String(body.to_id || "")));
     default: return fail(400, "action", "Unknown action.");
   }
 }));
@@ -367,4 +373,50 @@ async function roomStart(db: Db, me: Caller, code: string, fill: boolean) {
   const seats = await publicSeats(db, now);
   await broadcast(db, "match:" + m.id, "start", { match_id: m.id, seats });
   return { status: "found", match_id: m.id, seats };
+}
+
+// ------------------------------------------------------------------ live invite (a friend plays with you right now)
+// A private 2-seat room plus a hint on the friend's player channel. The friend has 25 s to accept;
+// the inviter's game starts the room as soon as the seat is taken, otherwise it falls back to an async challenge.
+const LIVE_MS = 25000;
+async function liveInvite(db: Db, me: Caller, topicId: string, toId: string) {
+  if (!toId || toId === me.profileId) fail(400, "self", "Pick someone else.");
+  if ((await blockedIds(db, me)).includes(toId)) fail(403, "blocked", "You cannot challenge this player.");
+  const { data: b } = await db.from("bot_profiles").select("profile_id").eq("profile_id", toId).maybeSingle();
+  if (b) return { status: "async" };
+  const r = await roomCreate(db, me, topicId, 2);
+  const { data: tp } = await db.from("topics").select("name").eq("id", topicId).maybeSingle();
+  await broadcast(db, "player:" + toId, "live_invite", {
+    code: r.code, match_id: r.match_id, from: me.profile.username || "A player", from_id: me.profileId,
+    topic_id: topicId, topic: tp?.name || "", expires_at: Date.now() + LIVE_MS,
+  });
+  return { ...r, expires_in_ms: LIVE_MS };
+}
+
+async function liveRoom(db: Db, code: string) {
+  const { data: m } = await db.from("matches").select("*").eq("code", code.toUpperCase()).eq("mode", "room").maybeSingle();
+  if (!m) fail(404, "room", "That invite has expired.");
+  return m;
+}
+
+async function liveAnswer(db: Db, me: Caller, code: string, accept: boolean) {
+  const m = await liveRoom(db, code);
+  if (m.status !== "waiting") fail(404, "room", "That invite has expired.");
+  if (!accept) { await broadcast(db, "match:" + m.id, "declined", { by: me.profile.username || "Player" }); return { ok: true }; }
+  return await roomJoin(db, me, code);
+}
+
+async function liveCancel(db: Db, me: Caller, code: string, toId: string) {
+  const m = await liveRoom(db, code);
+  if (m.created_by !== me.profileId) fail(403, "room", "Only the host can cancel.");
+  // only a room nobody has joined is closed; once the seat is taken the host starts it
+  if (m.status === "waiting") {
+    const { players } = await loadMatch(db, m.id);
+    if (!players.some((p: any) => p.profile_id && p.profile_id !== me.profileId)) {
+      await db.from("matches").update({ status: "abandoned" }).eq("id", m.id).eq("status", "waiting");
+      if (toId) await broadcast(db, "player:" + toId, "live_cancel", { code: m.code });
+      return { ok: true, closed: true };
+    }
+  }
+  return { ok: true, closed: false };
 }

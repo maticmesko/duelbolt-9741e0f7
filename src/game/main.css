@@ -2689,3 +2689,17 @@ html.bb-lite .tw .combo{animation:none}
 @keyframes illuFloat{0%,100%{translate:0 0}50%{translate:0 -3.5%}}
 @media (prefers-reduced-motion:reduce){.tw .tbig .illu,.tw .hero-art .illu,.tw .tp-art .illu,.tw .dl-art .illu{animation:none}}
 html.bb-lite .tw .tbig .illu,html.bb-lite .tw .tp-art .illu,html.bb-lite .tw .dl-art .illu{animation:none}
+
+/* v5c: live invite sheets */
+.tw .sheet-live{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.tw .sheet-live .sh-t b{color:var(--tc,#FFC447)}
+.tw .lv-art{position:relative;width:104px;height:104px;border-radius:26px;background:var(--tc);display:grid;place-items:center;margin-top:4px}
+.tw .lv-art .illu{width:84%;height:84%;animation:illuFloat 3.2s ease-in-out infinite}
+.tw .lv-ring{position:absolute;inset:-8px;border-radius:32px;box-shadow:0 0 0 3px var(--tc);opacity:.6;animation:lvRing 1.4s ease-out infinite}
+@keyframes lvRing{from{transform:scale(.92);opacity:.8}to{transform:scale(1.18);opacity:0}}
+.tw .lv-bar{width:100%;height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.tw .lv-bar i{display:block;height:100%;background:var(--tc,#FFC447);border-radius:4px;transition:width .9s linear}
+.tw .sheet-live .cs-act{width:100%}
+.tw .sheet-live.inv{animation:liveShake .5s ease-in-out 2}
+@keyframes liveShake{0%,100%{transform:none}25%{transform:translateX(-5px) rotate(-.6deg)}75%{transform:translateX(5px) rotate(.6deg)}}
+@media (prefers-reduced-motion:reduce){.tw .lv-ring,.tw .sheet-live.inv,.tw .lv-art .illu{animation:none}}

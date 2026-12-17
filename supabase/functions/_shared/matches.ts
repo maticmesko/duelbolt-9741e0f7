@@ -31,6 +31,16 @@ export async function createMatch(db: Db, cfg: Cfg, o: {
   if (cfg.topics?.off?.[o.topicId]) fail(404, "topic", "That topic is not available.");
 
   let ids = o.questionIds;
+  if (!ids && o.mode === "tutorial") {
+    // the first (warm-up) duel: the easiest questions of the topic, so a new player starts with a win in sight.
+    // Level 1, no picture, most often answered right (new questions count as 70 %), shortest first; 3 of the best 10 at random.
+    const { data: qs } = await db.from("questions").select("id, level, plays, rights, question, photo_url")
+      .eq("topic_id", o.topicId).eq("active", true).eq("published", true).lte("level", 1).is("photo_url", null).limit(300);
+    const rate = (q: any) => ((q.rights || 0) + 7) / ((q.plays || 0) + 10);
+    const best = (qs || []).sort((a: any, b: any) => rate(b) - rate(a) || String(a.question).length - String(b.question).length).slice(0, 10);
+    for (let i = best.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [best[i], best[j]] = [best[j], best[i]]; }
+    if (best.length >= 3) ids = best.slice(0, 3).map((q: any) => q.id);
+  }
   if (!ids) {
     // questions none of the players has seen, without today's Daily Duel questions; the mix follows the lower topic level
     const players = o.seats.map((s) => s.profile_id).filter(Boolean);

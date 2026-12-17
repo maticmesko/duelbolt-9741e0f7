@@ -1293,12 +1293,12 @@ class Component extends React.Component {
     var self = this, k = this.enterK = (this.enterK || 0) + 1;
     var asked = Date.now();
     net.match({ action: 'state', match_id: r.match_id }).then(function (st) { if (self.enterK !== k) return; st.rtt = Date.now() - asked; self.srvStart(st, source, opt || {}); },
-      function (e) { if (self.enterK !== k) return; if (self.state.screen === 'lobby') { self.lobby = null; self.goHome(); } self.netFail(e); });
+      function (e) { if (self.enterK !== k) return; if (self.state.screen === 'lobby') { self.lobby = null; self.goHome(); } if (self.state.start === 'busy') self.setState({ start: true }); self.netFail(e); });
   }
   srvStart(st, source, opt) {
     var self = this, mine = st.my_seat, bySeat = {}, order = [mine];
     (st.seats || []).forEach(function (s) { bySeat[s.seat] = s; if (s.seat !== mine && (!s.empty || st.mode === 'challenge')) order.push(s.seat); });
-    this.netLeave(); this.roomDrop();
+    this.netLeave(); this.roomDrop(); if (this.state.start) this.setState({ start: false });
     if (opt.level) this.botLevel = opt.level;
     var profiles = order.map(function (seat, p) { return p === 0 ? self.meProfile() : self.srvProfile(bySeat[seat]); });
     var SV = this.srv = { id: st.match_id, mode: st.mode, tid: st.topic_id, total: st.total, rules: st.rules || {}, order: order, pOf: {}, off: (st.server_now || Date.now()) - Date.now(), rtt: st.rtt != null ? Math.min(1500, st.rtt) : null, floor: st.floor, totals: opt.resume ? st.totals : null, resume: !!opt.resume, resumed: !!opt.resume, i0: opt.resume ? (opt.i || 0) : 0, pending: !!opt.pending };
@@ -2650,7 +2650,7 @@ class Component extends React.Component {
   /* vs Computer and the practice duel: the server seats a computer player (the only seats with a BOT tag) */
   netSolo(tid, mode, lvl, after) {
     var self = this; if (this.isBusy('solo')) return; this.load('solo', 6000);
-    this.netWhenReady(function () { net.mm({ action: 'solo', topic_id: tid, mode: mode, level: lvl }).then(function (r) { self.netEnter(r, mode === 'tutorial' ? 'tutorial' : 'cpu', { level: lvl, after: after }); }, function (e) { self.netFail(e); }); });
+    this.netWhenReady(function () { net.mm({ action: 'solo', topic_id: tid, mode: mode, level: lvl }).then(function (r) { self.netEnter(r, mode === 'tutorial' ? 'tutorial' : 'cpu', { level: lvl, after: after }); }, function (e) { if (self.state.start === 'busy') self.setState({ start: true }); self.netFail(e); }); });
   }
   startRoom() {
     var self = this, RM = this.room; if (this.preview) return;
@@ -3062,7 +3062,8 @@ class Component extends React.Component {
     g.deck = deck; g.discard = [C(900, 'coral', 'num', 4)]; g.color = 'coral';
     return g;
   }
-  startPick(id) { var P = this.prof; P.favs = [id]; this.save(); this.sfx('play'); this.setState({ start: false }); this.startTutorial(); }
+  /* v5d: the picker stays up with a 'getting ready' state until the duel screen takes over (no flash of Home in between) */
+  startPick(id) { var P = this.prof; P.favs = [id]; this.save(); this.sfx('play'); this.setState({ start: 'busy' }); this.startTutorial(); }
   startSurprise() { var ids = START_IDS.filter(function (x) { return !!topicById(x) && !topicById(x).audio; }); this.startPick(ids[Math.floor(Math.random() * ids.length)]); }
   startEdit() { this.setState({ start: false }); this.startEditing = true; this.editProfile(); }
   startTutorial() {
@@ -4222,7 +4223,7 @@ class Component extends React.Component {
     var KP = S.keep, AC = this.acct || {}; V.showKeep = !!KP && !this.preview; V.keep = { email: KP ? KP.email : '', err: KP ? KP.err || '' : '', hasErr: !!(KP && KP.err), busy: !!(KP && KP.busy),
       emailNote: AC.email ? AC.email : AC.pendingEmail ? 'Check your inbox for ' + AC.pendingEmail : '', canSignIn: !!AC.anon && !AC.email,
       title: KP && KP.signIn ? 'Sign in with email' : 'Add your email', text: KP && KP.signIn ? 'Already added an email on another device? We send you a link. Open it here to get that account back. The guest progress on this device is replaced.' : 'We send you a link. Open it to keep your progress on other devices.' };
-    V.showStart = !!S.start && S.screen === 'hub' && !S.consent && !S.beta; if (V.showStart) { var sids = START_IDS.filter(function (x) { var t = topicById(x); return t && !t.audio; }).slice(0, 9); V.startTiles = sids.map(function (id) { var t = topicById(id); return { name: t.name, illu: illuView(id), cls: 'itile ' + tcls(id), pick: function () { self.startPick(id); } }; }); V.startMe = { name: P.name, look: P.look, avCls: AVS[P.look.bg] || AVS[1] }; }
+    V.showStart = !!S.start && S.screen === 'hub' && !S.consent && !S.beta; V.startBusy = S.start === 'busy'; V.startReady = !V.startBusy; if (V.showStart) { var sids = START_IDS.filter(function (x) { var t = topicById(x); return t && !t.audio; }).slice(0, 9); V.startTiles = sids.map(function (id) { var t = topicById(id); return { name: t.name, illu: illuView(id), cls: 'itile ' + tcls(id), pick: function () { self.startPick(id); } }; }); V.startMe = { name: P.name, look: P.look, avCls: AVS[P.look.bg] || AVS[1] }; }
     V.booting = !!this.booting;
     V.busyBoard = this.isBusy('board') || !!(V.lb2 && V.lb2.loading); V.busyTBoard = this.isBusy('tboard') || !!(V.tr && V.tr.loading); V.busyReport = this.isBusy('report'); V.notBusyReport = !V.busyReport; V.boardCls = 'board' + (V.busyBoard ? ' is-hidden' : ''); V.skel = [1, 2, 3, 4, 5, 6];
     var LG = S.legal && LEGAL[S.legal]; V.hasLegal = !!LG; V.legal = LG ? { title: LG.title, updated: 'Last updated ' + LG.updated, intro: LG.intro, sections: LG.sections.map(function (x, i) { return { h: (i + 1) + '. ' + x.h, p: x.p.map(function (t) { return { t: t }; }) }; }), other: S.legal === 'terms' ? 'Privacy Policy' : 'Terms of Use', isTerms: S.legal === 'terms', isPriv: S.legal !== 'terms' } : {};

@@ -2627,3 +2627,56 @@ html.bb-lite .tw .fx-fireworks .fxd:nth-child(n+13){display:none}
 .tw .gpin{animation:pinIn .45s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes pinIn{from{transform:translate(-50%,-100%) scale(.4);opacity:0}to{transform:translate(-50%,-150%) scale(1);opacity:1}}
 .tw .lobby-main .globe-wrap{margin:28px 0 18px}
+
+/* v5c: birth year as one big quick step */
+.tw .cs-step1{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:8px 0 4px}
+.tw .cs-hi{font-size:44px;line-height:1;animation:csWave 1.4s ease-in-out 2}
+@keyframes csWave{0%,100%{transform:rotate(0)}25%{transform:rotate(18deg)}50%{transform:rotate(-8deg)}75%{transform:rotate(14deg)}}
+.tw .cs-big{font-size:28px;line-height:1.1;margin:0}
+.tw .cs-dgs{position:relative;display:flex;gap:10px;margin:6px 0 2px;cursor:text}
+.tw .cs-dg{width:62px;height:78px;border-radius:16px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 2px rgba(255,255,255,.14),0 4px 0 rgba(0,0,0,.25);display:grid;place-items:center;font-size:44px;font-weight:800;line-height:1;color:#fff;transition:transform .15s,box-shadow .15s,background .15s}
+.tw .cs-dg.on{background:rgba(255,122,102,.16);box-shadow:inset 0 0 0 2px #FF7A66,0 4px 0 #B8483A;animation:csPop .22s cubic-bezier(.2,1.6,.4,1)}
+.tw .cs-dg.cur{box-shadow:inset 0 0 0 3px #FFC447,0 4px 0 rgba(0,0,0,.25)}
+.tw .cs-dg.cur::after{content:'';width:3px;height:40px;background:#FFC447;border-radius:2px;animation:csBlink 1s steps(1) infinite}
+@keyframes csPop{from{transform:scale(.82)}to{transform:scale(1)}}
+@keyframes csBlink{50%{opacity:0}}
+.tw .cs-yin{position:absolute;inset:0;opacity:0;font-size:16px;width:100%;height:100%;caret-color:transparent}
+.tw .cs-note{margin:2px 0 0;font-size:13px}
+.tw .cs-back{align-self:flex-start;font-weight:700;margin-bottom:4px}
+@media (max-width:360px){.tw .cs-dg{width:52px;height:68px;font-size:38px}}
+
+/* v5c: chest, daily goal and topic mastery on every result */
+.tw .rw-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 14px}
+.tw .rw-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:12px 6px 10px;border-radius:16px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 2px rgba(255,255,255,.1);animation:rwIn .45s cubic-bezier(.2,1.5,.4,1) both}
+.tw .rw-card:nth-child(2){animation-delay:.25s}.tw .rw-card:nth-child(3){animation-delay:.5s}
+@keyframes rwIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+.tw .rw-v{font-size:22px;font-weight:900;color:#FFC447;line-height:1;font-variant-numeric:tabular-nums}
+.tw .rw-k{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.7);line-height:1.2}
+.tw .chest{position:relative;width:52px;height:46px;animation:chShake .5s ease-in-out .3s 2}
+.tw .chest svg{width:100%;height:100%;overflow:visible}
+.tw .ch-lid{transform-origin:6px 22px;animation:chOpen .4s cubic-bezier(.2,1.6,.4,1) 1.3s both}
+@keyframes chShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@keyframes chOpen{to{transform:rotate(-28deg) translateY(-4px)}}
+.tw .ch-burst{position:absolute;left:50%;top:40%;width:8px;height:8px;margin:-4px;border-radius:50%;box-shadow:0 0 0 0 #FFE07A;animation:chBurst .7s ease-out 1.35s both}
+@keyframes chBurst{from{box-shadow:0 0 0 0 rgba(255,224,122,.9);opacity:1}to{box-shadow:0 0 0 30px rgba(255,224,122,0);opacity:0}}
+.tw .rw-chest .rw-v{animation:rwIn .4s cubic-bezier(.2,1.6,.4,1) 1.45s both}
+.tw .gl-pips{display:flex;gap:6px;height:46px;align-items:center}
+.tw .gl-pip{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.14)}
+.tw .gl-pip.on{background:#34D1BF;box-shadow:0 0 12px rgba(52,209,191,.7);animation:rwIn .4s cubic-bezier(.2,1.8,.4,1) both}
+.tw .ms-stars{display:flex;gap:2px;height:46px;align-items:center}
+.tw .ms-star svg{width:22px;height:22px;fill:rgba(255,255,255,.14)}
+.tw .ms-star.t1 svg{fill:#E0955A}.tw .ms-star.t2 svg{fill:#D9E1F2}.tw .ms-star.t3 svg{fill:#FFC447}
+.tw .ms-star.on{animation:rwIn .4s cubic-bezier(.2,1.8,.4,1) .7s both}
+.tw .ms-bar{width:80%;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.tw .ms-bar i{display:block;height:100%;background:#AC8FFF;border-radius:3px}
+/* v5c: more life during a duel */
+.tw .qcard.ok{animation:okPulse .5s ease-out}
+@keyframes okPulse{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+.tw .combo{animation:comboIn .5s cubic-bezier(.2,1.8,.4,1) both,comboGlow 1s ease-in-out .5s infinite alternate}
+@keyframes comboIn{from{transform:rotate(6deg) scale(.3);opacity:0}to{transform:rotate(6deg) scale(1);opacity:1}}
+@keyframes comboGlow{to{box-shadow:0 0 18px 4px rgba(255,196,71,.7)}}
+.tw .qp-pts{animation:ptsUp .6s cubic-bezier(.2,1.5,.4,1)}
+@keyframes ptsUp{from{transform:translateY(8px) scale(1.4);color:#FFC447}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.tw .chest,.tw .ch-lid,.tw .ch-burst,.tw .combo,.tw .qcard.ok,.tw .qp-pts{animation:none}}
+html.bb-lite .tw .combo{animation:none}
+@media (max-width:360px){.tw .rw-strip{grid-template-columns:1fr 1fr}}

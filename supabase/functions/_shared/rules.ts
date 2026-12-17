@@ -317,8 +317,21 @@ export function computeRewards(cfg: Cfg, P: Progress, W: Wallet, o: MatchOutcome
     else { S.count = 1; S.claimed = []; }
     S.last = dnp;
   }
+  // v5c: something after every finished duel, also a lost one: a chest of coins, the daily goal (3 duels) and topic mastery
+  const PX: any = P; let chest = 0, goalBonus = 0;
+  if (!o.quit && !o.practice) {
+    const h = (Math.floor(t / 1000) * 2654435761 + o.score * 40503) >>> 0;
+    chest = Math.round((o.win ? 10 + h % 21 : 5 + h % 16) * EM.coins); W.coins += chest;
+  }
+  if (!PX.goal || PX.goal.day !== dnp) PX.goal = { day: dnp, n: 0, paid: false };
+  if (!o.quit) PX.goal.n++;
+  const GOAL_N = 3, GOAL_COINS = 50;
+  if (PX.goal.n >= GOAL_N && !PX.goal.paid) { PX.goal.paid = true; goalBonus = GOAL_COINS; W.coins += goalBonus; }
+  const MT = [25, 100, 250], mN = dl.length, mTier = MT.filter((x) => mN >= x).length;
   const info = levelInfo(W.xp);
   return {
+    chest, goal: { n: Math.min(PX.goal.n, GOAL_N), of: GOAL_N, bonus: goalBonus, done: PX.goal.n >= GOAL_N },
+    mastery: { tier: mTier, n: mN, next: MT[mTier] || 0, prev: mTier ? MT[mTier - 1] : 0 },
     xp, coins, lp, half, practice: o.practice, ranked: o.ranked, level: info.level, pct: info.pct, into: info.into, need: info.need,
     quests: done, mult, perfect, correct, match, finish, victory, newQs, practiceMult: o.practice ? EC.practicePct : 100,
     levelUp, topicLevelUp, monthXp: xp,

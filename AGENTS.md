@@ -50,7 +50,7 @@ use the editor.
 
 ## v5 (16 Dec 2026), hand-made in the repo
 - Topic colours: `TOPIC_HEX` + `.tt-<id>` classes; `tcls(tid)` gives both class names. The duel takes the topic colour via `setTopicColour` (`--tc` on <html>). Answers are neutral; colour only marks right/wrong.
-- `ILLU` holds the 62 hand-drawn topic illustrations (flat, drawn for each topic's own colour). The admin library (`ILLU_LIB`) has the same art.
+- `ILLU` holds the original prototype topic illustrations (restored 17 Dec 2026 at the owner's request; the v5 redraw was dropped). The admin library (`ILLU_LIB`) matches.
 - Admin: To do start page, Ctrl/Cmd+K search, one-CSV import (+ pictures ZIP via fflate, loaded on demand), question table with inline edit and bulk actions. Drafts = `questions.published = false`.
 - Ads: own campaigns only (no Google, no house promo). Places: inter, banner, reward (video), topic (sponsored topic), duel (duel sponsor). Videos upload straight to the `question-photos` bucket under `ads/`. Views/clicks also go to `rpc ad_hit`.
 - Keep the "v5", "v5b", "lite mode" and "admin v5" blocks at the end of `src/game/main.css`.

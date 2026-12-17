@@ -28,22 +28,21 @@ const pool = (n1: number, n2: number, n3: number, fresh = true): Q[] => [
 ];
 
 describe("question mix per duel", () => {
-  it("topic level 1–3 plays 4 easy, 2 medium, 1 hard", () => {
-    for (const lv of [1, 2, 3]) expect(count(R.levelPlan(7, lv))).toEqual([4, 2, 1]);
+  const MIX = [[7, 0, 0], [6, 1, 0], [5, 2, 0], [4, 3, 0], [4, 2, 1], [3, 3, 1], [3, 2, 2], [2, 3, 2], [2, 2, 3], [1, 3, 3], [1, 2, 4], [0, 3, 4], [0, 2, 5], [0, 1, 6], [0, 0, 7]];
+  it("each of the 15 topic levels has its own mix, from all easy to all hard", () => {
+    MIX.forEach((m, i) => expect(count(R.levelPlan(7, i + 1))).toEqual(m));
   });
-  it("topic level 4–6 plays 3 easy, 3 medium, 1 hard", () => {
-    for (const lv of [4, 5, 6]) expect(count(R.levelPlan(7, lv))).toEqual([3, 3, 1]);
-  });
-  it("topic level 7–10 plays 2 easy, 3 medium, 2 hard", () => {
-    for (const lv of [7, 8, 9, 10]) expect(count(R.levelPlan(7, lv))).toEqual([2, 3, 2]);
+  it("each level is exactly one step harder than the one before", () => {
+    const score = (m: number[]) => m[1] + 2 * m[2];
+    for (let i = 1; i < 15; i++) expect(score(count(R.levelPlan(7, i + 1))) - score(count(R.levelPlan(7, i)))).toBe(1);
   });
   it("runs easy to hard and ends on the hardest question", () => {
     const pack = R.pickPack(pool(10, 10, 10), 7, 8).map((q) => q.level);
     expect(pack).toEqual([1, 1, 2, 2, 2, 3, 3]);
   });
   it("takes the nearest level when a level runs out", () => {
-    const pack = R.pickPack(pool(10, 10, 0), 7, 1).map((q) => q.level);
-    expect(pack).toEqual([1, 1, 1, 1, 2, 2, 2]);
+    const pack = R.pickPack(pool(0, 10, 10), 7, 1).map((q) => q.level);
+    expect(pack).toEqual([2, 2, 2, 2, 2, 2, 2]);
   });
   it("uses questions nobody has seen before any seen one", () => {
     const seen = pool(10, 10, 10, false), unseen = pool(4, 3, 0).map((q) => ({ ...q, id: "new-" + q.id }));
@@ -51,14 +50,16 @@ describe("question mix per duel", () => {
     expect(pack.every((q) => q.id.startsWith("new-"))).toBe(true);
   });
   it("falls back to seen questions when the topic has no unseen ones left", () => {
-    expect(R.pickPack(pool(10, 10, 10, false), 7, 5).map((q) => q.level)).toEqual([1, 1, 1, 2, 2, 2, 3]);
+    expect(R.pickPack(pool(10, 10, 10, false), 7, 5).map((q) => q.level)).toEqual([1, 1, 1, 1, 2, 2, 3]);
   });
 });
 
 describe("topic levels", () => {
-  it("go from 1 to 10", () => {
+  it("go from 1 to 15", () => {
     expect(R.tLvl(0)).toBe(1);
-    expect(R.tLvl(1000000)).toBe(10);
+    expect(R.tLvl(1000000)).toBe(15);
+    expect(R.tLvl(40 * 196)).toBe(15);
+    expect(R.tLvl(40 * 196 - 1)).toBe(14);
   });
 });
 

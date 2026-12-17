@@ -63,7 +63,7 @@ export function levelInfo(xp: number) {
   return { level: lvl, into: left, need, pct: Math.round(100 * left / need) };
 }
 // topic level, 1–10
-export function tLvl(xp: number) { return Math.min(10, Math.floor(Math.sqrt((xp || 0) / 40)) + 1); }
+export function tLvl(xp: number) { return Math.min(15, Math.floor(Math.sqrt((xp || 0) / 40)) + 1); }
 export function leagueOf(lp: number) {
   let l: any = GAME.LEAGUES[0];
   for (const x of GAME.LEAGUES) if (lp >= x.min) l = x;
@@ -72,14 +72,19 @@ export function leagueOf(lp: number) {
 
 // ---------------------------------------------------------------- question picking (pickPack / floorOrder)
 export type Ranked = { id: string; level: number; fresh?: boolean };
-// How many easy / medium / hard questions a 7-question duel has, by the lower topic level at the table.
+// How many easy / medium / hard questions a 7-question duel has, by the lower topic level at the table (15 levels, v5d).
+// Each level moves one question one step harder: level 1 is all easy, level 15 all hard.
+export const MIX15: number[][] = [
+  [7, 0, 0], [6, 1, 0], [5, 2, 0], [4, 3, 0], [4, 2, 1], [3, 3, 1], [3, 2, 2], [2, 3, 2],
+  [2, 2, 3], [1, 3, 3], [1, 2, 4], [0, 3, 4], [0, 2, 5], [0, 1, 6], [0, 0, 7],
+];
 export function mixFor(topicLevel: number): number[] {
-  return topicLevel <= 3 ? [4, 2, 1] : topicLevel <= 6 ? [3, 3, 1] : [2, 3, 2];
+  return MIX15[Math.min(15, Math.max(1, Math.round(topicLevel || 1))) - 1];
 }
 export function levelPlan(n: number, topicLevel = 1): number[] {
-  if (n <= 3) return [1, 1, 2].slice(0, n);
   const mx = mixFor(topicLevel), out: number[] = [];
-  const n3 = Math.max(1, Math.round(n * mx[2] / 7)), n1 = Math.min(n - n3, Math.round(n * mx[0] / 7)), n2 = n - n1 - n3;
+  // other lengths than 7 keep the same proportions
+  const n3 = Math.round(n * mx[2] / 7), n2 = Math.min(n - n3, Math.round(n * mx[1] / 7)), n1 = n - n2 - n3;
   for (let i = 0; i < n1; i++) out.push(1);
   for (let i = 0; i < n2; i++) out.push(2);
   for (let i = 0; i < n3; i++) out.push(3);

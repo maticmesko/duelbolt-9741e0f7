@@ -974,7 +974,7 @@ function pickPack(bank, n, mySeen, opps, now, rr) { var plan = levelPlan(n), use
   return out.sort(function (a, b) { return (a.d || 2) - (b.d || 2); }); }
 function floorOrder(bank, mySeen, opps, now) { var ranked = rankQs(bank, mySeen || {}, opps || [], now, Math.random), by = { 1: [], 2: [], 3: [] }; ranked.forEach(function (q) { by[Math.min(3, Math.max(1, q.d || 2))].push(q); });
   var out = [], take = function (L, k) { for (var i = 0; i < k && by[L].length; i++) out.push(by[L].shift()); }; take(1, 3); take(2, 5); while (by[1].length + by[2].length + by[3].length) { take(2, 1); take(3, 2); if (!by[2].length && !by[3].length) take(1, 3); } return out; }
-function tLvl(xp) { return Math.min(10, Math.floor(Math.sqrt((xp || 0) / 40)) + 1); } /* topic level, 1–10 */
+function tLvl(xp) { return Math.min(15, Math.floor(Math.sqrt((xp || 0) / 40)) + 1); } /* topic level, 1–15 (v5d); each level has its own question mix (rules.ts MIX15) */
 function parseTune(s) { var NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 }; return s.split(' ').map(function (tok) { var p = tok.split(':'), len = p[1] ? parseFloat(p[1]) : 1; if (p[0] === '-') return { f: 0, l: len }; var m = /^([A-G]#?)(\d)$/.exec(p[0]); var midi = 12 * (+m[2] + 1) + NOTE[m[1]]; return { f: 440 * Math.pow(2, (midi - 69) / 12), l: len }; }); }
 var TOPIC_ICON = { globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9',
   mountain: 'M3 19l6-10 4 6 2-3 6 7z', planet: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM4 15.5c-2 2.3 1.2 3.5 8 1.3s10.3-5.6 8.2-7.6c-.7-.7-2.2-.7-4 0',

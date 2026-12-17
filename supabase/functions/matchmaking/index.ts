@@ -1,6 +1,6 @@
 // DUELBOLT · matchmaking
 // Finds opponents and creates matches. The search waits up to 10 s for a real player on the
-// same topic; then a world player takes the seat. World players look and play
+// same topic at a similar topic level (±2, ±4 after 5 s); then a world player takes the seat. World players look and play
 // like people; only vs Computer and room computer seats carry the BOT tag.
 //
 // POST { action: "queue",  topic_id, mode: "duel" | "floor", speed?: boolean }
@@ -22,7 +22,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { handler, caller, json, fail, broadcast, publicSeats, Db, Caller } from "../_shared/supa.ts";
 import { createMatch, pickWorldBots, computerSeat, loadMatch, finishMatch, getRound, botQuizRow, ensureDaily, liveTopics } from "../_shared/matches.ts";
-import { events, hashStr, levelInfo, loadProgress } from "../_shared/rules.ts";
+import { events, hashStr, levelInfo, loadProgress, tLvl } from "../_shared/rules.ts";
 import { GAME } from "../_shared/data.ts";
 import { mailChallenge } from "../_shared/notify.ts";
 
@@ -53,6 +53,16 @@ Deno.serve(handler(async (req, body, db) => {
 }));
 
 const myLevel = (me: Caller) => levelInfo(me.profile.xp).level;
+// v5d: real players are paired by their level in the topic (1–15): within 2 levels, or within 4 once the
+// other player has waited 5 s. match_queue.level holds that topic level.
+async function myTopicLevel(db: Db, me: Caller, topicId: string) {
+  const { data } = await db.from("player_private").select("progress").eq("profile_id", me.profileId).maybeSingle();
+  return tLvl(Number((data?.progress as any)?.tx?.[topicId] || 0));
+}
+const levelOk = (w: any, tl: number) => {
+  const d = Math.abs((w.level || 1) - tl), waited = Date.now() - Date.parse(w.created_at);
+  return d <= 2 || (d <= 4 && waited >= 5000);
+};
 const botLevelFor = (me: Caller) => ((GAME.LEAGUES as any[])[me.profile.league || 0] || (GAME.LEAGUES as any[])[0]).lvl;
 // players I blocked and players who blocked me: never matched, never challenged
 async function blockedIds(db: Db, me: Caller): Promise<string[]> {
@@ -65,14 +75,14 @@ const code6 = () => Array.from(crypto.getRandomValues(new Uint8Array(6))).map((b
 async function queue(db: Db, me: Caller, topicId: string, mode: "duel" | "floor", speed: boolean) {
   if (!topicId) fail(400, "topic", "Pick a topic.");
   if (speed && !events(me.cfg, Date.now(), me.tz).chaosLive) speed = false;
-  const [, blocked] = await Promise.all([db.from("match_queue").delete().eq("profile_id", me.profileId), blockedIds(db, me)]);
+  const [, blocked, tl] = await Promise.all([db.from("match_queue").delete().eq("profile_id", me.profileId), blockedIds(db, me), myTopicLevel(db, me, topicId)]);
 
   // 1) somebody real is waiting for the same topic and mode: play them
   const since = new Date(Date.now() - PAIR_WINDOW_MS).toISOString();
   const { data: waiting } = await db.from("match_queue").select("*")
     .eq("topic_id", topicId).eq("mode", mode).eq("speed", speed).is("match_id", null).is("rematch_of", null).gt("created_at", since)
     .neq("profile_id", me.profileId).order("created_at").limit(8);
-  for (const w of (waiting || []).filter((x: any) => !blocked.includes(x.profile_id)).slice(0, 3)) {
+  for (const w of (waiting || []).filter((x: any) => !blocked.includes(x.profile_id) && levelOk(x, tl)).sort((a: any, b: any) => Math.abs((a.level || 1) - tl) - Math.abs((b.level || 1) - tl)).slice(0, 3)) {
     const m = await createMatch(db, me.cfg, {
       mode, topicId, ranked: true, createdBy: me.profileId, speed, botLevel: botLevelFor(me),
       seats: [{ profile_id: w.profile_id }, { profile_id: me.profileId }],
@@ -88,7 +98,7 @@ async function queue(db: Db, me: Caller, topicId: string, mode: "duel" | "floor"
   // 2) wait in the queue; a world player fills the seat at fill_at
   const fillIn = WAIT_MS;
   const { data: row, error } = await db.from("match_queue").insert({
-    profile_id: me.profileId, topic_id: topicId, mode, level: myLevel(me), speed, fill_at: new Date(Date.now() + fillIn).toISOString(),
+    profile_id: me.profileId, topic_id: topicId, mode, level: tl, speed, fill_at: new Date(Date.now() + fillIn).toISOString(),
   }).select("*").single();
   if (error) throw error;
   return { status: "searching", queue_id: row.id, fill_in_ms: fillIn, speed };
@@ -116,7 +126,7 @@ async function poll(db: Db, me: Caller, queueId: string) {
     const { data: waiting } = await db.from("match_queue").select("*")
       .eq("topic_id", row.topic_id).eq("mode", row.mode).eq("speed", row.speed).is("match_id", null).is("rematch_of", null).gt("created_at", since)
       .neq("profile_id", me.profileId).order("created_at").limit(8);
-    for (const w of (waiting || []).filter((x: any) => !blocked.includes(x.profile_id)).slice(0, 3)) {
+    for (const w of (waiting || []).filter((x: any) => !blocked.includes(x.profile_id) && levelOk(x, row.level || 1)).slice(0, 3)) {
       const m = await createMatch(db, me.cfg, {
         mode: row.mode, topicId: row.topic_id, ranked: true, createdBy: me.profileId, speed: !!row.speed, botLevel: botLevelFor(me),
         seats: [{ profile_id: w.profile_id }, { profile_id: me.profileId }],
@@ -175,7 +185,7 @@ async function rematch(db: Db, me: Caller, matchId: string) {
   }
   // ask them and wait
   const { data: row, error } = await db.from("match_queue").insert({
-    profile_id: me.profileId, topic_id: m.topic_id, mode: m.mode, level: myLevel(me), speed, rematch_of: matchId,
+    profile_id: me.profileId, topic_id: m.topic_id, mode: m.mode, level: await myTopicLevel(db, me, m.topic_id), speed, rematch_of: matchId,
     fill_at: new Date(Date.now() + WAIT_MS).toISOString(),
   }).select("*").single();
   if (error) throw error;

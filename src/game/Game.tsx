@@ -1117,8 +1117,11 @@ class Component extends React.Component {
     this.applyPreview(pv);
   }
 
-  componentWillUnmount() { try { if (this.srv && this.srv.un) this.srv.un(); if (this.plUn) this.plUn(); this.plUn = null; this.roomDrop(); } catch (e) { } this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } try { document.removeEventListener('keydown', this.keyFn); window.removeEventListener('beforeinstallprompt', this.bipFn); window.removeEventListener('appinstalled', this.instFn); } catch (e) { } }
-  componentDidMount() { var self = this; if (!this.preview) { this.chTimer = setInterval(function () { try { self.checkChallenges(); } catch (e) { } }, 4000); this.booting = true; var bootEnd = function () { if (!self.booting) return; self.booting = false; self.bump(); }; try { document.fonts.ready.then(function () { setTimeout(bootEnd, 250); }); } catch (e) { } setTimeout(bootEnd, 1800); } var un = function () { self.audioUnlock(); }; try { document.addEventListener('pointerdown', un, { passive: true }); document.addEventListener('keydown', un); } catch (e) { } if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview && !this.ageNo()) this.netBoot();
+  componentWillUnmount() { try { document.removeEventListener('visibilitychange', this.visH); window.removeEventListener('pagehide', this.hideH); window.removeEventListener('pageshow', this.showH); this.audioHide(true); } catch (e) { } try { if (this.srv && this.srv.un) this.srv.un(); if (this.plUn) this.plUn(); this.plUn = null; this.roomDrop(); } catch (e) { } this.clearTimers(); this.gid++; this.bootK = (this.bootK || 0) + 1; clearTimeout(this.nameT); try { clearInterval(this.chTimer); } catch (e) { } try { document.removeEventListener('keydown', this.keyFn); window.removeEventListener('beforeinstallprompt', this.bipFn); window.removeEventListener('appinstalled', this.instFn); } catch (e) { } }
+  componentDidMount() { var self = this; if (!this.preview) { this.chTimer = setInterval(function () { try { self.checkChallenges(); } catch (e) { } }, 4000); this.booting = true; var bootEnd = function () { if (!self.booting) return; self.booting = false; self.bump(); }; try { document.fonts.ready.then(function () { setTimeout(bootEnd, 250); }); } catch (e) { } setTimeout(bootEnd, 1800); } var un = function () { self.audioUnlock(); }; try { document.addEventListener('pointerdown', un, { passive: true }); document.addEventListener('keydown', un); } catch (e) { }
+    /* v5c: no sound while the game is not on screen (app switched, phone locked, tab hidden) */
+    this.visH = function () { self.audioHide(document.visibilityState === 'hidden'); }; this.hideH = function () { self.audioHide(true); }; this.showH = function () { self.audioHide(document.visibilityState === 'hidden'); };
+    try { document.addEventListener('visibilitychange', this.visH); window.addEventListener('pagehide', this.hideH); window.addEventListener('pageshow', this.showH); } catch (e) { } if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview && !this.ageNo()) this.netBoot();
     /* desktop: keys 1 to 4 answer; the browser's install offer is kept for later (Add to Home Screen) */
     this.keyFn = function (e) { try { var k = '1234'.indexOf(e.key); if (k < 0 || e.key === '' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; var S = self.state, tg = e.target && e.target.tagName; if (S.screen !== 'game' || S.exit || S.report || S.help || tg === 'INPUT' || tg === 'TEXTAREA') return; self.answer(k); } catch (x) { } };
     this.bipFn = function (e) { try { e.preventDefault(); } catch (x) { } self.bip = e; };
@@ -1814,6 +1817,21 @@ class Component extends React.Component {
     this.au = { ctx: ctx, master: master, sfx: sfxBus, mus: musBus, duck: duck, buf: {}, loading: {}, el: [], cur: -1, want: null, ctxName: null, trackIdx: {}, unlocked: false };
     return this.au;
   }
+  audioHide(hidden) {
+    var A = this.au; if (!A) { this.auHidden = !!hidden; return; }
+    if (hidden) {
+      if (this.auHidden) return; this.auHidden = true;
+      A.el.forEach(function (E) { try { if (E) E.audio.pause(); } catch (e) { } });
+      try { if (this.fmEl) this.fmEl.audio.pause(); } catch (e) { }
+      try { A.ctx.suspend(); } catch (e) { }
+      return;
+    }
+    if (!this.auHidden) return; this.auHidden = false;
+    try { A.ctx.resume(); } catch (e) { }
+    var E = A.cur >= 0 ? A.el[A.cur] : null; if (E && A.ctxName) { var p = E.audio.play(); if (p && p.catch) p.catch(function () { }); }
+    if (this.fm && this.fmEl) { var p2 = this.fmEl.audio.play(); if (p2 && p2.catch) p2.catch(function () { }); }
+    this.syncMusic();
+  }
   audioUnlock() {
     var A = this.audio(); if (!A) return;
     if (A.ctx.state === 'suspended') { try { A.ctx.resume(); } catch (e) { } }
@@ -1830,7 +1848,7 @@ class Component extends React.Component {
     });
   }
   sfx(k, opt) {
-    opt = opt || {}; if (!this.state.sound || this.preview) return; var A = this.audio(); if (!A) return;
+    opt = opt || {}; if (!this.state.sound || this.preview || this.auHidden) return; var A = this.audio(); if (!A) return;
     if (A.ctx.state === 'suspended') { try { A.ctx.resume(); } catch (e) { } }
     var d = SFX_DEF[k]; if (!d) return; var files = this.sfxFiles(k), f = files[Math.floor(Math.random() * files.length)], b = A.buf[f];
     if (!b) { A.wait = A.wait || {}; A.wait[f] = { k: k, opt: opt, t: Date.now() }; this.sfxLoad(k); return; }
@@ -1868,7 +1886,7 @@ class Component extends React.Component {
     return 'hub';
   }
   syncMusic(force) {
-    var A = this.au; if (!A || !A.unlocked) return;
+    var A = this.au; if (!A || !A.unlocked || this.auHidden) return;
     var want = this.musicContext(), self = this, vol = this.musicVol();
     var target = this.result ? vol * 0.55 : vol;
     try { A.mus.gain.setTargetAtTime(want ? target : 0, A.ctx.currentTime, want ? 0.4 : 0.25); } catch (e) { }
@@ -2381,7 +2399,7 @@ class Component extends React.Component {
     this.bump(); this.later(function () { self.floorLoop(); }, 100);
   }
   fmStart() {
-    var A = this.audio(), g = this.g; if (!A || this.preview || !this.state.music || !g || g.kind !== 'floor' || g.phase === 'over' || this.result) return;
+    var A = this.audio(), g = this.g; if (!A || this.preview || this.auHidden || !this.state.music || !g || g.kind !== 'floor' || g.phase === 'over' || this.result) return;
     this.sfxLoad('floorstrong');
     if (!this.fmEl) { var au = new Audio(); au.preload = 'auto'; au.crossOrigin = 'anonymous'; var gn = A.ctx.createGain(); try { A.ctx.createMediaElementSource(au).connect(gn); } catch (e) { } gn.connect(A.mus); this.fmEl = { audio: au, gain: gn }; }
     var E = this.fmEl, t = A.ctx.currentTime; this.fm = { strong: null };

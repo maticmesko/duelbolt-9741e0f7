@@ -2828,3 +2828,38 @@ html.bb-lite .tw .vz *{animation:none!important}
 .tw .toast-volt{width:34px;height:37px;margin:-8px 0 -6px}
 .tw .empty-volt{display:block;width:180px;height:106px;margin:6px auto -4px}
 .tw .lb-volt{display:block;width:150px;height:88px;margin:0 auto -6px}
+/* v5d: email graphics in the game: week row with checks, big Unbounded titles, Monday summary */
+.tw .dw{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;height:auto;padding:0;border-radius:0;background:none!important;box-shadow:none!important}
+.tw .dw .dw-l{font-size:11px;font-weight:800;color:var(--muted)}
+.tw .dw .dw-c{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+.tw .dw .dw-c svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.tw .dw.on .dw-c{background:#FF8A3D;box-shadow:0 3px 0 #C8621F}
+.tw .dw.on .dw-c svg{opacity:1}
+.tw .dw.today .dw-l{color:#FF8A3D}
+.tw .dw.today:not(.on) .dw-c{background:none;box-shadow:none;border:3px dashed #FF8A3D}
+.tw:not(.no-motion) .dw.on.today .dw-c{animation:dwPop .5s cubic-bezier(.2,1.8,.4,1) .3s both}
+@keyframes dwPop{from{transform:scale(.4)}to{transform:none}}
+.tw.light .dw .dw-c{background:rgba(20,24,60,.06)}
+.tw .hv-week{display:flex;gap:6px;margin-top:6px}
+.tw .hv-week .dw .dw-l{font-size:10px}.tw .hv-week .dw .dw-c{width:22px;height:22px}.tw .hv-week .dw .dw-c svg{width:13px;height:13px}
+.tw .bigt{display:block;font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:clamp(28px,8vw,40px);line-height:1.02;letter-spacing:-.01em;text-align:center;margin:0}
+.tw .bigt.c-teal{color:#34D1BF}.tw .bigt.c-amber{color:#FFC447}.tw .bigt.c-coral{color:#FF7A66}.tw .bigt.c-white{color:#EEF1FF}.tw .bigt.c-orange{color:#FF8A3D}
+.tw .lvl-up .lv-k.bigt{font-size:34px;letter-spacing:-.01em}
+.tw .sheet-live .bigt{font-size:clamp(24px,7vw,32px)}
+.tw .sheet-week{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.tw .ws-volt{display:block;width:200px;height:118px;margin:-8px auto -6px}
+.tw .ws-card{width:100%;padding:16px 14px;border-radius:20px;background:#F4F6FF;color:#0E1433;box-shadow:0 5px 0 #C9D0EA}
+.tw .ws-card .dw .dw-l{color:#6F78A8}.tw .ws-card .dw .dw-c{background:#E6E9F4;box-shadow:inset 0 0 0 2px #D9DDF2}
+.tw .ws-card .dw.on .dw-c{background:#FF8A3D;box-shadow:0 3px 0 #C8621F}
+.tw .ws-card .streak-days{justify-content:center}
+.tw .ws-h{font-family:var(--disp);font-weight:900;font-size:16px;margin-bottom:10px}
+.tw .ws-st{margin:10px 0 0;font-size:14px;color:#4A5175}.tw .ws-st b{color:#FF8A3D}
+.tw .ws-stats{padding:4px 16px}
+.tw .ws-row{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:8px;padding:10px 0;border-bottom:1px solid #DDE2F2;text-align:left}
+.tw .ws-row:last-child{border-bottom:0}
+.tw .ws-ic{grid-row:1/3;width:30px;height:30px;background:center/contain no-repeat}
+.tw .ic-xp .ws-ic{background-image:url(/email/xp.png)}.tw .ic-duel .ws-ic{background-image:url(/email/duel.png)}.tw .ic-win .ws-ic{background-image:url(/email/trophy.png)}
+.tw .ws-v{font-size:15px;font-weight:700;color:#4A5175}.tw .ws-v b{font-family:var(--disp);font-size:20px;font-weight:900;color:#0E1433}
+.tw .ws-d{font-size:12.5px;color:#6F78A8}.tw .ws-d.up{color:#1FA971}.tw .ws-d.dn{color:#E0485A}
+.tw .ws-coins{margin:0;font-weight:800;color:#FFC447}
+.tw .sheet-week .btn{width:100%}

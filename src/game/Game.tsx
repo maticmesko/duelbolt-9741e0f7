@@ -820,6 +820,21 @@ var FACE = {
 var BG_NAMES = ['Coral', 'Teal', 'Violet', 'Amber', 'Rose', 'Sky', 'Lime', 'Sand'];
 var LOOK_KEYS = [['head', 'heads', 'Face'], ['eyes', 'eyes', 'Eyes'], ['mouth', 'mouths', 'Mouth'], ['hair', 'hairs', 'Hair'], ['acc', 'accs', 'Extra']];
 function hashStr(s) { var h = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+/* v5d: the last 7 days of the streak, for the week row with checks (profile, Home, weekly summary) */
+function streakWeek(STK, now) {
+  var dn = dayNum(now), out = [];
+  for (var di = 6; di >= 0; di--) { var dd = new Date(now - di * 864e5); var on = STK.count > 0 && (dn - di) <= STK.last && (dn - di) > STK.last - STK.count; out.push({ label: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][dd.getDay()], on: on, today: di === 0, cls: 'dw' + (on ? ' on' : '') + (di === 0 ? ' today' : '') }); }
+  return out;
+}
+/* v5d: this device's own tally of the week (XP, duels, wins), for the Monday summary; display only, the server owns rewards */
+function weekTally(roll) {
+  var k = 'bb-week', W = null; try { W = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { }
+  var n = weekNum(Date.now()); W = W || { cur: { n: n, xp: 0, duels: 0, wins: 0 }, prev: null, prev2: null };
+  if (W.cur.n !== n) { W.prev2 = W.prev; W.prev = W.cur.n === n - 1 ? W.cur : { n: n - 1, xp: 0, duels: 0, wins: 0 }; if (W.prev2 && W.prev2.n !== n - 2) W.prev2 = null; W.cur = { n: n, xp: 0, duels: 0, wins: 0 }; }
+  if (roll) { roll(W.cur); }
+  try { localStorage.setItem(k, JSON.stringify(W)); } catch (e) { }
+  return W;
+}
 function lookFromSeed(seed) {
   var r = TW.rng(hashStr(seed) % 100000 + 1), pick = function (n) { return Math.floor(r() * n); };
   return { head: pick(3), skin: pick(6), eyes: pick(5), mouth: pick(5), hair: 1 + pick(6), hc: pick(8), acc: r() < 0.55 ? 0 : 1 + pick(4), bg: pick(8) };
@@ -1079,7 +1094,7 @@ class Component extends React.Component {
     this.H = ['toggleSound', 'toggleMuteAll', 'toggleMotion', 'toggleHaptics', 'openLobby', 'cancelLobby', 'startNowBots', 'openCpu', 'closeCpu', 'cpuBg', 'playCpu', 'openRoom', 'startRoom',
       'openRules', 'closeRules', 'rulesBg', 'goHome', 'newTable', 'drawCard', 'playPending', 'keepPending', 'cancelPick', 'cancelPickBg', 'askExit', 'cancelExit', 'exitBg', 'doExit',
       'roomHostTab', 'roomJoinTab', 'copyRoom', 'newCode', 'onCode', 'tryJoin', 'codeKey', 'pickClassic', 'pickExtreme', 'multiOne', 'multiAll', 'pressTwist', 'catchIt',
-      'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'onBirthYear', 'csBack', 'liveAccept', 'liveDecline', 'liveAsync', 'liveStop', 'bdayYes', 'bdayNo', 'openHelp', 'closeHelp', 'onHelpMsg', 'onHelpEmail', 'helpGo', 'downloadData', 'signInEmail', 'a2hsAdd', 'a2hsLater', 'a2hsOk', 'sendWa', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
+      'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'onBirthYear', 'csBack', 'closeWeekSum', 'liveAccept', 'liveDecline', 'liveAsync', 'liveStop', 'bdayYes', 'bdayNo', 'openHelp', 'closeHelp', 'onHelpMsg', 'onHelpEmail', 'helpGo', 'downloadData', 'signInEmail', 'a2hsAdd', 'a2hsLater', 'a2hsOk', 'sendWa', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
       'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'skipAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'closePlayer', 'plFollow', 'plChallenge', 'plBlock', 'plReport', 'plReportGo', 'onGuestName', 'guestKey', 'guestGo', 'sendPlay', 'sendCopy', 'sendMsgr', 'closeSend', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep'];
     this.H.forEach(function (k) { self[k] = self[k].bind(self); });
     this.timers = []; this.gid = 0; this.lock = false; this.frozen = false; this.queue = []; this.banner = null; this.bannerK = 0;
@@ -1163,7 +1178,11 @@ class Component extends React.Component {
     var up = N.league_to > N.league_from, down = N.league_to < N.league_from, lg = (LEAGUES[N.league_to] || LEAGUES[0]).n;
     var msg = up ? 'New week. You moved up to ' + lg + ' league.' : down ? 'New week. You dropped to ' + lg + ' league.' : coins ? 'New week.' : '';
     if (coins) msg += ' Tournament prize: +' + coins + ' coins.';
-    if (!msg) return; if (up || coins) this.sfx('promote'); this.toast(msg, up ? 'wow' : down ? 'sad' : 'happy');
+    if (!msg) return; if (up || coins) this.sfx('promote');
+    /* v5d: a summary sheet like the weekly email, in place of a toast */
+    var W = weekTally(), L0 = W.prev || { xp: 0, duels: 0, wins: 0 }, L1 = W.prev2, pct = function (a, b) { return b ? Math.round(100 * (a - b) / b) : null; };
+    this.weekSum = { out: up ? 'up' : down ? 'down' : 'stay', lgFrom: (LEAGUES[N.league_from] || LEAGUES[0]).n, lgTo: lg, lp: N.lp || 0, coins: coins, xp: L0.xp, duels: L0.duels, wins: L0.wins, xpPct: L1 ? pct(L0.xp, L1.xp) : null, duelsPct: L1 ? pct(L0.duels, L1.duels) : null };
+    this.bump();
   }
   /* a claim or a shop action: the server decides and answers with the new wallet */
   netAct(action, extra, snd, then) {
@@ -1742,6 +1761,7 @@ class Component extends React.Component {
     this.players = this.presetPlayers().slice(0, 2); this.source = 'online';
     var self = this, mk = function (tid, n) { return shuffled(bankFor(CFG, tid), TW.rng(hashStr(tid) % 999 + 1)).slice(0, n).map(function (q) { var o = shuffled([q.a].concat(q.w), TW.rng(hashStr(q.id) % 999 + 1)); return { id: q.id, q: q.q || 'Photo question' + (q.alt ? ': ' + q.alt : ''), txt: q.qt === 'photo' ? '' : q.q, img: q.img || '', qt: q.qt || 'text', alt: q.alt || '', a: q.a, opts: o, right: o.indexOf(q.a), d: q.d, tune: q.tune }; }); };
     if (pv === 'guide') { this.guide = { open: true }; return; }
+    if (pv === 'weeksum') { this.weekSum = { out: 'up', lgFrom: 'Silver', lgTo: 'Gold', lp: 412, coins: 150, xp: 1840, duels: 23, wins: 14, xpPct: 32, duelsPct: 15 }; return; }
     if (pv === 'liveinv') { S.liveInv = { code: 'K7Q2MX', from: 'luka_kranj', tid: 'tennis', exp: Date.now() + 18000, busy: false }; return; }
     if (pv === 'livewait') { S.liveWait = { name: 'mici_ns', tid: 'cars' }; this.liveW = { t0: Date.now() - 9000, ms: 25000, left: 16 }; return; }
     if (pv === 'consent') { S.consent = true; S.cs = { age: null, ads: false, ana: false, more: false }; return; }
@@ -1789,6 +1809,7 @@ class Component extends React.Component {
   }
   clearTimers() { if (this.clk) this.clkStop(0.05); if (this.fm) this.fmStop(0.3); this.timers.forEach(function (t) { clearTimeout(t); }); this.timers = []; this.aiTimer = null; this.ticking = false; this.tm = null; this.tKey = null; }
   bump(cb) { this.setState({ v: this.state.v + 1 }, cb); }
+  closeWeekSum() { this.sfx('close'); this.weekSum = null; this.bump(); }
   /* v5c: on a phone the answers go one per row, as big as the screen allows; only when the question does not fit that way they go 2 x 2 */
   fitCheck() {
     var g = this.g; if (!g || (g.kind !== 'quiz' && g.kind !== 'floor') || this.state.screen !== 'game' || typeof window === 'undefined') return;
@@ -3432,6 +3453,7 @@ class Component extends React.Component {
       Pd.daily = { key: kNow, done: true, hits: HD[0], score: gd.scores[0], total: RD.total || 1, rank: RD.rank || 1, won: !gd.draw && gd.winner === 0, streak: prev.key === yKey ? (prev.streak || 0) + 1 : prev.key === kNow ? (prev.streak || 1) : 1, rival: this.pf(1).name, tid: gd.tid }; this.save(); this.dailyLoad(); }
     else if (this.source === 'challenge' && this.asyncCh) { var C1 = this.asyncCh, g1 = this.g, HH1 = g1.hits || g1.rights; C1.me = { h: HH1[0], s: g1.scores[0] }; if (!g1.pending) { C1.state = 'done'; C1.seen = true; C1.res = g1.draw ? 'draw' : g1.winner === 0 ? 'won' : 'lost'; } else C1.state = 'wait'; this.chAt = 0; }
     this.result = this.makeResult(rw); this.tUp = 0;
+    if (!this.preview && this.source !== 'practice') { var wonW = this.result && this.result.w === 0, xpW = rw.xp || 0; weekTally(function (c) { c.duels++; if (wonW) c.wins++; c.xp += xpW; }); }
     this.share = null; if (!this.preview) this.duelCount(true);
     this.bump(); this.resultFx();
   }
@@ -3886,11 +3908,13 @@ class Component extends React.Component {
     /* v5d: Volt greets on Home with the one thing worth doing now (a challenge, the streak, the Daily Duel, or just a duel) */
     var dnH = dayNum(this.now()), stH = P.streak || { count: 0, last: -1 }, turnC = CH.filter(function (c) { return c.state === 'play'; })[0], DIh = this.dailyInfo(), dlTodo = !!DIh && !(P.daily && P.daily.key === DIh.key && P.daily.done);
     var hrH = new Date(this.now()).getHours(), hiW = hrH < 5 ? 'Still up' : hrH < 12 ? 'Good morning' : hrH < 18 ? 'Hi' : 'Good evening', nmH = P.name ? ', ' + P.name : '';
+    var hvWeek = stH.count >= 1 ? streakWeek(stH, this.now()) : null;
     if (noTopics) V.homeVolt = null;
     else if (turnC) V.homeVolt = { mood: 'wow', prop: 'vs', title: turnC.friend + ' is waiting for you!', text: 'Your turn in ' + topicById(turnC.tid).name + '. Same 7 questions.', cta: 'Play', go: function () { self.playChallenge(turnC); } };
     else if (stH.count >= 1 && stH.last === dnH - 1) V.homeVolt = { mood: 'sad', prop: 'flame', title: 'Don\u2019t lose your ' + stH.count + '-day streak!', text: 'One duel today keeps it alive.', cta: 'Play', go: function () { self.heroPlay(); } };
     else if (dlTodo) V.homeVolt = { mood: 'happy', prop: 'calendar', title: hiW + nmH + '!', text: 'Today\u2019s Daily Duel: ' + DIh.topic + '. Ready?', cta: 'Play', go: function () { self.playDaily(); } };
     else V.homeVolt = { mood: 'happy', prop: stH.count >= 2 ? 'flame' : 'trophy', title: stH.count >= 2 ? stH.count + '-day streak. Nice!' : hiW + nmH + '!', text: 'Ready for another duel?', cta: 'Play', go: function () { self.heroPlay(); } };
+    if (V.homeVolt && hvWeek) { V.homeVolt.week = hvWeek; V.homeVolt.hasWeek = true; }
     V.homeTopicsN = V.homeTopics.length;
     var pk = function (t) { var v = tView(t); v.illu = illuView(t.id); v.cls = 'pk-row ' + tcls(t.id); v.go = function () { self.pickTopic(t.id); }; return v; };
     V.showPicker = !!S.picker && S.screen === 'hub'; V.pickRandCls = 'pk-row pk-rand' + (S.pickSpin ? ' spinning' : '');
@@ -3950,8 +3974,7 @@ class Component extends React.Component {
       return { title: d.t, canStory: q.claimed || q.progress >= d.goal, story: function () { self.storyQuest(d.t); }, reward: '+' + d.r, pct: Math.round(100 * Math.min(q.progress, d.goal) / d.goal), progressLabel: Math.min(q.progress, d.goal) + ' / ' + d.goal, canClaim: full && !q.claimed, claimed: q.claimed, cls: 'quest' + (full ? ' full' : '') + (q.claimed ? ' claimed' : ''), claim: function () { self.claimQuest(q); } };
     }) };
     var STK = P.streak, dn = dayNum(now), playedToday = STK.last === dn;
-    var week = [];
-    for (var di = 6; di >= 0; di--) { var dd = new Date(now - di * 864e5); var on = STK.count > 0 && (dn - di) <= STK.last && (dn - di) > STK.last - STK.count; week.push({ label: 'SMTWTFS'.charAt(dd.getDay()), cls: 'dw' + (on ? ' on' : '') + (di === 0 ? ' today' : '') }); }
+    var week = streakWeek(STK, now);
     V.st = { voltMood: STK.count >= 2 ? 'happy' : STK.count === 1 ? 'wow' : 'sad', canStory: STK.count >= 2, count: STK.count, daysWord: STK.count === 1 ? 'day' : 'days', week: week,
       note: playedToday ? 'Today counts. See you tomorrow' : STK.count ? 'Play a game today to keep it' : 'Play a game to start a streak',
       freeze: STK.freezeWeek === weekNum(now) ? 'Your weekly freeze is used. Miss a day now and the streak resets.' : 'One free freeze per week: miss a single day and your streak survives.',
@@ -4166,6 +4189,17 @@ class Component extends React.Component {
     V.liveWait = LW ? { name: LW.name, topic: (topicById(LW.tid) || {}).name || '', illu: illuView(LW.tid), artCls: 'lv-art ' + tcls(LW.tid), secs: LVw && LVw.left != null ? LVw.left : 25, pct: LVw ? Math.max(0, Math.min(100, Math.round(100 * (Date.now() - LVw.t0) / LVw.ms))) : 0, starting: !!(LVw && LVw.starting) } : null;
     var liLeft = LI ? Math.max(0, Math.ceil((LI.exp - Date.now()) / 1000)) : 0;
     V.liveInv = LI && S.screen === 'hub' && !this.g ? { from: LI.from, topic: (topicById(LI.tid) || {}).name || '', illu: illuView(LI.tid), artCls: 'lv-art ' + tcls(LI.tid), secs: liLeft, pct: Math.max(0, Math.min(100, Math.round(100 * liLeft / 25))), busy: !!LI.busy, notBusy: !LI.busy } : null;
+    /* v5d: Monday summary sheet (weekNews) */
+    var WS = this.weekSum && S.screen === 'hub' && !this.g ? this.weekSum : null;
+    if (WS) {
+      var dl = function (v) { return v == null || !isFinite(v) ? null : { txt: (v >= 0 ? 'up ' : 'down ') + Math.abs(v) + '%', cls: 'ws-d ' + (v >= 0 ? 'up' : 'dn') }; };
+      V.weekSum = { scene: WS.out === 'up' ? { mood: 'wow', prop: 'up' } : WS.out === 'down' ? { mood: 'think', prop: 'down' } : { mood: 'happy', prop: 'bars' },
+        title: WS.out === 'up' ? 'PROMOTED!' : WS.out === 'down' ? 'NEW WEEK, NEW CHANCE' : 'WHAT A WEEK!', titleCls: 'bigt ' + (WS.out === 'up' ? 'c-teal' : WS.out === 'down' ? 'c-white' : 'c-amber'),
+        text: WS.out === 'up' ? 'You climbed to ' + WS.lgTo + ' League.' : WS.out === 'down' ? 'You dropped to ' + WS.lgTo + ' League. A couple of duels and you\u2019re back.' : 'You stay in ' + WS.lgTo + ' League. A few more wins and you\u2019re up.',
+        week: streakWeek(P.streak, this.now()), streak: P.streak.count, hasStreak: P.streak.count > 0,
+        stats: [{ ic: 'xp', v: WS.xp, k: 'XP', d: dl(WS.xpPct) }, { ic: 'duel', v: WS.duels, k: WS.duels === 1 ? 'duel' : 'duels', d: dl(WS.duelsPct) }, { ic: 'win', v: WS.wins, k: WS.wins === 1 ? 'win' : 'wins', d: null }].map(function (x) { return Object.assign(x, { hasD: !!x.d, dTxt: x.d ? x.d.txt : '', dCls: x.d ? x.d.cls : '' }); }),
+        coins: WS.coins, hasCoins: WS.coins > 0, lp: WS.lp };
+    } else V.weekSum = null;
     V.cs = { step2: !!CS.step2, step1: !CS.step2, digits: [0, 1, 2, 3].map(function (i) { var y = CS.year || ''; return { d: y.charAt(i) || '', cls: 'cs-dg' + (y.length === i ? ' cur' : '') + (y.charAt(i) ? ' on' : '') }; }), year: CS.year || '', askBday: !!CS.ask, bdYesCls: 'seg-b' + (CS.bday === true ? ' on' : ''), bdNoCls: 'seg-b' + (CS.bday === false ? ' on' : ''), bdYesOn: CS.bday === true ? 'true' : 'false', bdNoOn: CS.bday === false ? 'true' : 'false', tooYoung: !!CS.locked, notYoung: !CS.locked, adultCls: 'seg-b' + (CS.age === 'adult' ? ' on' : ''), childCls: 'seg-b' + (CS.age === 'child' ? ' on' : ''), adultOn: CS.age === 'adult' ? 'true' : 'false', childOn: CS.age === 'child' ? 'true' : 'false',
       needAge: !!CS.needAge && !CS.age, more: !!CS.more && CS.age === 'adult', kid: CS.age === 'child', notKid: CS.age !== 'child' && CS.age !== 'no', adsCls: 'set-row' + (CS.ads ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), anaCls: 'set-row' + (CS.ana ? ' on' : '') + (CS.age === 'child' ? ' dis' : ''), adsOn: CS.ads ? 'true' : 'false', anaOn: CS.ana ? 'true' : 'false',
       allLabel: CS.age === 'child' || CS.age === 'no' ? 'Continue' : 'Accept all', moreLabel: CS.more ? 'Hide choices' : 'Choose' };

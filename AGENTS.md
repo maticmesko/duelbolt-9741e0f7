@@ -53,4 +53,4 @@ use the editor.
 - `ILLU` holds the original prototype topic illustrations (restored 17 Dec 2026 at the owner's request; the v5 redraw was dropped). The admin library (`ILLU_LIB`) matches.
 - Admin: To do start page, Ctrl/Cmd+K search, one-CSV import (+ pictures ZIP via fflate, loaded on demand), question table with inline edit and bulk actions. Drafts = `questions.published = false`.
 - Ads: own campaigns only (no Google, no house promo). Places: inter, banner, reward (video), topic (sponsored topic), duel (duel sponsor). Videos upload straight to the `question-photos` bucket under `ads/`. Views/clicks also go to `rpc ad_hit`.
-- Keep the "v5", "v5b", "lite mode" and "admin v5" blocks at the end of `src/game/main.css`.
+- Keep the "v5", "v5b", "lite mode", "admin v5" and "v5c" blocks at the end of `src/game/main.css`. The "v5c fit" block sizes the duel by screen height (phones: no scrolling down to 553 px tall; tablets: bigger, centred); `V.optsCls` adds `short` (answers in 2×2 on phones) when every answer is 14 characters or less.

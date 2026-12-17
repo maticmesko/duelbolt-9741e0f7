@@ -4169,7 +4169,7 @@ class Component extends React.Component {
       V.tour = { show: true, x: Math.round(TR0.x - pad0), y: Math.round(TR0.y - pad0), w: Math.round(TR0.w + pad0 * 2), h: Math.round(TR0.h + pad0 * 2), title: st0.t, text: st0.s, n: nIdx + ' / ' + shown, next: nIdx >= shown ? 'Finish' : 'Next',
         bx: Math.round(bx), bw: Math.round(bw), bt: below ? Math.round(TR0.y + TR0.h + pad0 + 14) + 'px' : 'auto', bb: below ? 'auto' : Math.round(vh - TR0.y + pad0 + 14) + 'px', bCls: 'gt-b ' + (below ? 'below' : 'above') + ' volt-happy' };
     }
-    V.q = {}; V.opts = []; V.qPlayers = []; V.fl = {}; V.vs = { show: false }; V.race = { show: false }; V.bolt = false;
+    V.q = {}; V.opts = []; V.optsCls = 'opts'; V.qPlayers = []; V.fl = {}; V.vs = { show: false }; V.race = { show: false }; V.bolt = false;
     if (g) {
       if (this.vs) {
         var vsMe = this.pf(0), vsOp = this.pf(1), vt = topicById(g.tid), vstep = this.vs.step;
@@ -4202,6 +4202,7 @@ class Component extends React.Component {
         V.opts = Q.opts.map(function (o, i) { var cls = 'opt c-' + OPT_C[i]; if (rev) { if (i === Q.right) cls += ' right'; else if (i === g.picks[0]) cls += ' wrong'; else cls += ' dim'; } else if (i === g.picks[0]) cls += ' picked'; else if (g.picks[0] != null) cls += ' dim';
           var who = []; if (rev) for (var p = 0; p < g.n; p++) if (g.picks[p] === i) { var pr = self.pf(p); who.push({ name: pr.name, avCls: pr.av, look: pr.look }); }
           return { label: o, key: String(i + 1), cls: cls, shapeD: SHAPES[SHAPE_OF[OPT_C[i]]], i: i, go: self['answer' + i], dis: rev || g.picks[0] != null || g.phase !== 'q', who: who, hasWho: who.length > 0, aria: 'Answer ' + (i + 1) + ': ' + o }; });
+        V.optsCls = 'opts' + (V.opts.length && V.opts.every(function (o) { return String(o.label || '').length <= 14; }) ? ' short' : '');
         V.showTip = S.tip && g.i === 0 && g.phase === 'q' && this.source !== 'cup' && !this.tut2 && !this.prof.tutDone;
       } else {
         var myT = g.turn === 0, fl2 = g.flash, fq = g.q || { q: '', opts: [] };
@@ -4209,6 +4210,7 @@ class Component extends React.Component {
           hasFlash: !!fl2, flashCls: fl2 ? 'fflash ' + (fl2.ok ? 'ok' : 'no') : '', flashT: fl2 ? (fl2.ok ? (fl2.who === 0 ? 'Correct. Over to ' + this.pf(1).name : this.pf(1).name + ' got it. Your turn') : (fl2.who === 0 ? 'Wrong. −' + CFG.rules.floorPenalty + ' s' : this.pf(1).name + ' missed. −' + CFG.rules.floorPenalty + ' s')) : '',
           canPass: myT && g.phase === 'q', passLabel: 'Pass (−' + CFG.rules.floorPenalty + ' s)', rule: 'A right answer hands the clock to your opponent. Wrong or pass costs ' + CFG.rules.floorPenalty + ' s. First clock to zero loses.' };
         V.opts = fq.opts.map(function (o, i) { var cls = 'opt c-' + OPT_C[i]; if (fl2 && g.picked === i) cls += fl2.ok ? ' right' : ' wrong'; else if (!myT || fl2) cls += ' dim'; return { label: o, key: String(i + 1), cls: cls, shapeD: SHAPES[SHAPE_OF[OPT_C[i]]], i: i, go: self['answer' + i], dis: !myT || g.phase !== 'q', who: [], hasWho: false, aria: 'Answer ' + (i + 1) + ': ' + o }; });
+        V.optsCls = 'opts' + (V.opts.length && V.opts.every(function (o) { return String(o.label || '').length <= 14; }) ? ' short' : '');
       }
       V.meHasEmote = !!this.emo[0]; V.meEmote = this.emo[0] ? this.emo[0].text : '';
       V.hasResult = !!this.result;

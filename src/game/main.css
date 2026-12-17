@@ -2703,3 +2703,62 @@ html.bb-lite .tw .tbig .illu,html.bb-lite .tw .tp-art .illu,html.bb-lite .tw .dl
 .tw .sheet-live.inv{animation:liveShake .5s ease-in-out 2}
 @keyframes liveShake{0%,100%{transform:none}25%{transform:translateX(-5px) rotate(-.6deg)}75%{transform:translateX(5px) rotate(.6deg)}}
 @media (prefers-reduced-motion:reduce){.tw .lv-ring,.tw .sheet-live.inv,.tw .lv-art .illu{animation:none}}
+/* v5c fit: the whole question fits one screen on every phone (no scrolling), bigger and centred on tablets */
+@media (max-width:699px){
+  .tw .opts.short{grid-template-columns:1fr 1fr}
+  .tw .opts.short .opt{padding-right:10px}
+}
+@media (max-width:699px) and (max-height:780px){
+  .tw .qgame{gap:8px}
+  .tw .qcard{--qimg:24dvh;min-height:0!important;padding:40px 16px 14px;margin-top:26px}
+  .tw .qcard.photo:not(.solo){--qimg:14dvh}
+  .tw .qcard.photo:not(.solo) .q-text{font-size:18px}
+  .tw .opt{min-height:54px!important}
+  .tw .opts{gap:8px}
+}
+@media (max-width:699px) and (max-height:700px){
+  .tw .qgame{gap:6px;padding-top:2px}
+  .tw .qp{padding:4px 10px 4px 4px}.tw .qp .av{width:32px;height:32px}.tw .qp-s{font-size:18px}.tw .qp-n{font-size:11px}
+  .tw .qdots{transform:scale(.8)}
+  .tw .qcard{--qimg:21dvh;padding:38px 14px 12px;margin-top:24px}
+  .tw .qcard.photo:not(.solo){--qimg:12dvh}
+  .tw .qcard.photo:not(.solo) .q-text{font-size:17px}
+  .tw .q-text{font-size:19px}
+  .tw .opt{min-height:48px!important;font-size:16px;border-radius:16px}
+  .tw .opt .o-shape{width:28px;height:28px}
+  .tw .opts{gap:7px}
+}
+@media (max-width:699px) and (max-height:600px){
+  .tw .qdots{display:none}
+  .tw .qcard{--qimg:17dvh;padding:36px 12px 10px}
+  .tw .q-ring{transform:translateX(-50%) scale(.86);transform-origin:50% 0}
+  .tw .qcard.photo:not(.solo){--qimg:10dvh}
+  .tw .q-text{font-size:17px}
+  .tw .qcard.photo:not(.solo) .q-text{font-size:16px}
+  .tw .opt{min-height:42px!important;font-size:15px;padding:5px 10px 5px 6px}
+  .tw .opt .o-shape{width:24px;height:24px}
+  .tw .q-status{font-size:12px;min-height:0}
+  .tw .opts{gap:6px}.tw .qgame{gap:5px}
+}
+@media (min-width:700px) and (min-height:700px){
+  .tw .qgame{width:min(900px,100%);justify-content:safe center;gap:18px}
+  .tw .qgame .qdots,.tw .qgame .turn{margin-top:0}
+  .tw .qgame .q-status,.tw .qgame .f-foot{margin-bottom:0}
+  .tw .qp{padding:10px 16px 10px 10px}.tw .qp .av{width:52px;height:52px}.tw .qp-s{font-size:28px}.tw .qp-n{font-size:15px}
+  .tw .qcard{min-height:230px;padding:52px 32px 28px}
+  .tw .q-text{font-size:clamp(26px,3.4vw,36px)}
+  .tw .qcard{--qimg:30dvh}.tw .qcard.photo:not(.solo){--qimg:24dvh}
+  .tw .opt{min-height:96px!important;font-size:22px;padding:12px 18px 12px 14px;border-radius:22px}
+  .tw .opt .o-shape{width:40px;height:40px}
+  .tw .opts{gap:14px}
+}
+@media (min-width:700px) and (max-height:699px){
+  .tw .qgame{width:min(900px,100%);justify-content:safe center}
+  .tw .qgame .qdots{margin-top:0}.tw .qgame .q-status{margin-bottom:0}
+  .tw .q-text{font-size:clamp(22px,2.6vw,30px)}
+  .tw .opt{font-size:19px}
+}
+@media (min-width:700px) and (min-height:700px) and (max-height:860px){
+  .tw .qcard{min-height:0;padding:46px 28px 20px}.tw .qcard{--qimg:22dvh}.tw .qcard.photo:not(.solo){--qimg:15dvh}
+  .tw .opt{min-height:74px!important;font-size:20px}.tw .qgame{gap:12px}
+}

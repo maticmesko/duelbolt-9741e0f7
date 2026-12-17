@@ -996,6 +996,7 @@ var SFX_DEF = {
   whoosh: ['bb_sfx_whoosh', 0.7], vszap: ['bb_sfx_vs_zap', 0.75], stamp: ['bb_sfx_stamp', 0.75], pop: ['bb_sfx_pop', 0.7], buy: ['bb_sfx_buy', 0.75], equip: ['bb_sfx_equip', 0.6],
   ping: ['bb_sfx_search_ping', 0.45], combo: ['bb_sfx_combo', 0.7], lvlbig: ['bb_sfx_levelup_big', 0.85, 1], promote: ['bb_sfx_promote', 0.85, 1], xptick: ['bb_sfx_xp_tick', 0.35],
   copy: ['bb_sfx_copy', 0.55], photo: ['bb_sfx_photo', 0.55], tour: ['bb_sfx_tour', 0.5], draw: ['bb_sfx_draw', 0.75, 1], perfect: ['bb_sfx_perfect', 0.85, 1],
+  sweep: ['bb_sfx_sweep', 0.35], pin: ['bb_sfx_pin', 0.6], sparkle: ['bb_sfx_sparkle', 0.45], scantick: ['bb_sfx_scan_tick', 0.16],
   chestshake: ['bb_sfx_chest_shake', 0.6], chestopen: ['bb_sfx_chest_open', 0.7], goalpip: ['bb_sfx_goal_pip', 0.45], goaldone: ['bb_sfx_goal_done', 0.75], star: ['bb_sfx_star', 0.5],
   win: [['bb_st_win1', 'bb_st_win2'], 0.9, 1], lose: ['bb_st_lose', 0.85, 1], found: ['bb_st_reveal1', 0.85, 1], bigreveal: ['bb_st_reveal2', 0.9, 1]
 };
@@ -1003,7 +1004,7 @@ var MUSIC_DEF = { hub: ['bb_mus_welcome1', 'bb_mus_welcome2'], lobby: ['bb_mus_l
 /* Floor music: HARD light part, then the strong part from 1:32 timed so its peak (2:01) lands on the losing clock's zero */
 var FM = { strongAt: 92.0, climax: 121.0, beat: 0.53182, bar: 2.12728, loopFrom: 88.6, loopTo: 54.463, trigger: 10 };
 var FLOOR_LOOP = 32.011088, FLOOR_TICK = FLOOR_LOOP / 32, FLOOR_LEAD = 0.00698;
-var SFX_PRELOAD = ['chestshake', 'chestopen', 'goalpip', 'goaldone', 'star', 'floorclock', 'floorout', 'lvlbig', 'promote', 'buy', 'equip', 'copy', 'tour', 'draw', 'perfect', 'pop', 'ping', 'whoosh', 'vszap', 'stamp', 'combo', 'photo', 'xptick', 'swap', 'tap', 'play', 'tab', 'open', 'close', 'select', 'deselect', 'error', 'toast', 'shuffle', 'join', 'count', 'go', 'qin', 'deal', 'lock', 'correct', 'fast', 'wrong', 'timeup', 'tick', 'urgent', 'opp', 'reveal', 'point', 'land', 'finalq', 'win', 'lose', 'found', 'bigreveal', 'coin', 'coins', 'ding', 'reward', 'streak', 'volt', 'on', 'off'];
+var SFX_PRELOAD = ['sweep', 'pin', 'sparkle', 'scantick', 'chestshake', 'chestopen', 'goalpip', 'goaldone', 'star', 'floorclock', 'floorout', 'lvlbig', 'promote', 'buy', 'equip', 'copy', 'tour', 'draw', 'perfect', 'pop', 'ping', 'whoosh', 'vszap', 'stamp', 'combo', 'photo', 'xptick', 'swap', 'tap', 'play', 'tab', 'open', 'close', 'select', 'deselect', 'error', 'toast', 'shuffle', 'join', 'count', 'go', 'qin', 'deal', 'lock', 'correct', 'fast', 'wrong', 'timeup', 'tick', 'urgent', 'opp', 'reveal', 'point', 'land', 'finalq', 'win', 'lose', 'found', 'bigreveal', 'coin', 'coins', 'ding', 'reward', 'streak', 'volt', 'on', 'off'];
 // legacy event names used across the code → DUELBOLT sounds
 var SND_MAP = { color: 'select', deal: 'deal', play: 'lock', tick: 'tick', bad: 'error', join: 'join', full: 'play', coin: 'coin', emote: 'eget', skip: 'press', twist: 'correct', win: 'win', lose: 'lose', rev: 'reveal', pen: 'penalty', draw: 'tap', chain: 'reveal', jump: 'fast' };
 
@@ -2075,7 +2076,7 @@ class Component extends React.Component {
     var wait = 3000 - (this.now() - L.t0); if (wait > 0 && !L.waitFound) { L.waitFound = true; this.later(function () { L.waitFound = false; if (self.lobby === L) self.lobbyFound(r); }, wait); return; }
     L.found = r; var mine = null; (r.seats || []).forEach(function (s) { if (s.profile_id && self.myPid && s.profile_id === self.myPid) mine = s.seat; });
     var opp = (r.seats || []).filter(function (s) { return s.seat !== mine && !s.empty; })[0];
-    L.slots[0] = this.srvProfile(opp || {}); this.snd('join'); this.lobbyFull();
+    L.slots[0] = this.srvProfile(opp || {}); this.snd('join'); this.sfx('pin', { delay: 0.12 }); this.lobbyFull();
   }
   lobbyTick() {
     var L = this.lobby, self = this;
@@ -2086,8 +2087,9 @@ class Component extends React.Component {
       net.mm({ action: 'poll', queue_id: L.qid }, 1).then(function (r) { if (self.lobby !== L) return; L.busy = false; L.pollAt = self.now() + 1000; if (r.status === 'found') self.lobbyFound(r); },
         function (e) { if (self.lobby !== L) return; L.busy = false; L.pollAt = self.now() + 1500; if (e && e.code === 'queue') { self.lobby = null; self.goHome(); self.netFail(e); } });
     }
-    L.scan = Math.floor(el / 420) % SCAN.length;
-    var pk = Math.floor(el / 1600); if (pk !== L.ping && !this.ad) { L.ping = pk; this.sfx('ping', { vol: 0.8 }); }
+    var sc = Math.floor(el / 420) % SCAN.length; if (sc !== L.scan && !this.ad) this.sfx('scantick'); L.scan = sc;
+    /* v5c: one sonar sweep per turn of the radar on the globe (2.8 s), the old ping in between */
+    var pk = Math.floor(el / 2800); if (pk !== L.ping && !this.ad) { L.ping = pk; this.sfx('sweep'); this.sfx('ping', { vol: 0.5, delay: 1.4 }); }
     this.bump();
     this.later(function () { self.lobbyTick(); }, 200);
   }
@@ -2140,6 +2142,7 @@ class Component extends React.Component {
     this.vs = { step: 'vs' }; this.sfx('whoosh'); this.sfx('found', { delay: 0.12 }); at(380, function () { self.sfx('vszap'); }); this.bump();
     /* v5c: a longer face-off, then a slower 3-2-1 with a buzz on every number (the tutorial keeps the short one) */
     var t0 = quick ? 1500 : 2600, st = quick ? 650 : 800;
+    if (!quick) { at(900, function () { self.sfx('heart', { vol: 0.6 }); }); at(1750, function () { self.sfx('heart', { vol: 0.8 }); }); }
     at(t0, function () { self.vs = { step: 'n', n: 3 }; self.sfx('count'); self.haptic(15); self.bump(); });
     at(t0 + st, function () { self.vs = { step: 'n', n: 2 }; self.sfx('count'); self.haptic(15); self.bump(); });
     at(t0 + 2 * st, function () { self.vs = { step: 'n', n: 1 }; self.sfx('count', { rate: 1.12 }); self.haptic(15); self.bump(); });
@@ -2265,7 +2268,7 @@ class Component extends React.Component {
     g.log.push({ id: Q.id, q: Q.q, a: Q.a, mine: g.picks[0] != null ? Q.opts[g.picks[0]] : null, ok: okMe, t: g.times[0], mp: g.last[0], dbl: mult > 1 });
     g.bolt = okMe && g.times[0] < (g.audio ? 3 : 2);
     this.sfx(okMe ? (g.bolt ? 'fast' : 'correct') : g.picks[0] == null ? 'timeup' : 'wrong'); if (okMe) this.later(function () { self.sfx('land'); }, 420);
-    if (okMe) { var stk = 0; for (var li = g.log.length - 1; li >= 0 && g.log[li].ok; li--) stk++; if (stk >= 2) this.later(function () { self.sfx('combo', { rate: Math.min(1.5, 1 + (stk - 2) * 0.09) }); }, 650); }
+    if (okMe) { var stk = 0; for (var li = g.log.length - 1; li >= 0 && g.log[li].ok; li--) stk++; if (stk >= 2) this.later(function () { self.sfx('combo', { rate: Math.min(1.5, 1 + (stk - 2) * 0.09) }); if (stk >= 3) self.sfx('sparkle', { delay: 0.12 }); }, 650); }
     this.haptic(okMe ? (g.bolt ? [20, 40, 60] : 20) : [40, 30, 40]);
     if (r.finished) { g.fin = r.finished; if (r.finished.dropped != null && SV.pOf[r.finished.dropped]) this.toast(this.pf(SV.pOf[r.finished.dropped]).name + ' lost the connection. The duel ended here.'); }
     this.bump();
@@ -2437,8 +2440,8 @@ class Component extends React.Component {
   quickPlay() { if (this.noLive()) return; this.snd('deal'); this.openLobby(false, this.randomTopic(this.state.mode === 'extreme')); }
   onTopicQuery(e) { this.setState({ tq: String(e && e.target ? e.target.value : '').slice(0, 30) }); }
   clearTopicQuery() { this.setState({ tq: '' }); }
-  tabTopicsList() { this.setState({ topicsTab: 'topics' }); }
-  tabTours() { this.setState({ topicsTab: 'tours' }); }
+  tabTopicsList() { if (this.state.topicsTab !== 'topics') this.sfx('tab'); this.setState({ topicsTab: 'topics' }); }
+  tabTours() { if (this.state.topicsTab !== 'tours') this.sfx('tab'); this.setState({ topicsTab: 'tours' }); }
   playCategory(cat) { var ids = this.liveTopics().filter(function (t) { return cat === 'Popular' ? true : t.cat === cat; }).map(function (t) { return t.id; }); if (cat === 'Popular') ids = this.popularIds(); this.snd('deal'); this.openLobby(false, ids[Math.floor(Math.random() * ids.length)]); }
   popularIds() { return this.liveTopics().slice().sort(function (a, b) { return topicPlays(b.id) - topicPlays(a.id); }).slice(0, 6).map(function (t) { return t.id; }); }
   openChallenge() { if (this.noLive()) return; this.setState({ challenge: true }); }

@@ -13,7 +13,7 @@ const MOUTH: Record<VoltMood, string> = {
 };
 
 function volt(mood: VoltMood, x: number, y: number, rot: number) {
-  const hl = mood === "think" || mood === "sad" ? [1, -1] : [0, 0];
+  const hl: [number, number] = mood === "think" || mood === "sad" ? [1, -1] : [0, 0];
   const brow = mood === "sad" ? '<path d="M37 45l9-4M67 42l-9-3" stroke="#0E1433" stroke-width="2.6" stroke-linecap="round"/>' : "";
   return `<g transform="translate(${x} ${y}) rotate(${rot} 50 62)"><g class="vz-volt">
 <ellipse cx="50" cy="119" rx="24" ry="4" fill="rgba(0,0,0,.22)"/>

@@ -2,6 +2,7 @@ import { ClientOnly, Link, createFileRoute, notFound, useRouter } from "@tanstac
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { fetchPublicProfile } from "../lib/publicProfile";
+import { brandSvg } from "../game/brand";
 
 // A player's public profile (duelbolt.app/u/NAME). Works signed out: name, avatar, level, league, best topics, and a challenge button.
 const PublicFace = lazy(() => import("../game/PublicFace"));
@@ -42,9 +43,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="scrim" style={{ background: "none", backdropFilter: "none" }}>
         <div className="sheet sheet-exit">
           <div className="logo logo-sm bb-logo" role="img" aria-label="DUELBOLT" style={{ marginBottom: 18 }}>
-            <span className="bbw" aria-hidden="true">DUEL</span>
-            <span className="bbb" aria-hidden="true"><svg viewBox="-8 -8 80 144"><path d="M44 2 6 72h24l-10 54 40-76H36L52 2z" /></svg></span>
-            <span className="bbc" aria-hidden="true">BOLT</span>
+            <span className="bbm" aria-hidden="true" dangerouslySetInnerHTML={{ __html: brandSvg("u") }} />
           </div>
           {children}
         </div>

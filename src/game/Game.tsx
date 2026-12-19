@@ -6,6 +6,10 @@ import { AppView } from "./views";
 import * as net from "./net";
 import "./perf";
 
+/* v5e: the sticker wordmark for story images; loaded when a share card opens, drawn if ready (else the old text logo) */
+var BRAND_IMG = null;
+function brandImg() { if (typeof Image === 'undefined') return null; if (!BRAND_IMG) { BRAND_IMG = new Image(); BRAND_IMG.src = '/brand/wordmark.png'; } return BRAND_IMG; }
+
 /* ---------- topics (meta only: the questions live on the server; n = how many, until the live counts load) ---------- */
 var TOPICS = [
   { id: 'capitals', name: 'World Capitals', cat: 'Geography', hue: 'blue', ic: 'globe', n: 12 },
@@ -3552,7 +3556,7 @@ class Component extends React.Component {
   closeShare() { this.share = null; this.bump(); }
   shareBg(e) { if (e && e.target === e.currentTarget) this.closeShare(); }
   openStory(st) { this.share = st; this.setState({ shareMsg: '' }); }
-  storyBase(k, big, cls, c1, c2) { var P = this.prof; return { k: k, big: big, cls: cls, c1: c1, c2: c2, sub: (P.name || 'Player') + ', level ' + levelInfo(P.xp).level, text: big + ' in DUELBOLT! Know it first.' }; }
+  storyBase(k, big, cls, c1, c2) { brandImg(); var P = this.prof; return { k: k, big: big, cls: cls, c1: c1, c2: c2, sub: (P.name || 'Player') + ', level ' + levelInfo(P.xp).level, text: big + ' in DUELBOLT! Know it first.' }; }
   storyLevel() { var L = this.lvUp || {}; var st = this.storyBase('Level up', 'Level ' + L.level, 'sc-violet', qCard('violet', '?'), qCard('coral', String(L.level))); st.sub = L.reward || st.sub; this.lvUp = null; this.openStory(st); }
   storyStreak() { var n = this.prof.streak.count; this.openStory(this.storyBase('Daily streak', n + '-day streak', 'sc-coral', qCard('coral', String(n)), qCard('amber', '!'))); }
   storyQuest(title) { this.openStory(this.storyBase('Quest complete', title, 'sc-teal', qCard('teal', 'A'), qCard('violet', '?'))); }
@@ -3580,7 +3584,9 @@ class Component extends React.Component {
       words.forEach(function (wd) { var t = cur ? cur + ' ' + wd : wd; if (x.measureText(t).width > 940 && cur) { lines.push(cur); cur = wd; } else cur = t; }); lines.push(cur);
       lines.slice(0, 3).forEach(function (ln, i) { x.fillText(ln, W / 2, 1270 + i * 140); });
       x.fillStyle = 'rgba(255,255,255,.78)'; x.font = '700 40px Archivo, Arial, sans-serif'; x.fillText(st.sub, W / 2, 1300 + lines.length * 140);
+      var bi = brandImg(); if (bi && bi.complete && bi.naturalWidth) { var bh = 150, bw0 = bi.naturalWidth * bh / bi.naturalHeight; x.drawImage(bi, W / 2 - bw0 / 2, 1760 - 0.816 * bh, bw0, bh); } else {
       x.save(); x.font = '900 84px Unbounded, "Arial Black", sans-serif'; x.textAlign = 'left'; var lw1 = x.measureText('DUEL').width, lw2 = x.measureText('BOLT').width, bs = 84 * 1.62 / 144, bw = 80 * bs, lx = W / 2 - (lw1 + bw - 0.18 * 84 + lw2) / 2; x.fillStyle = '#FFFFFF'; x.fillText('DUEL', lx, 1760); var bx = lx + lw1 - 0.1 * 84, by = 1760 - 0.36 * 84 - 72 * bs; x.save(); x.translate(bx + 40 * bs, by + 72 * bs); x.rotate(4 * Math.PI / 180); x.translate(-40 * bs, -72 * bs); x.scale(bs, bs); x.translate(8, 8); var bp = new Path2D('M44 2 6 72h24l-10 54 40-76H36L52 2z'); x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#0E1433'; x.stroke(bp); x.fillStyle = '#FFC447'; x.fill(bp); x.restore(); x.fillStyle = '#FF7A66'; x.fillText('BOLT', lx + lw1 + bw - 0.18 * 84, 1760); x.restore();
+      }
       x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '700 36px Archivo, Arial, sans-serif'; x.fillText('Trivia duels in ' + TOPICS.length + ' topics', W / 2, 1820);
       cv.toBlob(function (b) { cb(b); }, 'image/png');
     } catch (e) { cb(null); }

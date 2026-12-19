@@ -2886,3 +2886,17 @@ html.bb-lite .tw .vz *{animation:none!important}
 @media (max-width:699px) and (max-height:700px){ .tw .opts{gap:9px} .tw .qcard{margin-top:28px} }
 @media (max-width:699px) and (max-height:600px){ .tw .opts{gap:7px} .tw .qcard{margin-top:26px} }
 .tw .opts.tight{gap:7px}
+/* v5e: the sticker wordmark with Volt (src/game/brand.ts). Its height follows --ls, so the caps match the old text logo. */
+.tw .bb-logo .bbm{display:block;line-height:0;flex:none}
+.tw .bb-logo .bbm svg{display:block;height:calc(var(--ls) * 1.42);width:auto;overflow:visible}
+.tw .bb-logo .lg-duel,.tw .bb-logo .lg-bolt,.tw .bb-logo .lg-volt{transform-box:fill-box;transform-origin:50% 100%}
+.tw .bb-logo .lg-eyes{transform-box:fill-box;transform-origin:50% 50%}
+.tw:not(.no-motion) .bb-logo .lg-eyes{animation:vzBlink 5.2s 1.2s infinite}
+.tw:not(.no-motion) .hub-top .bb-logo .lg-volt,.tw:not(.no-motion) .sc-foot .bb-logo .lg-volt{animation:lgBob 3.8s ease-in-out infinite}
+.tw:not(.no-motion) .logo-start.bb-logo .lg-duel,.tw:not(.no-motion) .logo-boot.bb-logo .lg-duel{animation:lgIn .55s cubic-bezier(.2,.9,.2,1.25) both}
+.tw:not(.no-motion) .logo-start.bb-logo .lg-bolt,.tw:not(.no-motion) .logo-boot.bb-logo .lg-bolt{animation:lgIn .55s .12s cubic-bezier(.2,.9,.2,1.25) both}
+.tw:not(.no-motion) .logo-start.bb-logo .lg-volt,.tw:not(.no-motion) .logo-boot.bb-logo .lg-volt{animation:lgPop .6s .26s cubic-bezier(.2,.9,.2,1.4) both,lgBob 3.8s 1.1s ease-in-out infinite}
+@keyframes lgBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5%) rotate(-3deg)}}
+@keyframes lgIn{from{opacity:0;transform:translateY(25%) scale(.85)}}
+@keyframes lgPop{from{opacity:0;transform:scale(.3) rotate(-30deg)}}
+@media (prefers-reduced-motion:reduce){.tw .bb-logo .lg-volt,.tw .bb-logo .lg-eyes,.tw .bb-logo .lg-duel,.tw .bb-logo .lg-bolt{animation:none!important}}

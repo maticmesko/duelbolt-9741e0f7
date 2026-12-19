@@ -80,7 +80,7 @@ function layout(o: { subject: string; preheader: string; scene: string; body: st
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${esc(o.preheader)}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BG}" style="background:${BG}"><tr><td align="center" style="padding:24px 10px">
 <table role="presentation" class="card" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="${CARD}" style="width:560px;max-width:560px;background-color:${CARD};background-image:linear-gradient(180deg,#1E2766 0%,${CARD} 42%,#0F1640 100%);border-radius:30px;border-top:4px solid ${accent}">
-<tr><td align="center" style="padding:28px 36px 4px">${img("logo_dark.png", 150, "DUELBOLT", "margin:0 auto")}</td></tr>
+<tr><td align="center" style="padding:28px 36px 4px">${img("logo_dark.png", 190, "DUELBOLT", "margin:0 auto")}</td></tr>
 <tr><td align="center" style="padding:12px 36px 6px">${img("scene_" + o.scene + ".png", 230, "", "margin:0 auto")}</td></tr>
 ${o.body}
 ${gap(30)}

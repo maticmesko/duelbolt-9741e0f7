@@ -218,11 +218,44 @@ export function warm(name: "match" | "matchmaking") {
 export function mm<T = Dict>(body: Dict, tries = 3) { return call<T>("matchmaking", body, tries); }
 export function match<T = Dict>(body: Dict, tries = 2) { return call<T>("match", body, tries); }
 
-// Realtime broadcast hints from the edge functions (match:<id>, player:<profile id>). Returns the unsubscribe.
-export function listen(topic: string, on: (event: string, payload: Dict) => void): () => void {
-  const ch = supabase.channel(topic);
-  ch.on("broadcast", { event: "*" }, (m: { event: string; payload?: unknown }) => on(m.event, (m.payload || {}) as Dict)).subscribe();
-  return () => { void supabase.removeChannel(ch); };
+// Realtime broadcast hints from the edge functions (match:<id>, player:<profile id>). Returns the unsubscribe,
+// with send(event, payload) for messages from this phone to the other players on the same channel (Floor v2).
+// One channel per topic, shared by every listener and closed 5 s after the last one leaves. Why: supabase-js hands
+// back a channel that is still closing when the same topic is opened again, and that channel never gets a message
+// (a lobby or live-invite listener followed at once by the match listener lost every hint).
+type Listener = (event: string, payload: Dict) => void;
+const chans: Record<string, { ch: ReturnType<typeof supabase.channel>; fns: Set<Listener>; bye: ReturnType<typeof setTimeout> | null; ok: boolean }> = {};
+export type Unlisten = (() => void) & { send: (event: string, payload: Dict) => void; live: () => boolean };
+export function listen(topic: string, on: Listener): Unlisten {
+  let C = chans[topic];
+  if (!C) {
+    const ch = supabase.channel(topic, { config: { broadcast: { self: false, ack: false } } });
+    const c = { ch, fns: new Set<Listener>(), bye: null as ReturnType<typeof setTimeout> | null, ok: false };
+    chans[topic] = C = c;
+    ch.on("broadcast", { event: "*" }, (m: { event: string; payload?: unknown }) => { c.fns.forEach((f) => { try { f(m.event, (m.payload || {}) as Dict); } catch (e) { console.warn(e); } }); })
+      .subscribe((st: string) => { c.ok = st === "SUBSCRIBED"; });
+  }
+  if (C.bye) { clearTimeout(C.bye); C.bye = null; }
+  C.fns.add(on);
+  const mine = C;
+  const un = (() => {
+    mine.fns.delete(on);
+    if (mine.fns.size || mine.bye) return;
+    mine.bye = setTimeout(() => {
+      mine.bye = null;
+      if (mine.fns.size || chans[topic] !== mine) return;
+      delete chans[topic]; void supabase.removeChannel(mine.ch);
+    }, 5000);
+  }) as Unlisten;
+  un.send = (event: string, payload: Dict) => {
+    try {
+      const ch = mine.ch as unknown as { state?: string; send: (a: Dict) => Promise<unknown>; httpSend?: (e: string, p: Dict) => Promise<unknown> };
+      if (mine.ok && ch.state === "joined") void ch.send({ type: "broadcast", event, payload }).catch(() => { /* the poll covers it */ });
+      else if (ch.httpSend) void ch.httpSend(event, payload).catch(() => { /* the poll covers it */ });
+    } catch { /* the poll covers it */ }
+  };
+  un.live = () => mine.ok;
+  return un;
 }
 
 // The match being played, so a reload can pick it up again while it is still live.

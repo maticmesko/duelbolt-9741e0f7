@@ -5,6 +5,7 @@ import * as React from "react";
 import { AppView } from "./views";
 import * as net from "./net";
 import { voltWinter } from "./volt";
+import { FloorMusic } from "./floorMusic";
 import "./perf";
 
 /* v5e: the sticker wordmark for story images; loaded when a share card opens, drawn if ready (else the old text logo) */
@@ -1110,7 +1111,7 @@ class Component extends React.Component {
       'openRules', 'closeRules', 'rulesBg', 'goHome', 'newTable', 'drawCard', 'playPending', 'keepPending', 'cancelPick', 'cancelPickBg', 'askExit', 'cancelExit', 'exitBg', 'doExit',
       'roomHostTab', 'roomJoinTab', 'copyRoom', 'newCode', 'onCode', 'tryJoin', 'codeKey', 'pickClassic', 'pickExtreme', 'multiOne', 'multiAll', 'pressTwist', 'catchIt',
       'goProfile', 'consentAll', 'consentNone', 'consentChoose', 'consentSave', 'consentAge15', 'consentAgeUnder', 'onBirthYear', 'csBack', 'closeWeekSum', 'liveAccept', 'liveDecline', 'liveAsync', 'liveStop', 'bdayYes', 'bdayNo', 'openHelp', 'closeHelp', 'onHelpMsg', 'onHelpEmail', 'helpGo', 'downloadData', 'signInEmail', 'a2hsAdd', 'a2hsLater', 'a2hsOk', 'sendWa', 'consentToggleAds', 'consentToggleAna', 'askDelete', 'cancelDelete', 'confirmDelete', 'challengeLink', 'playDaily', 'closeShopPv', 'goQuests', 'goShop', 'editProfile', 'copyInvite', 'simInvite', 'toggleEmotes', 'onHandScroll', 'resPrimary', 'resHome', 'openShare', 'closeShare',
-      'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'skipAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'closePlayer', 'plFollow', 'plChallenge', 'plBlock', 'plReport', 'plReportGo', 'onGuestName', 'guestKey', 'guestGo', 'sendPlay', 'sendCopy', 'sendMsgr', 'closeSend', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep'];
+      'shareBg', 'doShare', 'copyShare', 'closeLevelUp', 'cancelRematch', 'cupBack', 'cupPlay', 'cupWatch', 'toggleMusic', 'claimAd', 'closeAd', 'skipAd', 'adClick', 'bannerClick', 'watchRewardAd', 'doubleCoins', 'toggleNoAds', 'toggleCb', 'skipTutorial', 'storyLevel', 'storyStreak', 'storyLeague', 'storyCup', 'onFriendQuery', 'toggleAllRecent', 'answer0', 'answer1', 'answer2', 'answer3', 'floorPass', 'replayTune', 'closeTopic', 'topicBg', 'topicOnline', 'topicCpu', 'toggleFav', 'dismissTip', 'closeReport', 'sendReport', 'showAllTopics', 'quickPlay', 'onTopicQuery', 'clearTopicQuery', 'tabTopicsList', 'tabTours', 'openChallenge', 'closeChallenge', 'scrollRanks', 'closeInterests', 'finishInterests', 'tPrev', 'tNext', 'goTopics', 'openPicker', 'closePicker', 'pickRandom', 'pickAll', 'pickerRoom', 'pickerCpu', 'heroPlay', 'heroOpen', 'closePlayer', 'plFollow', 'plChallenge', 'plBlock', 'plReport', 'plReportGo', 'onGuestName', 'guestKey', 'guestGo', 'sendPlay', 'sendCopy', 'sendMsgr', 'closeSend', 'topicFloor', 'guideGo', 'guideSkip', 'tourNext', 'tourSkip', 'tourBg', 'replayGuide', 'openTerms', 'openPrivacy', 'closeLegal', 'toggleAdsP', 'toggleAna', 'startSurprise', 'startEdit', 'navPlay', 'lobbyChange', 'tutEdit', 'onBetaCode', 'betaKey', 'betaGo', 'keepEmail', 'onKeepEmail', 'keepEmailKey', 'keepEmailGo', 'closeKeep', 'chModeDuel', 'chModeFloor', 'challengeBg'];
     this.H.forEach(function (k) { self[k] = self[k].bind(self); });
     this.timers = []; this.gid = 0; this.lock = false; this.frozen = false; this.queue = []; this.banner = null; this.bannerK = 0;
     this.aiNote = ''; this.note = ''; this.noteK = 0; this.result = null; this.firstSeat = 0; this.pd = null; this.gi = 0; this.g = null; this.aiTimer = null;
@@ -1335,7 +1336,8 @@ class Component extends React.Component {
   srvHint(SV, ev, p) {
     var g = this.g; if (this.srv !== SV || !g || g.phase === 'over') return; var pl = SV.pOf[p.seat];
     if (ev === 'answered' && g.kind === 'quiz') { if (!pl || p.q_index !== g.i) return; if (g.phase === 'q' && g.picks[pl] == null) { g.picks[pl] = -2; this.sfx('opp'); this.bump(); } if (g.sent && (g.phase === 'q' || g.phase === 'wait')) this.srvPoll(g, g.i, 0); }
-    else if (ev === 'floor' && g.kind === 'floor') { if (pl === 1 && g.turn === 1 && g.phase === 'q') this.floorNext(); }
+    else if (ev === 'floor' && g.kind === 'floor') { if (p.v === 2) this.floorSrvHint(p); }
+    else if (ev === 'fx' && g.kind === 'floor') this.floorPeer(p);
     else if (ev === 'left' && pl !== 0) { if (p.dropped) { g.checking = false; this.toast(this.pf(pl).name + ' lost the connection. The duel ended here.'); this.srvCheckDone(true); } else this.srvCheckDone(false, pl); }
   }
   /* the match ended outside the normal flow (the other player left, or we lost track): take the result from the server */
@@ -2218,9 +2220,9 @@ class Component extends React.Component {
     if (source !== 'challenge') this.asyncCh = null;
     var sec = this.chaos ? CFG.events.chaosTimer : this.source === 'tutorial' ? 15 : (R0.qSec || CFG.rules.qSec);
     if (md === 'extreme') {
-      this.g = { kind: 'floor', mode: 'extreme', n: 2, tid: tid, bank: [], bi: 0, clocks: SV.order.map(function (seat) { return SV.floor && SV.floor.clocks ? SV.floor.clocks[seat] / 1000 : (R0.floorSec || CFG.rules.floorSec); }), turn: SV.floor ? (SV.pOf[SV.floor.turn] || 0) : 0, q: null, phase: 'q', log: [], lastT: Date.now(), flash: null, rights: [0, 0], winner: -1, scores: [0, 0] };
+      this.g = { kind: 'floor', mode: 'extreme', n: 2, tid: tid, bank: [], bi: 0, pack: {}, packTo: 0, qi: 0, out: [], inbox: [], peer: false, clocks: SV.order.map(function (seat) { return SV.floor && SV.floor.clocks ? SV.floor.clocks[seat] / 1000 : (R0.floorSec || CFG.rules.floorSec); }), turn: SV.floor ? (SV.pOf[SV.floor.turn] || 0) : 0, q: null, phase: 'q', log: [], lastT: Date.now(), flash: null, rights: [0, 0], winner: -1, scores: [0, 0] };
       this.setState({ screen: 'game', exit: false, rules: false, emoteOpen: false, v: this.state.v + 1 });
-      this.g.phase = 'vs'; this.syncMusic(true); this.fmStart(); if (!this.preview && !SV.resume) this.floorPre(this.vsLen()); this.vsIntro(function () { var g2 = self.g; if (!g2) return; g2.lastT = Date.now(); self.floorNext(); self.floorLoop(); });
+      this.g.phase = 'vs'; this.syncMusic(true); this.fmStart(); this.floorBoot(SV.resume ? 0 : this.vsLen()); this.vsIntro(function () { var g2 = self.g; if (!g2) return; g2.lastT = Date.now(); self.floorBegin(); });
     } else {
       var rounds = SV.total || CFG.rules.rounds, tot = SV.totals || {};
       this.g = { kind: 'quiz', mode: 'classic', n: n, tid: tid, audio: !!t.audio, qs: Array.apply(null, Array(rounds)).map(blank), i: SV.i0 || 0, baseSec: null, hits: SV.order.map(function (seat) { return (tot[seat] || {}).hits || 0; }), absent: SV.pending ? [false, true] : null, pending: !!SV.pending, phase: 'intro', log: [], sec: t.audio ? CFG.rules.audioSec : sec,
@@ -2399,124 +2401,273 @@ class Component extends React.Component {
   }
   markSeen(g) { var P = this.prof, t = this.now(); P.seen = P.seen || {}; (g.log || []).forEach(function (l) { if (l.id) P.seen[l.id] = t; }); var ks = Object.keys(P.seen); if (ks.length > 4000) { ks.sort(function (a, b) { return P.seen[a] - P.seen[b]; }).slice(0, ks.length - 4000).forEach(function (k) { delete P.seen[k]; }); } }
   finishGame() { var self = this, g = this.g; this.markSeen(g); this.stopTune(); var win = g.winner === 0 && !g.draw, flaw = g.kind === 'quiz' && g.log.length && g.log.every(function (l) { return l.ok; }); /* v5f: the end sting is scheduled on the audio clock right away (a timer could be dropped), always WIN, LOSE or DRAW, and plays above the result sounds; a flawless win adds the perfect jingle after it */ var stD = g.kind === 'floor' ? 1.0 : 0.2; this.sfx(g.draw ? 'draw' : win ? 'win' : 'lose', { delay: stD, solo: true }); if (win && flaw) this.sfx('perfect', { delay: stD + 2.1, vol: 0.8 }); this.later(function () { self.showResult(); }, g.kind === 'floor' ? 1300 : 600); }
-  /* floor duel (chess clock) */
-  floorNext() {
-    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.phase === 'over') return;
-    var n = g.fn = (g.fn || 0) + 1; g.phase = 'wait'; g.picked = null; this.bump();
-    var pre = g.fpre; g.fpre = null;
-    (pre && Date.now() - pre.at < pre.ttl ? pre.p : net.match({ action: 'floor_next', match_id: SV.id })).then(function (r) { if (self.g !== g || g.fn !== n || g.phase === 'over') return; self.floorServe(r); },
-      function (e) { if (self.g === g && g.fn === n) self.netMatchFail(e, false, function () { self.floorNext(); }); });
+  /* floor duel v2 (Dec 2026, chess clock). The phone holds the questions ahead (floor_sync: 40 at a time, each with a light
+     answer key), so a tap is answered at once, and it runs its own clock. Its answers go to the server in order (floorSend /
+     floorFlush) with the time each took; the server keeps the clocks, plays the computer and decides the result. With a person
+     on the other side both phones tell each other every step over the match channel (floorTell → 'fx'; floorPeer), so the
+     other phone shows the same question, the pick and the clock live; a poll (floor_sync, about once a second) covers lost messages. */
+  floorBoot(lead) {
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || this.preview) return;
+    g.boot = net.match({ action: 'floor_sync', match_id: SV.id, from: -1, since: -1, start_in: lead || 0 }).then(function (r) { if (self.g === g) self.floorTake(r, true); return r; });
+    g.boot.catch(function () { });
   }
-  /* ask for the next turn ahead (while the right/wrong flash or the VS countdown runs); the server times everything, so the answer only has to be here in time */
-  floorPre(lead) { var g = this.g, SV = this.srv; if (!g || !SV || g.phase === 'over') return; var p = net.match({ action: 'floor_next', match_id: SV.id, start_in: lead || 0 }).then(function (r) { r.off = r.server_now - Date.now(); return r; }); p.catch(function () { }); g.fpre = { p: p, at: Date.now(), ttl: (lead || 0) + 1500 }; }
+  /* everything a floor call brings: questions for the pack, the server clock offset, the computer's turn, the result */
+  floorTake(r, boot) {
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || !r) return;
+    if (r.server_now) SV.off = r.server_now - Date.now();
+    if (r.peer != null) g.peer = !!r.peer;
+    (r.questions || []).forEach(function (q) {
+      if (g.pack[q.qi]) return; var Q = self.srvQ(q); Q.right = (((q.k - hashStr(SV.id + '#' + q.qi)) % 4) + 4) % 4; Q.a = Q.opts[Q.right];
+      g.pack[q.qi] = Q; if (q.qi + 1 > g.packTo) g.packTo = q.qi + 1; if (Q.img && q.qi < (g.qi || 0) + 4) self.preImg(Q.img);
+    });
+    if (boot && r.floor) g.qi = r.floor.qi || 0;
+    if (r.events && r.events.length) { g.botEv = { list: r.events.slice(), from: r.bot_from }; if (!boot) this.floorBotGo(); }
+    if (r.finished) { g.fin = r.finished; g.finF = r.floor; if (!boot && !g.botEv && g.phase !== 'flash') this.floorEnd(); }
+  }
+  /* after the VS countdown: start from what the server says (whose turn, which question) */
+  floorBegin() {
+    var g = this.g, self = this; if (!g || g.phase === 'over') return;
+    g.phase = 'wait'; g.lastT = Date.now(); this.bump(); if (!g.looping) { g.looping = true; this.floorLoop(); }
+    if (!g.boot) this.floorBoot(0);
+    if (!g.boot) return;
+    g.boot.then(function (r) {
+      if (self.g !== g || g.phase === 'over') return;
+      if (g.fin) { self.floorEnd(); return; }
+      self.floorSync(r.floor); var SV = self.srv;
+      if (g.botEv && g.botEv.list.length) { self.floorTheirs(g.botEv.list[0].q_index); return; }
+      var who = r.floor && SV.pOf[r.floor.turn] != null ? SV.pOf[r.floor.turn] : 0;
+      if (who === 0) self.floorMine(r.floor ? r.floor.qi || 0 : 0); else self.floorTheirs(r.floor ? r.floor.qi || 0 : 0);
+    }, function (e) { if (self.g === g) { g.boot = null; self.netMatchFail(e, false, function () { self.floorBegin(); }); } });
+  }
   floorSync(F) { var g = this.g, SV = this.srv; if (!g || !SV || !F || !F.clocks) return; SV.order.forEach(function (seat, p) { if (F.clocks[seat] != null) g.clocks[p] = Math.max(0, F.clocks[seat] / 1000); }); }
-  floorShow(Q, who) { var g = this.g, self = this; g.turn = who; g.q = Q; g.picked = null; g.phase = 'q'; g.lastT = Date.now(); if (Q.img) { this.preImg(Q.img); this.sfx('photo'); } this.bump(); [0, 1, 2, 3].forEach(function (k) { self.later(function () { self.snd('deal'); }, k * 60); }); }
-  /* what the server sent for this turn: the opponent's answers to play back (each lands at its own time), then your question, or the end */
-  floorServe(r) {
-    var g = this.g, SV = this.srv, self = this, evs = (r.events || []).slice(), n = g.fn; SV.off = r.off != null ? r.off : r.server_now - Date.now();
-    var mine = function () {
-      if (self.g !== g || g.fn !== n || g.phase === 'over') return;
-      if (r.finished) { if (r.dropped != null && SV.pOf[r.dropped]) self.toast(self.pf(SV.pOf[r.dropped]).name + ' lost the connection. The duel ended here.'); self.floorSync(r.floor); g.fin = r.finished; self.floorOver(SV.pOf[r.floor.loser] != null ? SV.pOf[r.floor.loser] : 1); return; }
-      if (r.wait) {
-        /* a real opponent is answering: their clock runs; the next hint (or the 3 s poll) brings the turn back */
-        self.floorSync(r.floor); var late = r.floor && r.floor.turnAt ? Math.max(0, r.server_now - r.floor.turnAt) / 1000 : 0; g.clocks[1] = Math.max(0, g.clocks[1] - late);
-        g.turn = 1; g.q = { id: '', q: '', txt: '', img: '', opts: [], right: -1 }; g.picked = null; g.phase = 'q'; g.lastT = Date.now(); self.bump();
-        self.later(function () { if (self.g === g && g.fn === n && g.phase === 'q' && g.turn === 1) self.floorNext(); }, 3000); return;
-      }
-      var Q = self.srvQ(r.question), d = Math.max(0, r.turn_at - SV.off - Date.now()), show = function () {
-        if (self.g !== g || g.fn !== n || g.phase === 'over') return; self.floorSync(r.floor);
-        g.clocks[0] = Math.max(0, (r.my_clock != null ? r.my_clock : g.clocks[0] * 1000) / 1000 - Math.max(0, Date.now() + SV.off - r.turn_at) / 1000); g.qi = r.q_index; self.floorShow(Q, 0);
-      };
-      if (Q.img) self.preImg(Q.img);
-      if (d > 30) self.later(show, d); else show();
-    };
+  floorShow(Q, theirs) { var g = this.g, self = this; g.q = Q; g.picked = null; if (Q.img) { this.preImg(Q.img); if (!theirs) this.sfx('photo'); } this.bump(); if (!theirs) [0, 1, 2, 3].forEach(function (k) { self.later(function () { self.snd('deal'); }, k * 60); }); }
+  /* your turn on question qi: your clock runs from now */
+  floorMine(qi) {
+    var g = this.g, self = this; if (!g || g.phase === 'over' || g.phase === 'end') return;
+    var Q = g.pack[qi]; g.turn = 0; g.qi = qi;
+    if (!Q) { g.phase = 'wait'; this.bump(); this.floorMore(qi, function () { self.floorMine(qi); }); return; }
+    g.phase = 'q'; g.picked = null; g.qStart = Date.now(); g.c0 = g.clocks[0]; g.lastT = g.qStart; g.hbAt = g.qStart;
+    this.floorShow(Q);
+    this.floorTell({ t: 'q', qi: qi, c: Math.round(g.clocks[0] * 1000) });
+    this.floorMore();
+  }
+  /* the other side's turn on question qi: you see their question; their clock runs (corrected by their messages) */
+  floorTheirs(qi) {
+    var g = this.g; if (!g || g.phase === 'over' || g.phase === 'end') return;
+    g.turn = 1; g.qi = qi; g.phase = 'q'; g.picked = null; g.lastT = Date.now(); g.theirAt = g.lastT; g.peerAt = g.lastT;
+    g.theirLive = !g.peer;   /* a person's clock runs here once their phone says it runs (or after 1.2 s without a word) */
+    this.floorShow(g.pack[qi] || { id: '', q: '', txt: '', img: '', opts: [], right: -1 }, true);
+    if (g.botEv) this.floorBotGo();
+    this.floorInbox();
+    this.floorMore();
+  }
+  /* a tap: right or wrong is known here at once; the answer goes to the server in the background */
+  floorAnswer(k) {
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.phase !== 'q' || g.turn !== 0 || g.picked != null || g.drop || !g.q || g.q.right < 0) return;
+    var ms = Date.now() - g.qStart, c = g.c0 - ms / 1000; if (c <= 0) { this.floorTimeout(); return; }
+    var qi = g.qi, ok = k === g.q.right, after = ok ? c : Math.max(0, c - CFG.rules.floorPenalty);
+    g.picked = k; g.clocks[0] = c; this.sfx('lock');
+    g.log.push({ id: g.q.id, q: g.q.q, a: g.q.a, mine: g.q.opts[k], ok: ok, t: 9 });
+    this.floorSend({ qi: qi, choice: k, ms: ms });
+    this.floorTell({ t: 'a', qi: qi, ch: k, ok: ok, c: Math.round(after * 1000) });
+    this.floorFlash(0, ok, after, function () { if (ok) self.floorTheirs(qi + 1); else self.floorMine(qi + 1); });
+  }
+  floorPass() { this.floorSkip(); }
+  /* pass: the penalty, the next question at once */
+  floorSkip() {
+    var g = this.g; if (!g || !this.srv || g.kind !== 'floor' || g.phase !== 'q' || g.turn !== 0 || g.picked != null || g.drop) return;
+    var ms = Date.now() - g.qStart, c = g.c0 - ms / 1000; if (c <= 0) { this.floorTimeout(); return; }
+    var qi = g.qi, after = Math.max(0, c - CFG.rules.floorPenalty);
+    this.sfx('pass'); this.sfx('penalty', { delay: 0.14 });
+    g.log.push({ id: g.q.id, q: g.q.q, a: g.q.a, mine: 'Passed', ok: false, pass: true });
+    this.floorSend({ qi: qi, choice: -1, ms: ms });
+    this.floorTell({ t: 'a', qi: qi, ch: -1, ok: false, c: Math.round(after * 1000), pass: 1 });
+    g.clocks[0] = after; if (after <= 0) { this.floorLost(0); return; } this.floorMine(qi + 1);
+  }
+  /* your clock ran out on this question */
+  floorTimeout() {
+    var g = this.g; if (!g || g.phase === 'over' || g.phase === 'end') return;
+    if (g.picked == null) g.picked = -1;
+    g.log.push({ id: g.q && g.q.id, q: g.q ? g.q.q : '', a: g.q ? g.q.a : '', mine: null, ok: false, pass: true });
+    this.floorSend({ qi: g.qi, choice: -1, ms: Math.round(Math.max(0, g.c0) * 1000) + 60 });
+    this.floorTell({ t: 'a', qi: g.qi, ch: -1, ok: false, c: 0 });
+    this.floorLost(0);
+  }
+  /* the right / wrong flash (650 / 900 ms, the server waits the same); the clock stands still during it */
+  floorFlash(who, ok, after, then) {
+    var g = this.g, self = this; g.flash = { who: who, ok: ok, at: Date.now(), dur: ok ? 650 : 900 };
+    if (ok) { g.rights[who]++; g.scores[who]++; }
+    this.sfx(ok ? 'correct' : 'wrong'); if (!ok) this.later(function () { self.sfx('penalty'); }, 240); if (who === 0) this.haptic(ok ? 20 : [40, 30, 40]);
+    g.phase = 'flash'; this.bump();
+    this.later(function () {
+      if (self.g !== g || g.phase === 'over' || g.phase === 'end') return;
+      g.flash = null; g.phase = 'q'; g.clocks[who] = Math.max(0, after); g.lastT = Date.now();
+      if (after <= 0) { self.floorLost(who); return; }
+      if (g.fin) { self.floorEnd(); return; }
+      if (ok) self.sfx('swap');
+      then();
+    }, ok ? 650 : 900);
+  }
+  /* a clock is at zero: the duel is over; the result (rewards) comes from the server */
+  floorLost(who) {
+    var g = this.g; if (!g || g.phase === 'over') return;
+    g.phase = 'end'; g.loser = who; g.clocks[who] = 0; g.flash = null; g.botEv = null; g.botRun = false; this.clkStop(0.02); this.bump();
+    if (g.fin) { this.floorEnd(); return; }
+    this.floorFlush(); g.pollAt = Date.now();
+  }
+  floorEnd() {
+    var g = this.g, SV = this.srv; if (!g || !SV || g.phase === 'over' || !g.fin) return;
+    var F = g.finF, loser = F && F.loser != null && SV.pOf[F.loser] != null ? SV.pOf[F.loser] : g.loser != null ? g.loser : (g.fin.result === 'win' ? 1 : 0);
+    if (F) this.floorSync(F);
+    this.floorOver(loser);
+  }
+  /* your answers, in order, one call at a time (several at once if you were quick) */
+  floorSend(a) { var g = this.g; if (!g) return; g.out.push(a); this.floorFlush(); }
+  floorFlush() {
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.sending || !g.out.length || g.fin) return;
+    var batch = g.out.slice(0, 30); g.sending = true;
+    net.match({ action: 'floor_answer', match_id: SV.id, answers: batch }).then(function (r) {
+      g.sending = false; if (self.g !== g) return;
+      var F = r.floor || {};
+      g.out = F.over || r.finished ? [] : g.out.filter(function (a) { return a.qi >= (F.qi || 0); });
+      if (r.wait_turn) g.waitN = (g.waitN || 0) + 1; else g.waitN = 0;
+      self.floorTake(r);
+      if (g.out.length && !g.fin) { if (g.waitN > 25) { g.waitN = 0; self.floorPoll(); } self.later(function () { self.floorFlush(); }, r.wait_turn ? 400 : 0); }
+    }, function (e) {
+      g.sending = false; if (self.g !== g) return;
+      if (e && (e.code === 'sync' || e.code === 'over' || e.code === 'status')) { g.out = []; self.floorPoll(); return; }
+      self.netMatchFail(e, false, function () { self.floorFlush(); });
+    });
+  }
+  /* a message to the other player's phone (person vs person only) */
+  floorTell(m) { var g = this.g, SV = this.srv; if (!g || !g.peer || !SV || !SV.un || !SV.un.send) return; g.tellS = (g.tellS || 0) + 1; m.s = g.tellS; m.w = Date.now() + (SV.off || 0); SV.un.send('fx', m); }
+  floorPeer(p) {
+    var g = this.g; if (!g || g.kind !== 'floor' || g.phase === 'over' || !p) return;
+    if (p.s != null) { if (p.s <= (g.peerS || 0)) return; g.peerS = p.s; }
+    g.peerAt = Date.now();
+    /* w = when it was sent, on the server's clock as that phone sees it: a running clock is that much lower by now */
+    var age = p.w ? Math.max(0, Math.min(1500, Date.now() + (this.srv ? this.srv.off || 0 : 0) - p.w)) : 50;
+    g.inbox.push(p.t === 'q' ? { q: true, qi: p.qi, c: p.c - age } : { qi: p.qi, ch: p.ch, ok: !!p.ok, c: p.c, pass: !!p.pass });
+    this.floorInbox();
+  }
+  /* the server's copy of the other player's answers (same as their phone's messages; whichever comes first counts) */
+  floorSrvHint(p) {
+    var g = this.g, SV = this.srv; if (!g || !SV || g.phase === 'over' || p.seat == null || SV.pOf[p.seat] !== 1) return;
+    g.peerAt = Date.now();
+    (p.answers || []).forEach(function (a) { g.inbox.push({ qi: a.qi, ch: a.choice, ok: !!a.ok, c: a.clock, pass: a.choice < 0 && a.clock > 0 }); });
+    if (p.floor && p.floor.over) this.floorPoll();
+    this.floorInbox();
+  }
+  /* play the other player's steps in order; one flash at a time */
+  floorInbox() {
+    var g = this.g, self = this; if (!g || g.turn !== 1 || g.phase !== 'q' || g.botEv) return;
+    while (g.inbox.length) {
+      var m = g.inbox.shift(); if (m.qi == null || m.qi < g.qi) continue;
+      if (m.qi > g.qi) { g.qi = m.qi; this.floorShow(g.pack[m.qi] || g.q, true); }
+      if (m.q) { var c = Math.max(0, m.c / 1000); if (!g.theirLive || Math.abs(g.clocks[1] - c) > 0.2) g.clocks[1] = c; g.theirLive = true; g.lastT = Date.now(); continue; }
+      if (m.ch < 0 && !(m.c > 0)) { g.clocks[1] = 0; this.floorLost(1); return; }
+      if (m.pass) { this.sfx('pass'); g.clocks[1] = Math.max(0, m.c / 1000); g.lastT = Date.now(); if (g.clocks[1] <= 0) { this.floorLost(1); return; } g.qi = m.qi + 1; this.floorShow(g.pack[g.qi] || g.q, true); continue; }
+      g.picked = m.ch;
+      (function (m2) { self.floorFlash(1, m2.ok, Math.max(0, m2.c / 1000), function () { if (m2.ok) self.floorMine(m2.qi + 1); else self.floorTheirs(m2.qi + 1); }); })(m);
+      return;
+    }
+  }
+  /* the computer's turn: its answers came with yours; each lands at its own time, counted from the end of your flash */
+  floorBotGo() {
+    var g = this.g, self = this; if (!g || !g.botEv || g.turn !== 1 || g.phase !== 'q' || g.botRun) return;
+    var E = g.botEv, base = g.theirAt || Date.now(); g.botRun = true;
     var step = function () {
-      if (self.g !== g || g.fn !== n || g.phase === 'over') return;
-      var ev = evs.shift(); if (!ev) { mine(); return; }
-      var Q = self.srvQ(ev.question); Q.right = ev.right; Q.a = Q.opts[ev.right]; self.floorShow(Q, 1);
+      if (self.g !== g || g.phase === 'over' || g.phase === 'end') return;
+      var ev = E.list.shift();
+      if (!ev) { g.botEv = null; g.botRun = false; if (g.fin) self.floorEnd(); return; }
       self.later(function () {
-        if (self.g !== g || g.fn !== n || g.phase === 'over') return;
-        if (ev.choice == null || ev.choice < 0) { g.clocks[1] = 0; step(); return; }   /* their clock ran out on this question */
-        g.picked = ev.choice; self.floorResolve(1, !!ev.ok, step);
-      }, Math.max(0, ev.at - SV.off - Date.now()));
+        if (self.g !== g || g.phase === 'over' || g.phase === 'end') return;
+        if (ev.q_index !== g.qi) { g.qi = ev.q_index; self.floorShow(g.pack[ev.q_index] || g.q, true); }
+        if (ev.choice == null || ev.choice < 0) { g.botEv = null; g.botRun = false; self.floorLost(1); return; }
+        g.picked = ev.choice;
+        self.floorFlash(1, !!ev.ok, Math.max(0, ev.clock / 1000), function () {
+          if (ev.ok) { g.botEv = null; g.botRun = false; if (g.fin) { self.floorEnd(); return; } self.floorMine(ev.q_index + 1); }
+          else { g.qi = ev.q_index + 1; g.picked = null; self.floorShow(g.pack[g.qi] || g.q, true); step(); }
+        });
+      }, Math.max(0, base + ((ev.at || 0) - (E.from || 0)) - Date.now()));
     };
     step();
   }
-  floorAnswer(k) {
-    var g = this.g, SV = this.srv, self = this; if (!SV || g.phase !== 'q' || g.turn !== 0 || g.picked != null) return; g.picked = k; this.sfx('lock'); this.bump();
-    net.match({ action: 'floor_answer', match_id: SV.id, q_index: g.qi, choice: k }).then(function (r) {
-      if (self.g !== g || g.phase === 'over') return; g.q.right = r.right; g.q.a = g.q.opts[r.right]; g.syncF = r.floor; if (r.finished) g.fin = r.finished; else self.floorPre(); self.floorResolve(0, !!r.ok);
-    }, function (e) { if (self.g !== g) return; if (e && (e.code === 'turn' || e.code === 'over')) { self.floorNext(); return; } self.netMatchFail(e, false, function () { g.picked = null; self.floorAnswer(k); }); });
+  /* the other phone is silent (or the result is due): ask the server where the duel stands */
+  floorPoll() {
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.polling || g.phase === 'over') return; g.polling = true; g.pollAt = Date.now();
+    net.match({ action: 'floor_sync', match_id: SV.id, since: g.qi }, 1).then(function (r) {
+      g.polling = false; if (self.g !== g || g.phase === 'over') return;
+      self.floorTake(r); if (g.fin) { if (g.phase === 'end' || g.phase === 'q' || g.phase === 'wait') self.floorEnd(); return; }
+      var F = r.floor; if (!F || !SV.order) return; var opp = SV.order[1];
+      (r.theirs || []).sort(function (a, b) { return a.q_index - b.q_index; }).forEach(function (a) { g.inbox.push({ qi: a.q_index, ch: a.choice, ok: !!a.ok, c: F.clocks[opp], pass: a.choice < 0 && F.clocks[opp] > 0 }); });
+      if (SV.pOf[F.turn] === 1 && g.turn === 1 && F.qi === g.qi && F.turnAt) g.clocks[1] = Math.max(0, F.clocks[opp] / 1000 - Math.max(0, Date.now() + SV.off - F.turnAt) / 1000);
+      self.floorInbox();
+    }, function () { g.polling = false; });
   }
-  floorResolve(who, ok, then) {
-    var g = this.g, self = this; g.flash = { who: who, ok: ok, at: Date.now(), dur: ok ? 650 : 900 }; if (who === 0) g.log.push({ id: g.q.id, q: g.q.q, a: g.q.a, mine: g.q.opts[g.picked], ok: ok, t: 9 });
-    if (ok) { g.rights[who]++; g.scores[who]++; }
-    this.sfx(ok ? 'correct' : 'wrong'); if (!ok) this.later(function () { self.sfx('penalty'); }, 240); this.haptic(ok ? 20 : [40, 30, 40]); g.phase = 'flash'; this.bump();
-    this.later(function () {
-      if (!self.g || g.phase === 'over') return;
-      g.flash = null; g.phase = 'q';
-      if (ok) { g.turn = 1 - g.turn; self.sfx('swap'); } else { g.clocks[who] = Math.max(0, g.clocks[who] - CFG.rules.floorPenalty); }
-      if (g.syncF) { self.floorSync(g.syncF); g.syncF = null; }
-      g.lastT = Date.now();
-      if (g.fin) { self.floorOver(who); return; }
-      if (then) then(); else self.floorNext();
-    }, ok ? 650 : 900);
+  /* keep the pack 15 questions ahead (or fetch the one that is missing, then cb) */
+  floorMore(need, cb) {
+    var g = this.g, SV = this.srv, self = this; if (!g || !SV || this.preview) return;
+    if (!cb && g.packTo - (g.qi || 0) >= 15) return;
+    if (cb && g.pack[need]) { cb(); return; }
+    if (g.packBusy) { if (cb) g.packCb = cb; return; }
+    g.packBusy = true;
+    net.match({ action: 'floor_sync', match_id: SV.id, from: g.packTo }).then(function (r) {
+      g.packBusy = false; if (self.g !== g) return; self.floorTake(r); var c2 = cb || g.packCb; g.packCb = null; if (c2) c2();
+    }, function (e) { g.packBusy = false; if (cb && self.g === g) self.netMatchFail(e, false, function () { self.floorMore(need, cb); }); });
   }
-  floorPass() { this.floorSkip(false); }
-  /* pass, or your clock ran out (timeout): the server takes the penalty off and says if the duel is over */
-  floorSkip(timeout) {
-    var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.kind !== 'floor' || g.phase !== 'q' || g.turn !== 0 || g.picked != null || g.drop) return;
-    g.picked = -1; if (!timeout) { this.sfx('pass'); this.sfx('penalty', { delay: 0.14 }); } this.bump();
-    net.match({ action: 'floor_answer', match_id: SV.id, q_index: g.qi, choice: -1 }).then(function (r) {
-      if (self.g !== g || g.phase === 'over') return;
-      g.log.push({ id: g.q.id, q: g.q.q, a: g.q.opts[r.right], mine: timeout ? null : 'Passed', ok: false, pass: true }); self.floorSync(r.floor);
-      if (r.finished) { g.fin = r.finished; self.floorOver(0); return; } self.floorNext();
-    }, function (e) { if (self.g !== g) return; if (e && (e.code === 'turn' || e.code === 'over')) { self.floorNext(); return; } self.netMatchFail(e, false, function () { g.picked = null; self.floorSkip(timeout); }); });
-  }
+  /* 20 times a second: the clocks, the heartbeat to the other phone, the poll, the music; clocks are written straight into
+     the page (floorPaint) and the whole view renders only when something else changes. Why: a full render 10 times a
+     second made the duel stutter on phones */
   floorLoop() {
     var g = this.g, self = this; if (!g || g.kind !== 'floor' || g.phase === 'over' || this.result) return;
-    if (this.state.exit || g.drop) { g.lastT = Date.now(); if (this.clk) this.clkStop(); this.fmTick(); this.later(function () { self.floorLoop(); }, 150); return; }
-    var now = Date.now(), dt = (now - g.lastT) / 1000; g.lastT = now;
-    if (g.phase === 'q') { g.clocks[g.turn] = Math.max(0, g.clocks[g.turn] - dt); if (g.clocks[g.turn] <= 0 && g.turn === 0 && g.picked == null) this.floorSkip(true); var c = g.clocks[g.turn]; if (Math.floor(c) !== Math.floor(c + dt) && c < 5 && g.turn === 0) this.haptic(10); }
+    var now = Date.now();
+    if (g.drop) { if (!g.dropAt) g.dropAt = now; g.lastT = now; if (this.clk) this.clkStop(); this.fmTick(); this.later(function () { self.floorLoop(); }, 150); return; }
+    if (g.dropAt) { if (g.turn === 0 && g.qStart) g.qStart += now - g.dropAt; g.dropAt = null; }
+    var dt = Math.min(1, (now - g.lastT) / 1000); g.lastT = now;
+    if (g.phase === 'q') {
+      if (g.turn === 0 && g.qStart) {
+        var was = g.clocks[0]; g.clocks[0] = Math.max(0, g.c0 - (now - g.qStart) / 1000);
+        if (g.clocks[0] <= 0 && g.picked == null) this.floorTimeout();
+        else { if (Math.floor(g.clocks[0]) !== Math.floor(was) && g.clocks[0] < 5) this.haptic(10); if (now - (g.hbAt || 0) > 1000) { g.hbAt = now; this.floorTell({ t: 'q', qi: g.qi, c: Math.round(g.clocks[0] * 1000) }); } }
+      } else if (g.turn === 1 && (g.theirLive || now - (g.theirAt || 0) > 1200)) g.clocks[1] = Math.max(0, g.clocks[1] - dt);
+    }
+    if (g.peer && ((g.turn === 1 && g.phase === 'q' && now - (g.peerAt || 0) > 1500) || g.phase === 'end') && now - (g.pollAt || 0) > 1000) this.floorPoll();
+    if (!g.peer && g.phase === 'end' && !g.fin && !g.sending && now - (g.pollAt || 0) > 2000) this.floorPoll();
     this.fmTick();
     var wantClk = g.phase === 'q' && !this.state.exit && this.state.sound && !this.preview;
     if (wantClk && (!this.clk || this.clk.who !== g.turn)) this.clkStart(g.turn, g.clocks[g.turn]); else if (!wantClk && this.clk) this.clkStop();
-    this.bump(); this.later(function () { self.floorLoop(); }, 100);
+    this.floorPaint();
+    this.later(function () { self.floorLoop(); }, 50);
   }
+  floorPaint() {
+    var g = this.g; if (!g || typeof document === 'undefined') return;
+    var rows = document.querySelectorAll('.qgame .qplayers > .qp'); if (rows.length < 2) return;
+    var low = [g.clocks[0] < 5, g.clocks[1] < 5];
+    if (!g.lowP || g.lowP[0] !== low[0] || g.lowP[1] !== low[1]) { g.lowP = low; this.bump(); return; }
+    for (var p = 0; p < 2; p++) {
+      var b = rows[p].querySelector('.qp-cl'), f = rows[p].querySelector('.qp-bar .bar-f');
+      if (b && b.firstChild && b.firstChild.nodeType === 3) b.firstChild.nodeValue = g.clocks[p].toFixed(1);
+      if (f) f.style.width = Math.round(100 * g.clocks[p] / CFG.rules.floorSec) + '%';
+    }
+    var rt = g.clocks[0] + g.clocks[1], me = rt ? Math.round(100 * g.clocks[0] / rt) : 50, rm = document.querySelector('.qgame .race .race-me'), rs = document.querySelector('.qgame .race .race-spark');
+    if (rm) rm.style.width = me + '%'; if (rs) rs.style.left = me + '%';
+  }
+  /* music (v5g): FloorMusic in floorMusic.ts, made live in Web Audio; it follows the clock of whoever is answering */
   fmStart() {
     var A = this.audio(), g = this.g; if (!A || this.preview || this.auHidden || !this.state.music || !g || g.kind !== 'floor' || g.phase === 'over' || this.result) return;
-    this.sfxLoad('floorstrong');
-    if (!this.fmEl) { var au = new Audio(); au.preload = 'auto'; au.crossOrigin = 'anonymous'; var gn = A.ctx.createGain(); try { A.ctx.createMediaElementSource(au).connect(gn); } catch (e) { } gn.connect(A.mus); this.fmEl = { audio: au, gain: gn }; }
-    var E = this.fmEl, t = A.ctx.currentTime; this.fm = { strong: null };
-    try { E.audio.src = audUrl('bb_mus_hard'); E.audio.currentTime = 0; E.gain.gain.cancelScheduledValues(t); E.gain.gain.setValueAtTime(0.0001, t); E.gain.gain.linearRampToValueAtTime(1, t + 0.8); var pr = E.audio.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
+    if (!this.fmEng || this.fmEng.ctx !== A.ctx) { try { this.fmEng = new FloorMusic(A.ctx, A.mus); } catch (e) { this.fmEng = null; return; } }
+    this.fm = this.fmEng; this.fm.start(0.8); this.fmTick();
   }
-  fmLight(on, fade) { var E = this.fmEl, A = this.au; if (!E || !A) return; var t = A.ctx.currentTime; try { E.gain.gain.cancelScheduledValues(t); E.gain.gain.setValueAtTime(E.gain.gain.value, t); E.gain.gain.linearRampToValueAtTime(on ? 1 : 0.0001, t + fade); } catch (e) { } }
-  fmStrongIn(pos, fade) {
-    var A = this.au, fm = this.fm, b = A && A.buf.bb_mus_hard_strong; if (!fm || !b) { this.sfxLoad('floorstrong'); return false; }
-    this.fmStrongOut(fade); var t = A.ctx.currentTime + 0.02, src = A.ctx.createBufferSource(), gn = A.ctx.createGain(); src.buffer = b;
-    gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(1, t + fade); src.connect(gn); gn.connect(A.mus); src.start(t, Math.max(0, pos - FM.strongAt));
-    fm.strong = { src: src, gain: gn, ctxT0: t, pos0: pos }; this.fmLight(false, fade); return true;
-  }
-  fmStrongOut(fade) { var A = this.au, fm = this.fm; if (!fm || !fm.strong || !A) return; var s = fm.strong, t = A.ctx.currentTime; fm.strong = null;
-    try { s.gain.gain.cancelScheduledValues(t); s.gain.gain.setValueAtTime(s.gain.gain.value, t); s.gain.gain.linearRampToValueAtTime(0.0001, t + fade); s.src.stop(t + fade + 0.05); } catch (e) { } }
   fmTick() {
-    var g = this.g, A = this.au; if (!g || g.kind !== 'floor' || !A) return;
+    var g = this.g; if (!g || g.kind !== 'floor' || !this.au) return;
     if (!this.state.music || this.preview) { if (this.fm) this.fmStop(0.4); return; }
     if (!this.fm) { if (g.phase !== 'over' && !this.result) this.fmStart(); return; }
-    var fm = this.fm, E = this.fmEl;
-    if (E && E.audio.currentTime >= FM.loopFrom - 0.03) { try { E.audio.currentTime = FM.loopTo + (E.audio.currentTime - FM.loopFrom); } catch (e) { } }
-    // strong plays only while a player with 10 s or less is answering; each turn is a fresh, soft entry at 2:01 minus their clock
-    var d = g.clocks[g.turn], live = g.phase === 'q' && !this.state.exit && d <= FM.trigger && d > 0.05;
-    if (!live) { if (fm.strong) { this.fmStrongOut(0.45); this.fmLight(true, 0.6); } return; }
-    var want = FM.climax - d;
-    if (!fm.strong) { this.fmStrongIn(want, 0.45); return; }
-    var p = fm.strong.pos0 + (A.ctx.currentTime - fm.strong.ctxT0); if (Math.abs(p - want) > 0.2) this.fmStrongIn(want, 0.25);
+    var live = (g.phase === 'q' || g.phase === 'flash') && !this.state.exit;
+    this.fm.set(g.clocks[g.turn] != null ? g.clocks[g.turn] : 30, g.turn === 0, live);
   }
-  fmLand() { var A = this.au, fm = this.fm; if (!A || !fm) return 0; var lead = 0.35;
-    if (fm.strong) { var p = fm.strong.pos0 + (A.ctx.currentTime - fm.strong.ctxT0); if (Math.abs(p - FM.climax) <= 0.15) return 0; }
-    return this.fmStrongIn(FM.climax - lead, 0.05) ? lead + 0.02 : 0; }
-  fmStop(fade) { var A = this.au, fm = this.fm; if (!A || !fm) { this.fm = null; return; } var f = fade == null ? 0.15 : fade; this.fmStrongOut(f); this.fm = null;
-    var E = this.fmEl, t = A.ctx.currentTime; if (E) { try { E.gain.gain.cancelScheduledValues(t); E.gain.gain.setValueAtTime(E.gain.gain.value, t); E.gain.gain.linearRampToValueAtTime(0.0001, t + f); } catch (e) { } setTimeout(function () { try { E.audio.pause(); } catch (e) { } }, (f + 0.1) * 1000); } }
+  fmLand() { if (this.fm) { this.fm.land(); this.fm = null; } return 0; }
+  fmStop(fade) { var fm = this.fm; this.fm = null; if (fm) fm.stop(fade == null ? 0.15 : fade); }
   clkLead(b) { if (b.__lead != null) return b.__lead; var d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.3)), w = Math.max(1, Math.floor(b.sampleRate / 1000)), env = new Float32Array(n), acc = 0, mx = 0;
     for (var i = 0; i < n; i++) { acc += Math.abs(d[i]) - (i >= w ? Math.abs(d[i - w]) : 0); env[i] = acc / w; if (env[i] > mx) mx = env[i]; }
     var on = 0; for (i = 0; i < n; i++) { if (env[i] > mx * 0.25) { on = i / b.sampleRate; break; } } b.__lead = Math.max(0, on - FLOOR_LEAD); return b.__lead; }
@@ -2602,6 +2753,10 @@ class Component extends React.Component {
   chRematch(c) { this.challengeFriend({ name: c.friend, cc: c.cc, pid: c.pid, link: !c.pid }, c.tid); }
   chDismiss(c) { var P = this.prof; P.ch = (P.ch || []).filter(function (x) { return x.id !== c.id; }); P.chHide = (P.chHide || []).concat([c.id]).slice(-40); this.save(); this.sfx('close'); this.bump(); }
   closeChallenge() { this.setState({ challenge: false }); }
+  /* v5g: Challenge a friend can be a live Floor duel (both play now; no async version) */
+  challengeBg(e) { if (e && e.target === e.currentTarget) this.closeChallenge(); }
+  chModeDuel() { this.sfx('select'); this.setState({ chFloor: false }); }
+  chModeFloor() { this.sfx('select'); this.setState({ chFloor: true }); }
   challengeLink() { this.challengeFriend({ name: 'Link challenge', cc: 'XX', link: true }); }
   challengeFriend(f, tidIn) {
     var tid = tidIn || this.state.topic || this.heroId(), self = this; this.setState({ challenge: false, topic: null }); if (this.preview || this.noLive(tid) || this.isBusy('ch')) return; this.load('ch', 6000);
@@ -2615,10 +2770,12 @@ class Component extends React.Component {
         if (f.link) self.openSend(r.code, tid, enter); else enter();
       }, function (e) { self.netFail(e); });
     };
+    /* v5g: a Floor duel with a friend is live only: no answer means no duel (there is no async Floor duel) */
+    var floor = !!this.state.chFloor && !f.link && !(topicById(tid) || {}).audio, noFloor = function () { self.toast(f.name + ' can\u2019t play right now. Try the Floor duel again later.'); };
     this.netWhenReady(function () {
       /* v5c: a friend is first invited to play live; no answer in 25 s = the usual async challenge */
-      if (f.link) return go(null); if (f.pid) return self.liveAsk(f.pid, f.name, tid, function () { go(f.pid); });
-      net.searchPlayers(f.name).then(function (rows) { var hit = (rows || []).filter(function (x) { return x.username === f.name; })[0]; if (!hit) { self.toast(f.name + ' is not on DUELBOLT yet. Send a link instead.'); return; } self.liveAsk(hit.id, f.name, tid, function () { go(hit.id); }); }, function (e) { self.netFail(e); });
+      if (f.link) return go(null); if (f.pid) return self.liveAsk(f.pid, f.name, tid, floor ? noFloor : function () { go(f.pid); }, floor);
+      net.searchPlayers(f.name).then(function (rows) { var hit = (rows || []).filter(function (x) { return x.username === f.name; })[0]; if (!hit) { self.toast(f.name + ' is not on DUELBOLT yet. Send a link instead.'); return; } self.liveAsk(hit.id, f.name, tid, floor ? noFloor : function () { go(hit.id); }, floor); }, function (e) { self.netFail(e); });
     });
   }
   scrollRanks() { try { var el = document.getElementById('bb-trank'); if (el) el.scrollIntoView({ behavior: this.motionOn() ? 'smooth' : 'auto', block: 'start' }); } catch (e) { } }
@@ -2720,13 +2877,13 @@ class Component extends React.Component {
   roomGo(RM) { if (this.room !== RM) return; clearTimeout(RM.giveUp); if (this.state.liveInv) this.setState({ liveInv: null }); this.botLevel = 'normal'; this.chaos = false; this.snd('full'); this.netEnter({ match_id: RM.id }, 'room', { level: 'normal' }); }
   roomDrop() { var RM = this.room; this.room = null; if (!RM) return; try { clearTimeout(RM.t); clearTimeout(RM.giveUp); if (RM.un) RM.un(); } catch (e) { } }
   /* ---------- live invite (v5c): you invite a friend; they get 25 s to say yes, then you both play at once ---------- */
-  liveAsk(pid, name, tid, fallback) {
+  liveAsk(pid, name, tid, fallback, floor) {
     var self = this;
-    net.mm({ action: 'live_invite', topic_id: tid, to_id: pid }).then(function (r) {
+    net.mm({ action: 'live_invite', topic_id: tid, to_id: pid, mode: floor ? 'floor' : undefined }).then(function (r) {
       if (!r || r.status === 'async') { fallback(); return; }
-      var LV = self.liveW = { code: r.code, id: r.match_id, pid: pid, name: name, tid: tid, t0: Date.now(), ms: r.expires_in_ms || 25000, fallback: fallback, starting: false };
+      var LV = self.liveW = { code: r.code, id: r.match_id, pid: pid, name: name, tid: tid, t0: Date.now(), ms: r.expires_in_ms || 25000, fallback: fallback, starting: false, floor: !!floor };
       LV.un = net.listen('match:' + r.match_id, function (ev, p) { if (self.liveW !== LV) return; if (ev === 'room' && self.liveSeated((p || {}).seats)) self.liveStart(LV); else if (ev === 'declined') self.liveFall(LV, ((p || {}).by || name) + ' can\u2019t play right now.'); });
-      self.sfx('open'); self.setState({ liveWait: { name: name, tid: tid } }); self.liveTick(LV);
+      self.sfx('open'); self.setState({ liveWait: { name: name, tid: tid, floor: !!floor } }); self.liveTick(LV);
     }, function () { fallback(); }); /* no live invite possible (older server, network): the async challenge as before */
   }
   liveSeated(seats) { var me = this.myPid; return (seats || []).some(function (x) { return !x.empty && x.profile_id && x.profile_id !== me; }); }
@@ -2748,7 +2905,7 @@ class Component extends React.Component {
     var self = this; if (this.liveW !== LV || LV.starting) return; LV.starting = true;
     net.mm({ action: 'live_cancel', code: LV.code, to_id: LV.pid }).then(function (r) {
       if (r && r.closed === false) { LV.starting = false; self.liveStart(LV); return; }
-      self.liveEnd(LV); self.setState({ liveWait: null }); if (msg) self.toast(msg + ' Sent as a challenge instead: play your turn now.'); LV.fallback();
+      self.liveEnd(LV); self.setState({ liveWait: null }); if (msg) self.toast(LV.floor ? msg + ' Try the Floor duel again later.' : msg + ' Sent as a challenge instead: play your turn now.'); if (!LV.floor) LV.fallback();
     }, function () { self.liveEnd(LV); self.setState({ liveWait: null }); LV.fallback(); });
   }
   liveAsync() { if (this.liveW) { this.sfx('select'); this.liveFall(this.liveW, ''); } }
@@ -2758,7 +2915,7 @@ class Component extends React.Component {
     /* busy (in a duel, a lobby, a sheet): no popup; the inviter falls back to an async challenge */
     if (S.screen !== 'hub' || this.g || this.lobby || S.consent || S.liveInv || S.liveWait) return;
     this.sfx('ding'); this.haptic([40, 60, 40]);
-    this.setState({ liveInv: { code: p.code, from: p.from || 'A player', tid: p.topic_id, exp: p.expires_at, busy: false } }); this.liveInvTick();
+    this.setState({ liveInv: { code: p.code, from: p.from || 'A player', tid: p.topic_id, exp: p.expires_at, busy: false, floor: p.mode === 'floor' } }); this.liveInvTick();
   }
   liveInvTick() { var self = this, I = this.state.liveInv; if (!I || I.busy) return; if (Date.now() > I.exp) { this.setState({ liveInv: null }); return; } this.bump(); setTimeout(function () { self.liveInvTick(); }, 1000); }
   liveAccept() {
@@ -4002,6 +4159,7 @@ class Component extends React.Component {
       }
       V.challengeList = P.friends.concat(P.recent.filter(function (r) { return !P.friends.some(function (f) { return f.name === r.name; }); }).slice(0, 4)).slice(0, 8).map(function (f) { var on = self.isOnline(f.name); return { name: f.name, flag: FLAGS[f.cc] || FLAGS.XX, avCls: AVS[lookFromSeed(f.name).bg], look: lookFromSeed(f.name), status: on ? 'Online' : 'Plays later', stCls: 'fr-st' + (on ? ' on' : ''), go: function () { self.challengeFriend(f); } }; });
       V.hasChallengeList = V.challengeList.length > 0; V.noChallengeList = !V.hasChallengeList; V.showChallenge = !!S.challenge;
+      V.chCanFloor = !tsT.audio; V.chFloor = V.chCanFloor && !!S.chFloor; V.chDuel = !V.chFloor; V.chDuelCls = 'seg-b' + (V.chFloor ? '' : ' on'); V.chFloorCls = 'seg-b' + (V.chFloor ? ' on' : '');
     } else { V.trows = []; V.challengeList = []; V.showChallenge = false; V.tr = {}; }
     if (this.adBanner === undefined) this.adBanner = (CFG.ads.banner && CFG.ads.enabled) ? this.fillFor('banner') : null;
     if (S.under15) this.adBanner = null;
@@ -4228,9 +4386,9 @@ class Component extends React.Component {
     V.showConsent = !!S.consent && (!this.preview || this.preview === 'consent'); var CS = S.cs || {};
     /* v5c: live invite sheets */
     var LW = S.liveWait, LVw = this.liveW, LI = S.liveInv;
-    V.liveWait = LW ? { name: LW.name, topic: (topicById(LW.tid) || {}).name || '', illu: illuView(LW.tid), artCls: 'lv-art ' + tcls(LW.tid), secs: LVw && LVw.left != null ? LVw.left : 25, pct: LVw ? Math.max(0, Math.min(100, Math.round(100 * (Date.now() - LVw.t0) / LVw.ms))) : 0, starting: !!(LVw && LVw.starting) } : null;
+    V.liveWait = LW ? { name: LW.name, topic: (topicById(LW.tid) || {}).name || '', illu: illuView(LW.tid), artCls: 'lv-art ' + tcls(LW.tid), secs: LVw && LVw.left != null ? LVw.left : 25, pct: LVw ? Math.max(0, Math.min(100, Math.round(100 * (Date.now() - LVw.t0) / LVw.ms))) : 0, starting: !!(LVw && LVw.starting), floor: !!LW.floor, duel: !LW.floor } : null;
     var liLeft = LI ? Math.max(0, Math.ceil((LI.exp - Date.now()) / 1000)) : 0;
-    V.liveInv = LI && S.screen === 'hub' && !this.g ? { from: LI.from, topic: (topicById(LI.tid) || {}).name || '', illu: illuView(LI.tid), artCls: 'lv-art ' + tcls(LI.tid), secs: liLeft, pct: Math.max(0, Math.min(100, Math.round(100 * liLeft / 25))), busy: !!LI.busy, notBusy: !LI.busy } : null;
+    V.liveInv = LI && S.screen === 'hub' && !this.g ? { from: LI.from, topic: (topicById(LI.tid) || {}).name || '', illu: illuView(LI.tid), artCls: 'lv-art ' + tcls(LI.tid), secs: liLeft, pct: Math.max(0, Math.min(100, Math.round(100 * liLeft / 25))), busy: !!LI.busy, notBusy: !LI.busy, floor: !!LI.floor } : null;
     /* v5d: Monday summary sheet (weekNews) */
     var WS = this.weekSum && S.screen === 'hub' && !this.g ? this.weekSum : null;
     if (WS) {
@@ -4315,7 +4473,7 @@ class Component extends React.Component {
         V.showTip = S.tip && g.i === 0 && g.phase === 'q' && this.source !== 'cup' && !this.tut2 && !this.prof.tutDone;
       } else {
         var myT = g.turn === 0, fl2 = g.flash, fq = g.q || { q: '', opts: [] };
-        V.fl = { topic: gt.name, text: fq.txt != null ? fq.txt : fq.q, hasText: fq.txt == null || !!fq.txt, noText: fq.txt === '' , srText: fq.q, hasImg: !!fq.img, img: fq.img || '', bg: fq.img ? "url('" + fq.img + "')" : 'none', alt: fq.alt || 'Photo for this question', cardCls: 'qcard floorq' + (fq.img ? (fq.txt ? ' photo' : ' photo solo') : ''), myTurn: myT, turnLabel: g.phase === 'over' ? (g.loser === 0 ? 'Your clock ran out' : this.pf(1).name + '’s clock ran out') : myT ? 'Your turn. Answer!' : this.pf(1).name + ' is answering…',
+        V.fl = { topic: gt.name, text: fq.txt != null ? fq.txt : fq.q, hasText: fq.txt == null || !!fq.txt, noText: fq.txt === '' , srText: fq.q, hasImg: !!fq.img, img: fq.img || '', bg: fq.img ? "url('" + fq.img + "')" : 'none', alt: fq.alt || 'Photo for this question', cardCls: 'qcard floorq' + (fq.img ? (fq.txt ? ' photo' : ' photo solo') : ''), myTurn: myT, turnLabel: g.phase === 'over' || g.phase === 'end' ? (g.loser === 0 ? 'Your clock ran out' : this.pf(1).name + '’s clock ran out') : g.phase === 'wait' || g.phase === 'vs' ? 'Get ready…' : myT ? 'Your turn. Answer!' : this.pf(1).name + ' is answering…',
           hasFlash: !!fl2, flashCls: fl2 ? 'fflash ' + (fl2.ok ? 'ok' : 'no') : '', flashT: fl2 ? (fl2.ok ? (fl2.who === 0 ? 'Correct. Over to ' + this.pf(1).name : this.pf(1).name + ' got it. Your turn') : (fl2.who === 0 ? 'Wrong. −' + CFG.rules.floorPenalty + ' s' : this.pf(1).name + ' missed. −' + CFG.rules.floorPenalty + ' s')) : '',
           canPass: myT && g.phase === 'q', passLabel: 'Pass (−' + CFG.rules.floorPenalty + ' s)', rule: 'A right answer hands the clock to your opponent. Wrong or pass costs ' + CFG.rules.floorPenalty + ' s. First clock to zero loses.' };
         V.opts = fq.opts.map(function (o, i) { var cls = 'opt c-' + OPT_C[i]; if (fl2 && g.picked === i) cls += fl2.ok ? ' right' : ' wrong'; else if (!myT || fl2) cls += ' dim'; return { label: o, key: String(i + 1), cls: cls, shapeD: SHAPES[SHAPE_OF[OPT_C[i]]], i: i, go: self['answer' + i], dis: !myT || g.phase !== 'q', who: [], hasWho: false, aria: 'Answer ' + (i + 1) + ': ' + o }; });

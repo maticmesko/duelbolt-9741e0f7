@@ -9,7 +9,8 @@ import {
 
 export const GRACE_MS = 1500;           // network allowance on the answer deadline
 export const FLOOR_GRACE_MS = 250;      // network allowance per floor answer
-export const PAUSE_MS = 10000;          // a lost connection stops a player's clock for at most this long per match
+export const PAUSE_MS = 10000;
+export const FLOOR_SLACK_MS = 2500;     // floor v2: a time the phone reports may be this much shorter than the server saw (network)          // a lost connection stops a player's clock for at most this long per match
 export const ORIG = ["right_answer", "wrong1", "wrong2", "wrong3"] as const;
 
 export type Seat = {
@@ -76,6 +77,20 @@ export async function createMatch(db: Db, cfg: Cfg, o: {
   const { error: e2 } = await db.from("match_players").insert(rows);
   if (e2) throw e2;
   return m;
+}
+
+// A private 2-seat room opened for a Floor duel (live invite with mode "floor") becomes a floor duel when the
+// host starts it: same match id, so both phones simply open it. Questions none of the two has seen, easy first.
+export async function floorize(db: Db, cfg: Cfg, m: any, players: any[]) {
+  const { data: topic } = await db.from("topics").select("id, audio").eq("id", m.topic_id).maybeSingle();
+  if (!topic || topic.audio) fail(400, "topic", "Floor duel is not available for this topic.");
+  const { data, error } = await db.rpc("question_pool", { _topic: m.topic_id, _players: players.map((p: any) => p.profile_id).filter(Boolean) });
+  if (error) throw error;
+  const ids = floorOrder((data || []) as Ranked[]).slice(0, 150).map((q) => q.id);
+  if (ids.length < (cfg.rules.rounds || 7)) fail(409, "topic", "This topic needs more questions.");
+  const floor = { turn: 0, clocks: [cfg.rules.floorSec * 1000, cfg.rules.floorSec * 1000], turnAt: Date.now() + 3000, qi: 0, over: false, loser: null };
+  const { error: e } = await db.from("matches").update({ mode: "floor", question_ids: ids, floor }).eq("id", m.id);
+  if (e) throw e;
 }
 
 // Topics the game shows: switched on and with enough published questions (same rule and order as the client).
@@ -165,7 +180,7 @@ export async function getRound(db: Db, m: any, qi: number) {
   ]);
   if (!r) {
     await db.from("match_rounds").upsert(
-      { match_id: m.id, q_index: qi, question_id: m.question_ids[qi % len], option_order: shuffled([0, 1, 2, 3]) },
+      { match_id: m.id, q_index: qi, question_id: m.question_ids[qi % len], option_order: m.mode === "floor" ? floorOptOrder(m.id, qi) : shuffled([0, 1, 2, 3]) },
       { onConflict: "match_id,q_index", ignoreDuplicates: true },
     );
     ({ data: r } = await db.from("match_rounds").select("*").eq("match_id", m.id).eq("q_index", qi).single());
@@ -174,6 +189,10 @@ export async function getRound(db: Db, m: any, qi: number) {
   return { round: r, q };
 }
 export function rightPos(order: number[]) { return order.indexOf(0); }
+// Floor duels (v2, Dec 2026): the answer order of question qi comes from the match id, so the whole pack can be
+// sent ahead without a match_rounds row per question. The key k lets the phone answer a tap at once.
+export function floorOptOrder(matchId: string, qi: number) { return shuffled([0, 1, 2, 3], rng(hashStr(matchId + ":" + qi) % 99991 + 1)); }
+export function floorKey(matchId: string, qi: number, right: number) { return (right + hashStr(matchId + "#" + qi)) % 4; }
 export function questionView(q: any, order: number[]) {
   return {
     id: q.id,

@@ -9,6 +9,10 @@
 // POST { action: "reveal",       match_id, q_index }          -> the other seats for that question, scores
 // POST { action: "floor_next",   match_id, start_in? }        -> floor duel: computer turn events + your question
 // POST { action: "floor_answer", match_id, q_index, choice }  -> choice -1 = pass
+// Floor v2 (Dec 2026): the phone plays its own clock and answers a tap at once.
+// POST { action: "floor_sync",   match_id, from?, since?, start_in? } -> the clocks and whose turn; questions from index `from`
+//        (40, with their answer key); the other player's answers from q_index `since`; the computer's turn; the result when over
+// POST { action: "floor_answer", match_id, answers: [{ qi, choice, ms }] } -> answers in order, ms = time on the phone's clock
 // POST { action: "forfeit",      match_id }                   -> leaving: a loss that costs league points (rules.exitLp, never below zero)
 // POST { action: "resume",       match_id, q_index, away_ms } -> back after a lost connection: the clock of the open question
 //        moves on by the time away (10 s per match at most); away for longer, the duel ends here
@@ -19,7 +23,7 @@
 import { handler, userIdOf, gate, loadCfg, json, fail, broadcast, publicSeats, Db } from "../_shared/supa.ts";
 import {
   seatOf, getRound, questionView, secOf, isLast, botQuizRow, seatTotals,
-  finishMatch, rightPos, floorBotTurn, GRACE_MS, FLOOR_GRACE_MS, PAUSE_MS,
+  finishMatch, rightPos, floorBotTurn, GRACE_MS, FLOOR_GRACE_MS, PAUSE_MS, FLOOR_SLACK_MS, floorOptOrder, floorKey,
 } from "../_shared/matches.ts";
 import { qPts } from "../_shared/rules.ts";
 
@@ -37,7 +41,8 @@ Deno.serve(handler(async (req, body, db) => {
     case "answer": return json(await answer(db, c, qi, Number(body.choice)));
     case "reveal": return json(await reveal(db, c, qi));
     case "floor_next": return json(await floorNext(db, c, Number(body.start_in)));
-    case "floor_answer": return json(await floorAnswer(db, c, qi, Number(body.choice)));
+    case "floor_answer": return json(Array.isArray(body.answers) ? await floorAnswers(db, c, body.answers) : await floorAnswer(db, c, qi, Number(body.choice)));
+    case "floor_sync": return json(await floorSync(db, c, body));
     case "forfeit": return json(await forfeit(db, c));
     case "resume": return json(await resume(db, c, qi, Number(body.away_ms)));
     default: return fail(400, "action", "Unknown action.");
@@ -322,6 +327,163 @@ async function floorAnswer(db: Db, c: Ctx, qi: number, choice: number) {
   let finished = null;
   if (F.over) finished = myResult(await finishMatch(db, c.me.cfg, id), mySeat);
   return { ok, right, pass, floor: F, finished, server_now: Date.now() };
+}
+
+// ------------------------------------------------------------------ floor duel v2 (Dec 2026)
+// The phone gets the questions ahead with a light answer key, so a tap is answered at once; it runs its own clock
+// and sends its answers in order with the time each took. The server keeps the clocks (a reported time is never
+// shorter than what the server saw, less FLOOR_SLACK_MS for the network), plays the computer and decides the result.
+// Two players' phones also tell each other every step over the match channel, so the other phone follows live.
+const FLOOR_PACK = 40;
+
+async function floorPack(db: Db, m: any, from: number) {
+  const len = m.question_ids.length, idx = Array.from({ length: FLOOR_PACK }, (_, k) => from + k);
+  const ids = Array.from(new Set(idx.map((qi) => m.question_ids[qi % len])));
+  const { data } = await db.from("questions").select("*").in("id", ids);
+  const byId: Record<string, any> = {};
+  for (const q of data || []) byId[q.id] = q;
+  return idx.filter((qi) => byId[m.question_ids[qi % len]]).map((qi) => {
+    const order = floorOptOrder(m.id, qi);
+    return { qi, ...questionView(byId[m.question_ids[qi % len]], order), k: floorKey(m.id, qi, rightPos(order)) };
+  });
+}
+
+// The computer's whole turn, from startAt: its answers are stored, the turn comes back (or its clock runs out).
+async function floorBotNow(db: Db, m: any, F: any, opp: any, startAt: number) {
+  const len = m.question_ids.length;
+  const ids: string[] = Array.from({ length: 14 }, (_, k) => m.question_ids[(F.qi + k) % len]);
+  // question levels: kept in the floor state since the first floor_sync, so the hot path needs no extra read
+  let levels: number[];
+  if (Array.isArray(F.lv) && F.lv.length === len) levels = ids.map((_, k) => F.lv[(F.qi + k) % len] || 2);
+  else {
+    const { data: lv } = await db.from("questions").select("id, level").in("id", ids);
+    const levelOf: Record<string, number> = {};
+    for (const r of lv || []) levelOf[r.id] = r.level;
+    levels = ids.map((x) => levelOf[x] || 2);
+  }
+  const turn = floorBotTurn(m, opp, levels, F.qi, startAt, F.clocks[F.turn]);
+  const events: any[] = [], put: any[] = [];
+  let clock = F.clocks[F.turn];
+  for (const ev of turn.events) {
+    const right = rightPos(floorOptOrder(m.id, ev.qi)), wrongs = [0, 1, 2, 3].filter((x) => x !== right);
+    const answered = ev.ms != null, ok = ev.ok && answered;
+    const choice = !answered ? -1 : ok ? right : wrongs[Math.floor(Math.random() * 3)];
+    clock = !answered ? 0 : Math.max(0, clock - ev.ms - (ok ? 0 : m.rules.floorPenalty * 1000));
+    put.push({
+      match_id: m.id, seat: opp.seat, q_index: ev.qi, question_id: m.question_ids[ev.qi % len],
+      sent_at: new Date(ev.at - (ev.ms || 0)).toISOString(), answered_at: new Date(ev.at).toISOString(),
+      choice, correct: ok, ms: ev.ms, points: ok ? 1 : 0,
+    });
+    events.push({ q_index: ev.qi, right, choice, ok, at: ev.at, ms: ev.ms, clock });
+  }
+  F.clocks[F.turn] = turn.clock;
+  F.qi = turn.qi;
+  F.turnAt = turn.at;
+  if (turn.clock <= 0) { F.over = true; F.loser = F.turn; }
+  else F.turn = opp.seat === 0 ? 1 : 0;   // two seats: back to the player
+  return { events, put };
+}
+
+async function floorSync(db: Db, c: Ctx, body: any) {
+  const { m, players, answers } = c, id = m.id;
+  if (m.mode !== "floor") fail(400, "mode", "Not a floor duel.");
+  const mySeat = seatOf(players, c.me.profileId);
+  const F = m.floor, now = Date.now();
+  const lead = Math.max(0, Math.min(7000, Number(body.start_in) || 0));
+  let dirty = false, drop: number | null = null, events: any[] = [], put: any[] = [], botFrom: number | null = null;
+  // the first question waits for the VS countdown of the player who starts
+  if (!F.over && F.qi === 0 && F.turn === mySeat && !answers.some((a: any) => a.answered_at) && lead && now + lead > F.turnAt) { F.turnAt = now + lead; dirty = true; }
+  if (!F.over && F.turn !== mySeat) {
+    const opp = players.find((p: any) => p.seat === F.turn);
+    if (opp?.is_bot) {
+      const at = Math.max(now + lead, F.turnAt); botFrom = at;
+      ({ events, put } = await floorBotNow(db, m, F, opp, at));
+      dirty = true;
+    } else if (now - Math.max(F.turnAt, 0) > F.clocks[F.turn] + 3000 + Math.max(0, PAUSE_MS - (opp?.paused_ms || 0))) {
+      // the other player stopped playing (a lost connection that did not come back): their clock has run out
+      F.clocks[F.turn] = 0; F.over = true; F.loser = F.turn; drop = F.turn; dirty = true;
+    }
+  }
+  // from / since below 0 = from the question the duel is on now (a phone that picks the duel up again)
+  const from = Number(body.from) < 0 ? F.qi : Number(body.from), since = Number(body.since) < 0 ? F.qi : Number(body.since);
+  // only the phone whose turn it is (or that plays the computer) writes the floor state: the other one only reads,
+  // so it can never put back an older state over a move that is being saved
+  const writer = F.turn === mySeat || !!players.find((p: any) => p.seat !== mySeat)?.is_bot;
+  const needLv = writer && (!Array.isArray(F.lv) || F.lv.length !== m.question_ids.length);
+  const [pack, lvRows] = await Promise.all([
+    Number.isInteger(from) && from >= 0 ? floorPack(db, m, from) : null,
+    needLv ? db.from("questions").select("id, level").in("id", m.question_ids).then((r: any) => r.data || []) : null,
+  ]);
+  if (lvRows) {
+    const levelOf: Record<string, number> = {};
+    for (const r of lvRows) levelOf[r.id] = r.level;
+    F.lv = m.question_ids.map((x: string) => levelOf[x] || 2); dirty = true;
+  }
+  await Promise.all([
+    put.length ? db.from("match_answers").upsert(put, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true }) : null,
+    dirty ? db.from("matches").update({ floor: F }).eq("id", id) : null,
+  ]);
+  const theirs = Number.isInteger(since)
+    ? answers.filter((a: any) => a.seat !== mySeat && a.answered_at && a.q_index >= since).map((a: any) => ({ q_index: a.q_index, choice: a.choice, ok: !!a.correct }))
+    : undefined;
+  let finished = null;
+  if (F.over) finished = myResult(await finishMatch(db, c.me.cfg, id, drop != null ? { dropSeat: drop } : {}), mySeat);
+  else if (m.status === "done") { const me = players.find((p: any) => p.seat === mySeat); finished = me?.finished ? { result: me.result, rewards: me.rewards } : null; }
+  const other = players.find((p: any) => p.seat !== mySeat);
+  // peer: the other seat is a person whose phone sends its steps over the match channel
+  return { v: 2, floor: F, my_seat: mySeat, peer: !!other?.profile_id && !other?.is_bot, questions: pack || undefined, theirs, events, bot_from: botFrom, finished, dropped: drop, server_now: Date.now() };
+}
+
+async function floorAnswers(db: Db, c: Ctx, list: any[]) {
+  const { m, players } = c, id = m.id;
+  if (m.mode !== "floor") fail(400, "mode", "Not a floor duel.");
+  const mySeat = seatOf(players, c.me.profileId);
+  const F = m.floor, now = Date.now(), len = m.question_ids.length;
+  const opp = players.find((p: any) => p.seat !== mySeat);
+  const rows: any[] = [], done: any[] = [];
+  let waitTurn = false;
+  for (const a of list.slice(0, 30)) {
+    const qi = Number(a?.qi), choice = Number(a?.choice);
+    if (!Number.isInteger(qi)) continue;
+    if (F.over) break;
+    if (qi < F.qi) continue;                                   // already counted (the same list sent again)
+    if (F.turn !== mySeat) { waitTurn = true; break; }          // the turn has not reached us on the server yet: send again
+    if (qi > F.qi) fail(409, "sync", "Out of step.");
+    const seen = Math.max(0, now - F.turnAt);
+    const told = Number.isFinite(Number(a?.ms)) ? Math.max(0, Math.min(600000, Number(a.ms))) : Math.max(0, seen - FLOOR_GRACE_MS);
+    // a player's very first answer may come up to 8 s later than the server expects: their VS countdown can end after the
+    // other player's right answer handed them the turn, and their clock starts only when they see the question
+    const first = !rows.length && !c.answers.some((x: any) => x.seat === mySeat && x.answered_at);
+    const elapsed = Math.round(Math.max(told, seen - FLOOR_SLACK_MS - (first ? 8000 : 0)));
+    const pass = !(choice >= 0 && choice <= 3);
+    const right = rightPos(floorOptOrder(id, qi)), ok = !pass && choice === right;
+    F.clocks[mySeat] = Math.max(0, F.clocks[mySeat] - elapsed);
+    const inTime = F.clocks[mySeat] > 0;
+    if (inTime) {
+      if (ok) { F.turn = opp.seat; F.turnAt = now + 650; F.qi = qi + 1; }
+      else { F.clocks[mySeat] = Math.max(0, F.clocks[mySeat] - m.rules.floorPenalty * 1000); F.qi = qi + 1; F.turnAt = now + (pass ? 0 : 900); }
+    }
+    if (F.clocks[mySeat] <= 0) { F.over = true; F.loser = mySeat; }
+    rows.push({
+      match_id: id, seat: mySeat, q_index: qi, question_id: m.question_ids[qi % len],
+      sent_at: new Date(now - elapsed).toISOString(), answered_at: new Date(now).toISOString(),
+      choice: pass ? -1 : choice, correct: ok && inTime, ms: elapsed, points: ok && inTime ? 1 : 0,
+    });
+    done.push({ qi, choice: pass ? -1 : choice, ok: ok && inTime, clock: F.clocks[mySeat] });
+  }
+  // the turn went to the computer: it plays it right away (from the end of the right-answer flash)
+  let events: any[] = [], put: any[] = [], botFrom: number | null = null;
+  if (!F.over && F.turn !== mySeat && opp?.is_bot) { botFrom = F.turnAt; ({ events, put } = await floorBotNow(db, m, F, opp, F.turnAt)); }
+  if (rows.length || put.length) {
+    await Promise.all([
+      db.from("match_answers").upsert(rows.concat(put), { onConflict: "match_id,seat,q_index" }),
+      db.from("matches").update({ floor: F }).eq("id", id),
+      opp?.profile_id && !opp.is_bot && done.length ? broadcast(db, "match:" + id, "floor", { v: 2, floor: F, seat: mySeat, answers: done }) : null,
+    ]);
+  }
+  let finished = null;
+  if (F.over) finished = myResult(await finishMatch(db, c.me.cfg, id), mySeat);
+  return { v: 2, done: done.length, wait_turn: waitTurn, floor: F, events, bot_from: botFrom, finished, server_now: Date.now() };
 }
 
 function myResult(done: any, seat: number) {

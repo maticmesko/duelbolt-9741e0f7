@@ -312,12 +312,12 @@ var FORMS = {
     ['rules.audioSec', 'Seconds per tune (Name That Tune)', 'num', { min: 8, max: 40, unit: 's' }], ['rules.photoSec', 'Extra seconds for photo questions', 'num', { min: 0, max: 10, unit: 's' }], ['rules.minPts', 'Points for a right answer at the buzzer', 'num', { min: 0, max: 50, unit: 'pts' }],
     ['rules.maxPts', 'Points for an instant right answer', 'num', { min: 1, max: 100, unit: 'pts' }], ['rules.lastDouble', 'Last question counts double', 'bool', {}],
     ['rules.floorSec', 'Floor duel clock per player', 'num', { min: 10, max: 120, unit: 's' }], ['rules.floorPenalty', 'Floor duel: wrong answer or pass costs', 'num', { min: 0, max: 10, unit: 's' }],
-    ['rules.revealMs', 'Time to show the right answer', 'num', { min: 600, max: 4000, step: 100, unit: 'ms' }], ['rules.exitLp', 'Leaving an online game', 'num', { min: 0, max: 50, unit: 'league pts' }],
+    ['rules.revealMs', 'Time to show the right answer', 'num', { min: 600, max: 4000, step: 100, unit: 'ms' }], ['rules.exitLp', 'Leaving an online game', 'num', { min: 0, max: 50, unit: 'league points' }],
     ['rules.minLive', 'Published questions a topic needs before players see it', 'num', { min: 7, max: 500, unit: 'questions' }]
   ],
   econ: [
     ['econ.startCoins', 'Coins for a new player', 'num', { min: 0, max: 5000, unit: 'coins' }], ['econ.xpBase', 'Finish bonus (game finished)', 'num', { min: 0, max: 500, unit: 'XP' }],
-    ['econ.xpCorrect', 'Extra XP per right answer (on top of match score)', 'num', { min: 0, max: 100, unit: 'XP' }], ['econ.xpWin', 'Victory bonus', 'num', { min: 0, max: 500, unit: 'XP' }],
+    ['econ.xpCorrect', 'Extra XP per right answer (on top of the duel points)', 'num', { min: 0, max: 100, unit: 'XP' }], ['econ.xpWin', 'Victory bonus', 'num', { min: 0, max: 500, unit: 'XP' }],
     ['econ.coinBase', 'Coins per game', 'num', { min: 0, max: 500, unit: 'coins' }], ['econ.coinWin', 'Extra coins for a win', 'num', { min: 0, max: 500, unit: 'coins' }],
     ['econ.perfectCoins', 'Bonus for a flawless game', 'num', { min: 0, max: 1000, unit: 'coins' }], ['econ.topicDayMult', 'Topic of the day XP multiplier', 'num', { min: 1, max: 5, unit: '×' }],
     ['econ.practicePct', 'XP vs computer', 'num', { min: 0, max: 100, unit: '% of online' }], ['econ.practiceCoinPct', 'Coins vs computer', 'num', { min: 0, max: 100, unit: '% of online' }],
@@ -343,7 +343,7 @@ var FORMS = {
     ['ads.banner', 'Banner on the Home screen', 'bool', {}]
   ],
   bots: [
-    ['bots.chat', 'Reactions from computer players', 'bool', {}], ['bots.skillAdj', 'Accuracy adjustment for all computer players', 'num', { min: -30, max: 30, unit: '% points', help: 'Negative makes them easier. Matching already picks an opponent near the player’s topic level.' }]
+    ['bots.chat', 'Reactions from computer players', 'bool', {}], ['bots.skillAdj', 'Accuracy adjustment for all computer players', 'num', { min: -30, max: 30, unit: '% points', help: 'Negative makes them easier. Matching already picks an opponent near the player’s Mastery in the topic.' }]
   ],
   beta: [
     ['beta.inviteOnly', 'Invite only (removed from the game)', 'bool', { help: 'The game no longer asks for invite codes.' }]
@@ -504,7 +504,7 @@ class Component extends React.Component {
   netPlayerRows(list, L) {
     var self = this, by = this.reportsBy || {};
     return (list || []).map(function (p) { var st = p.stats || {};
-      return { id: p.id, name: p.username || 'no name · ' + String(p.id).slice(0, 6), cc: p.country, level: p.level, league: ['Bronze', 'Silver', 'Gold', 'Diamond', 'Genius'][Math.max(0, Math.min(4, p.league || 0))] + ' · ' + (p.league_points || 0) + ' pts this week', coins: p.coins || 0, games: st.games || 0, wins: st.wins || 0,
+      return { id: p.id, name: p.username || 'no name · ' + String(p.id).slice(0, 6), cc: p.country, level: p.level, league: ['Bronze', 'Silver', 'Gold', 'Diamond', 'Genius'][Math.max(0, Math.min(4, p.league || 0))] + ' · ' + (p.league_points || 0) + ' league points this week', coins: p.coins || 0, games: st.games || 0, wins: st.wins || 0,
         joined: Date.parse(p.created_at), last: Date.parse(p.last_seen_at), banned: !!p.banned, muted: !!p.muted, reports: by[p.id] || 0, real: false, bot: !!p.is_bot, under15: !!p.under15 }; });
   }
   netApply(d, sess) {
@@ -650,7 +650,7 @@ class Component extends React.Component {
     var self = this, info = this.botInfo || {}, BP = D.botp || {}, SBP = S.saved.botp || {};
     V.botRows = Object.keys(BP).sort(function (a, b) { var x = info[a] || {}, y = info[b] || {}; return (x.kind === 'computer' ? 0 : 1) - (y.kind === 'computer' ? 0 : 1) || String(x.name).localeCompare(String(y.name)); }).map(function (id) {
       var b = BP[id], i = info[id] || {}, set = function (k, min, max, div) { return function (e) { var v = parseFloat(e.target.value); if (isNaN(v)) v = min; v = Math.max(min, Math.min(max, v)); self.setDraft('botp.' + id + '.' + k, Math.round(v / div * 1000) / 1000); }; };
-      return { name: i.name, sub: i.kind === 'computer' ? 'vs Computer opponent' : 'Looks like a player · ' + i.cc + ' · Lv ' + i.level, skill: Math.round(b.skill * 100), speed: b.speed, activity: Math.round(b.activity * 100), fav: b.fav, isWorld: i.kind !== 'computer',
+      return { name: i.name, sub: i.kind === 'computer' ? 'vs Computer opponent' : 'Looks like a player · ' + i.cc + ' · Level ' + i.level, skill: Math.round(b.skill * 100), speed: b.speed, activity: Math.round(b.activity * 100), fav: b.fav, isWorld: i.kind !== 'computer',
         cls: 'lrow' + (b.active ? '' : ' off') + (JSON.stringify(b) !== JSON.stringify(SBP[id]) ? ' changed' : ''), swCls: 'sw' + (b.active ? ' on' : ''), pressed: b.active ? 'true' : 'false', stateLabel: b.active ? 'Plays' : 'Benched',
         toggle: function () { self.setDraft('botp.' + id + '.active', !b.active); }, onSkill: set('skill', 0, 100, 100), onSpeed: set('speed', 0.5, 15, 1), onAct: set('activity', 0, 100, 100),
         onFav: function (e) { self.setDraft('botp.' + id + '.fav', String(e.target.value).toLowerCase().replace(/[^a-z0-9_, -]/g, '').slice(0, 120)); } }; });
@@ -1115,7 +1115,7 @@ class Component extends React.Component {
     // quests list
     V.questRows = QUEST_POOL.map(function (q) {
       var rr = D.quests.rewards[q.id], reward = rr != null ? rr : q.r, off = !!D.quests.off[q.id];
-      return { name: q.t, goal: (q.beg ? 'Beginners (under level 5) · ' : '') + 'Goal ' + q.goal, reward: reward, cls: 'lrow' + (off ? ' off' : ''), swCls: 'sw' + (off ? '' : ' on'), pressed: off ? 'false' : 'true', stateLabel: off ? 'Off' : 'In rotation',
+      return { name: q.t, goal: (q.beg ? 'Beginners (under Level 5) · ' : '') + 'Goal ' + q.goal, reward: reward, cls: 'lrow' + (off ? ' off' : ''), swCls: 'sw' + (off ? '' : ' on'), pressed: off ? 'false' : 'true', stateLabel: off ? 'Off' : 'In rotation',
         onReward: function (e) { self.setDraft('quests.rewards.' + q.id, Math.max(0, Math.min(5000, parseInt(e.target.value, 10) || 0))); }, toggle: function () { self.setDraft('quests.off.' + q.id, !off); } };
     });
     V.questOn = QUEST_POOL.filter(function (q) { return !D.quests.off[q.id]; }).length; V.questWarn = V.questOn < 3; V.questOnLabel = V.questOn + ' of ' + QUEST_POOL.length + ' quests in rotation: players get 3 a day.';
@@ -1223,7 +1223,7 @@ class Component extends React.Component {
     V.q = S.q; V.playerCount = filt.length + ' of ' + list.length + ' players';
     V.filters = [['all', 'All'], ['reported', 'Reported'], ['banned', 'Banned']].map(function (f) { return { label: f[1], cls: 'sg' + (S.filter === f[0] ? ' on' : ''), on: S.filter === f[0], pick: function () { self.setState({ filter: f[0] }); } }; });
     var now = Date.now();
-    V.players = filt.slice(0, 40).map(function (p) { return { name: p.name, flag: FLAGS[p.cc] || FLAGS.XX, level: 'Lv ' + p.level, league: p.league, coins: fmtN(p.coins), games: fmtN(p.games), last: ago(now - p.last), real: p.real, status: p.banned ? 'Banned' : p.muted ? 'Muted' : 'Active', stCls: 'pill ' + (p.banned ? 'p-ban' : p.muted ? 'p-mute' : 'p-ok'), cls: 'prow' + (S.sel === p.name ? ' on' : ''), open: function () { self.setState({ sel: p.name }); } }; });
+    V.players = filt.slice(0, 40).map(function (p) { return { name: p.name, flag: FLAGS[p.cc] || FLAGS.XX, level: 'Level ' + p.level, league: p.league, coins: fmtN(p.coins), games: fmtN(p.games), last: ago(now - p.last), real: p.real, status: p.banned ? 'Banned' : p.muted ? 'Muted' : 'Active', stCls: 'pill ' + (p.banned ? 'p-ban' : p.muted ? 'p-mute' : 'p-ok'), cls: 'prow' + (S.sel === p.name ? ' on' : ''), open: function () { self.setState({ sel: p.name }); } }; });
     var sp = list.filter(function (p) { return p.name === S.sel; })[0];
     V.hasSel = !!sp;
     if (sp) V.sel = { name: sp.name, flag: FLAGS[sp.cc] || FLAGS.XX, real: sp.real, realNote: sp.real ? 'This is the profile saved in this browser: granted coins really arrive.' : LIVE ? (sp.bot ? 'Computer player.' : sp.under15 ? 'Real player, under 15.' : 'Real player.') : 'Simulated player.', stats: [{ k: 'Level', v: sp.level }, { k: 'League', v: sp.league }, { k: 'Coins', v: fmtN(sp.coins) }, { k: 'Games', v: fmtN(sp.games) }, { k: 'Wins', v: fmtN(sp.wins) }, { k: 'Reports', v: sp.reports }], joined: 'Joined ' + ago(now - sp.joined), banLabel: sp.banned ? 'Unban' : 'Ban player', banCls: sp.banned ? 'btn b-sec' : 'btn b-danger', muteLabel: sp.muted ? 'Unmute reactions' : 'Mute reactions', canGrant: admin, grant: S.grant };

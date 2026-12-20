@@ -20,7 +20,7 @@ export const Route = createFileRoute("/u/$name")({
     if (!p) return { meta: [{ title: "Player · DUELBOLT" }, { name: "robots", content: "noindex" }] };
     const title = `${p.username} · DUELBOLT`;
     const best = p.topics[0]?.name;
-    const desc = `${p.username} is level ${p.level} in the ${p.league} league on DUELBOLT.${best ? ` Best topic: ${best}.` : ""} Challenge them to a trivia duel.`;
+    const desc = `${p.username} is Level ${p.level} in the ${p.league} league on DUELBOLT.${best ? ` Best topic: ${best}.` : ""} Challenge them to a trivia duel.`;
     return {
       meta: [
         { title },
@@ -79,7 +79,7 @@ function PublicProfilePage() {
             {p.topics.map((t) => (
               <div className="brow" key={t.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 14px" }}>
                 <span className="br-n">{t.name}</span>
-                <span className="br-s">Lv {t.level}</span>
+                <span className="br-s">Mastery {t.level}</span>
               </div>
             ))}
           </div>

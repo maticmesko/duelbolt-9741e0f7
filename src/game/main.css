@@ -2920,3 +2920,8 @@ html.bb-lite .tw .vz *{animation:none!important}
 .tw.light .ev.ev-xmas .ev-t{color:#FFFFFF}
 @media (max-width:360px){.tw .ev.ev-xmas.ev-big{padding-right:40%}.tw .ev.ev-xmas.ev-big .ev-t{font-size:21px}}
 .tw .tt-lyrics{--tc:#B65FD6}
+/* v5g: one word per idea. Profile "Topic mastery" chips: name on top, "Mastery N" under it, never cut off */
+.tw .tlv{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:1px;align-items:center}
+.tw .tlv .tc-i{grid-column:1;grid-row:1/3}
+.tw .tlv .tc-n{grid-column:2;grid-row:1;align-self:end;overflow-wrap:normal;word-break:normal;hyphens:none}
+.tw .tlv b{grid-column:2;grid-row:2;align-self:start;font-size:11.5px;white-space:nowrap}

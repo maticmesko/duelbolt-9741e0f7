@@ -1053,7 +1053,7 @@ var LEGAL = {
     { h: 'Your profile', p: ['Pick a nickname that does not insult anyone, impersonate someone or advertise anything. We can change or remove names that break this rule.', 'If you add an email, keep your login to yourself. You are responsible for what happens in your account.'] },
     { h: 'Fair play', p: ['No cheating: no scripts, automated answering, multiple accounts to boost rankings, or exploiting bugs. Be decent in reactions and challenges.', 'We can reset scores, remove players from leaderboards or suspend accounts that break these rules.'] },
     { h: 'Computer opponents', p: ['When not enough players are online, you may be matched with computer-controlled opponents so you never wait long for a game. They play by the same rules, questions and timers as you.', 'When you choose Play vs Computer yourself, your opponent is always a computer player.'] },
-    { h: 'Coins, XP and items', p: ['Coins, XP, levels and shop items are part of the game. They have no cash value, cannot be sold or exchanged for money, and only change how things look. They never give anyone an advantage.', 'We can adjust prices, rewards and items, and leaderboards reset on a schedule.'] },
+    { h: 'Coins, XP and items', p: ['Coins, XP, Level, Mastery and shop items are part of the game. They have no cash value, cannot be sold or exchanged for money, and only change how things look. They never give anyone an advantage.', 'We can adjust prices, rewards and items, and leaderboards reset on a schedule.'] },
     { h: 'Purchases', p: ['Paid features such as removing ads are sold through the app store or payment provider shown at checkout, and their terms apply to the payment. Your rights as a consumer under EU and Slovenian law stay in place.', 'Digital content starts right after purchase. When you confirm that, you lose the 14-day right of withdrawal for that purchase.'] },
     { h: 'Ads', p: ['The free version shows ads served by Google. How ad data is used is explained in the Privacy Policy.'] },
     { h: 'Questions and mistakes', p: ['We check every question, but mistakes happen. Use Report on any question you think is wrong. We may correct or remove it without changing past results.'] },
@@ -1066,9 +1066,9 @@ var LEGAL = {
   ] },
   privacy: { title: 'Privacy Policy', updated: '16 December 2026', intro: 'This policy explains what data DUELBOLT collects, why, and what you can do about it.', sections: [
     { h: 'Who is responsible', p: ['The controller of your data is ' + LEGAL_OP + '. ' + LEGAL_REG + ' Contact: ' + LEGAL_MAIL + '.'] },
-    { h: 'What we collect', p: ['Account: an anonymous account for your device when you play without signing in, your email address if you add one, your nickname, the look of your avatar and the country you choose.', 'Game data: answers, scores, XP, coins, levels, streaks, topics you follow, friends you add and questions you report.', 'Device and usage data: device and browser type, IP address, app events and error logs.', 'Advertising data: advertising identifiers and cookies set by Google when ads are shown.'] },
+    { h: 'What we collect', p: ['Account: an anonymous account for your device when you play without signing in, your email address if you add one, your nickname, the look of your avatar and the country you choose.', 'Game data: answers, points, XP, coins, Level and Mastery, streaks, topics you follow, friends you add and questions you report.', 'Device and usage data: device and browser type, IP address, app events and error logs.', 'Advertising data: advertising identifiers and cookies set by Google when ads are shown.'] },
     { h: 'Why we use it', p: ['To run the game and your account, and to show leaderboards (needed to provide the service).', 'To keep the game fair and secure, and to fix errors (our legitimate interest).', 'To count visits without cookies (our legitimate interest), and to measure how the game is played (only with your consent).', 'To show ads that pay for the free version. Personalised ads are only shown with your consent; otherwise Google shows non-personalised ads.'] },
-    { h: 'What other players see', p: ['Your nickname, avatar, country, level, scores and league position are visible to other players.'] },
+    { h: 'What other players see', p: ['Your nickname, avatar, country, Level, points and league position are visible to other players.'] },
     { h: 'Who we share data with', p: ['Lovable and Supabase host the game, our database and sign-in. Visit counts run on our own domain without cookies. When ads are on, Google provides them (AdSense on the web, AdMob in the app) and may act as an independent controller under its own privacy policy.', 'We do not sell your personal data.'] },
     { h: 'Transfers outside the EU', p: ['Some of these providers process data in the United States. Those transfers rely on the EU-US Data Privacy Framework or the European Commission’s standard contractual clauses.'] },
     { h: 'Cookies and storage', p: ['We keep your sign-in and settings in your browser so the game works; your progress is stored on our servers. Game analytics and advertising cookies are only used after you agree in the consent window we show when you first open the game. Refusing is as easy as agreeing, and you can change your choice at any time in Profile › Settings › Privacy choices.'] },
@@ -3144,7 +3144,7 @@ class Component extends React.Component {
   tourSteps() {
     return [
       { sel: '.hero', t: 'Your fastest way in', s: 'One tap on Play starts a duel in this topic. It remembers what you played last.' },
-      { sel: '.home .tgrid', t: 'Your topics', s: 'Tap a topic to see its leaderboard, your level and more ways to play: Floor duel, Challenge, Practice.' },
+      { sel: '.home .tgrid', t: 'Your topics', s: 'Tap a topic to see its leaderboard, your Mastery and more ways to play: Floor duel, Challenge, Practice.' },
       { sel: '.nav-play', t: 'The big Play button', s: 'Pick any topic, or hit Surprise me. Private rooms and games vs the computer are here too.' },
       { sel: '.nav-b[data-tab="topics"]', t: 'Topics', s: '22 topics, categories and weekly tournaments with coin prizes.' },
       { sel: '.nav-b[data-tab="ranks"]', t: 'Ranks', s: 'Climb the weekly league and the topic leaderboards: friends, your country, the world.' },
@@ -3457,7 +3457,7 @@ class Component extends React.Component {
     var g = this.g, w = g.winner, self = this, t = topicById(g.tid), opp = this.pf(1), me0 = this.pf(0), P = this.prof, total = qCount(g.tid), doneN = ((P.done || {})[g.tid] || []).length, lvlNow = levelInfo(P.xp + (this.frozen ? rw.xp : 0));
     var HH = g.hits || g.rights, order = g.scores.map(function (sc, p) { return { p: p, sc: sc, h: HH[p] }; }).sort(function (a, b) { return b.h - a.h || b.sc - a.sc; });
     var rows = order.map(function (o, i) { var pr = self.pf(o.p); return { rank: i + 1, name: o.p === 0 ? pr.name + ' (you)' : pr.name, initial: pr.initial, avCls: pr.av, look: pr.look, flag: pr.flag, hasFlag: !!pr.flag,
-      cardsLabel: g.kind === 'floor' ? g.rights[o.p] + ' right' + (o.p === g.loser ? ', clock ran out' : '') : o.sc + ' pts', ptsLabel: g.kind === 'floor' ? '' : o.h + ' right', cls: o.p === w ? 'is-win' : '' }; });
+      cardsLabel: g.kind === 'floor' ? g.rights[o.p] + ' right' + (o.p === g.loser ? ', clock ran out' : '') : o.sc + ' points', ptsLabel: g.kind === 'floor' ? '' : o.h + ' right', cls: o.p === w ? 'is-win' : '' }; });
     var wp = this.pf(w), unit = g.kind === 'floor' ? 'right answers' : 'points';
     return {
       w: g.draw ? -1 : w, draw: !!g.draw, name: wp.name, look: wp.look, coins: rw.coins, total: g.scores[0], totalLabel: String(g.scores[0]), unit: unit, rows: rows,
@@ -3466,18 +3466,18 @@ class Component extends React.Component {
       initial: wp.initial, avCls: wp.av,
       xpLabel: '+' + rw.xp + (rw.mult > 1 ? ' (×' + rw.mult + ')' : ''), coinLabel: '+' + rw.coins, hasLp: rw.ranked && rw.lp !== 0, lpLabel: (rw.lp >= 0 ? '+' : '') + rw.lp + (rw.half ? ' (½, bots)' : ''), practiceNote: rw.practice ? 'Practice vs computer: reduced XP and coins, no league points.' : '', hasPracticeNote: rw.practice,
       level: rw.level, lvlPct: rw.pct, canShare: !!this.makeShare(), quests: rw.quests, hasQuests: rw.quests.length > 0, canNewTable: this.source === 'online',
-      tUp: this.tUp ? t.name + ': topic level ' + this.tUp + ' reached' : '', hasTUp: !!this.tUp, log: g.log.slice(0, 12), reported: {},
+      tUp: this.tUp ? 'Mastery ' + this.tUp + ' in ' + t.name + '!' : '', hasTUp: !!this.tUp, log: g.log.slice(0, 12), reported: {},
       qu: { two: g.n === 2, multi: g.n > 2, title: g.pending ? 'SENT!' : g.draw ? 'DRAW!' : w === 0 ? 'YOU WIN!' : g.n === 2 ? 'YOU LOSE' : wp.name.toUpperCase() + ' WINS', titleCls: 'qu-t ' + (g.pending || g.draw ? 'draw' : w === 0 ? 'win' : 'lose'), topic: t.name,
         meName: me0.name, meLook: me0.look, meAv: me0.av, meSc: g.kind === 'floor' ? g.rights[0] : g.scores[0], mePts: g.kind === 'floor' ? 'right' : 'points', meLv: 'Level ' + lvlNow.level, meCls: 'qu-p ' + (g.draw ? 'drew' : w === 0 ? 'won' : 'lost'),
-        opName: opp.name, opLook: opp.look, opAv: opp.av, opSc: g.pending ? '?' : g.kind === 'floor' ? g.rights[1] : g.scores[1], opPts: g.pending ? 'plays later' : g.kind === 'floor' ? 'right' : 'points', opLv: this.asyncCh && this.asyncCh.daily ? 'Played today' : this.source === 'challenge' ? (g.pending ? (this.asyncCh && this.asyncCh.link ? 'Your link' : 'Friend') : 'Friend, level ' + (opp.level || 1)) : opp.kind === 'bot' ? 'Computer' : 'Level ' + (opp.level || 1), opCls: 'qu-p ' + (g.draw ? 'drew' : w === 1 ? 'won' : 'lost'),
-        boxes: [{ k: 'Match score', v: rw.match, c: 'b-amber' }, { k: 'Finish bonus', v: '+' + rw.finish, c: 'b-teal' }, { k: 'Victory bonus', v: '+' + rw.victory, c: 'b-sky' }].concat(Math.abs(rw.mult * rw.practiceMult / 100 - 1) > 0.01 ? [{ k: rw.practice ? 'Practice' : 'Bonus', v: '×' + ((rw.mult * rw.practiceMult) / 100).toFixed(1), c: 'b-violet' }] : []).concat([{ k: 'Total XP', v: rw.xp, c: 'b-coral' }]),
+        opName: opp.name, opLook: opp.look, opAv: opp.av, opSc: g.pending ? '?' : g.kind === 'floor' ? g.rights[1] : g.scores[1], opPts: g.pending ? 'plays later' : g.kind === 'floor' ? 'right' : 'points', opLv: this.asyncCh && this.asyncCh.daily ? 'Played today' : this.source === 'challenge' ? (g.pending ? (this.asyncCh && this.asyncCh.link ? 'Your link' : 'Friend') : 'Friend, Level ' + (opp.level || 1)) : opp.kind === 'bot' ? 'Computer' : 'Level ' + (opp.level || 1), opCls: 'qu-p ' + (g.draw ? 'drew' : w === 1 ? 'won' : 'lost'),
+        boxes: [{ k: 'Points', v: rw.match, c: 'b-amber' }, { k: 'Finish bonus', v: '+' + rw.finish, c: 'b-teal' }, { k: 'Victory bonus', v: '+' + rw.victory, c: 'b-sky' }].concat(Math.abs(rw.mult * rw.practiceMult / 100 - 1) > 0.01 ? [{ k: rw.practice ? 'Practice' : 'Bonus', v: '×' + ((rw.mult * rw.practiceMult) / 100).toFixed(1), c: 'b-violet' }] : []).concat([{ k: 'Total XP', v: rw.xp, c: 'b-coral' }]),
         me: { name: me0.name, avCls: me0.av, look: me0.look }, op: { name: opp.name, avCls: opp.av, look: opp.look }, lvlNext: lvlNow.level + 1,
         lvl: lvlNow.level, ringGain: Math.min(100, Math.round(100 * rw.xp / Math.max(1, lvlNow.need))), ringPct: lvlNow.pct, toNext: lvlNow.need - lvlNow.into, gained: rw.xp,
         /* v5c: chest, daily goal and mastery on every result */
         chest: rw.chest ? { coins: rw.chest } : null, hasChest: !!rw.chest,
         goal: rw.goal ? { n: rw.goal.n, of: rw.goal.of, pct: Math.round(100 * rw.goal.n / rw.goal.of), label: rw.goal.done ? (rw.goal.bonus ? 'Daily goal done! +' + rw.goal.bonus + ' coins' : 'Daily goal done') : rw.goal.n + ' of ' + rw.goal.of + ' duels today', pips: Array.from({ length: rw.goal.of }, function (_, i) { return { cls: 'gl-pip' + (i < rw.goal.n ? ' on' : '') }; }), done: !!rw.goal.done } : null, hasGoal: !!rw.goal,
-        mast: rw.mastery ? { tier: rw.mastery.tier, stars: [1, 2, 3].map(function (k) { return { cls: 'ms-star' + (rw.mastery.tier >= k ? ' on t' + k : '') }; }), label: rw.mastery.next ? (rw.mastery.next - rw.mastery.n) + ' more right answers to ' + ['bronze', 'silver', 'gold'][rw.mastery.tier] : 'Gold mastery!', pct: rw.mastery.next ? Math.round(100 * (rw.mastery.n - rw.mastery.prev) / (rw.mastery.next - rw.mastery.prev)) : 100, topic: t.name } : null, hasMast: !!rw.mastery,
-        newQs: rw.newQs + (rw.newQs === 1 ? ' new question completed' : ' new questions completed'), donePct: total ? Math.min(100, Math.round(100 * doneN / total)) : 0, doneLabel: (total ? Math.min(100, Math.round(100 * doneN / total)) : 0) + '% of ' + t.name + ' explored' }
+        mast: rw.mastery ? { tier: rw.mastery.tier, stars: [1, 2, 3].map(function (k) { return { cls: 'ms-star' + (rw.mastery.tier >= k ? ' on t' + k : '') }; }), label: rw.mastery.next ? (rw.mastery.next - rw.mastery.n) + ' more right answers for the ' + ['bronze', 'silver', 'gold'][rw.mastery.tier] + ' star' : 'Gold star in ' + t.name + '!', pct: rw.mastery.next ? Math.round(100 * (rw.mastery.n - rw.mastery.prev) / (rw.mastery.next - rw.mastery.prev)) : 100, topic: t.name } : null, hasMast: !!rw.mastery,
+        newQs: rw.newQs ? '+' + rw.newQs + (rw.newQs === 1 ? ' new question' : ' new questions') : 'No new questions this time', donePct: total ? Math.min(100, Math.round(100 * doneN / total)) : 0, doneLabel: (total ? Math.min(100, Math.round(100 * doneN / total)) : 0) + '% of ' + t.name + ' explored' }
     };
   }
   showResult() {
@@ -3576,11 +3576,11 @@ class Component extends React.Component {
   makeShare() {
     var g = this.g, P = this.prof; if (!g) return null; var win = g.winner === 0, t = topicById(g.tid), m;
     if (g.kind === 'quiz' && g.rights[0] === g.qs.length) m = { k: 'Flawless in ' + t.name, big: g.rights[0] + ' / ' + g.qs.length, cls: 'sc-amber', c1: qCard('amber', '!'), c2: qCard('teal', 'A') };
-    else if (win) m = { k: 'Won in ' + t.name, big: g.kind === 'floor' ? 'Floor duel won' : g.scores[0] + ' pts', cls: 'sc-teal', c1: qCard('teal', 'A'), c2: qCard('coral', '?') };
+    else if (win) m = { k: 'Won in ' + t.name, big: g.kind === 'floor' ? 'Floor duel won' : g.scores[0] + ' points', cls: 'sc-teal', c1: qCard('teal', 'A'), c2: qCard('coral', '?') };
     else if (g.rights[0] >= 4) m = { k: t.name, big: g.rights[0] + ' right', cls: 'sc-violet', c1: qCard('violet', 'B'), c2: qCard('amber', '?') };
     else return null;
     m.tid = g.tid;
-    m.sub = P.name + ', level ' + levelInfo(P.xp).level;
+    m.sub = P.name + ', Level ' + levelInfo(P.xp).level;
     m.text = m.big + ' in ' + t.name + ' on DUELBOLT. Can you beat it?';
     return m;
   }
@@ -3588,7 +3588,7 @@ class Component extends React.Component {
   closeShare() { this.share = null; this.bump(); }
   shareBg(e) { if (e && e.target === e.currentTarget) this.closeShare(); }
   openStory(st) { this.share = st; this.setState({ shareMsg: '' }); }
-  storyBase(k, big, cls, c1, c2) { brandImg(); var P = this.prof; return { k: k, big: big, cls: cls, c1: c1, c2: c2, sub: (P.name || 'Player') + ', level ' + levelInfo(P.xp).level, text: big + ' in DUELBOLT! Know it first.' }; }
+  storyBase(k, big, cls, c1, c2) { brandImg(); var P = this.prof; return { k: k, big: big, cls: cls, c1: c1, c2: c2, sub: (P.name || 'Player') + ', Level ' + levelInfo(P.xp).level, text: big + ' in DUELBOLT! Know it first.' }; }
   storyLevel() { var L = this.lvUp || {}; var st = this.storyBase('Level up', 'Level ' + L.level, 'sc-violet', qCard('violet', '?'), qCard('coral', String(L.level))); st.sub = L.reward || st.sub; this.lvUp = null; this.openStory(st); }
   storyStreak() { var n = this.prof.streak.count; this.openStory(this.storyBase('Daily streak', n + '-day streak', 'sc-coral', qCard('coral', String(n)), qCard('amber', '!'))); }
   storyQuest(title) { this.openStory(this.storyBase('Quest complete', title, 'sc-teal', qCard('teal', 'A'), qCard('violet', '?'))); }
@@ -3835,8 +3835,8 @@ class Component extends React.Component {
     V.openLobby = function () { self.openLobby(false); };
 
     // me
-    V.me = { name: mp.name, initial: mp.initial, avCls: mp.av, flag: mp.flag, country: mp.country, level: li.level, xpPct: li.pct, xpLabel: li.into + ' / ' + li.need + ' XP to level ' + (li.level + 1),
-      coins: fmtNum(P.coins), streak: P.streak.count, leagueName: lg.n, aria: mp.name + ', level ' + li.level + '. Open profile', streakAria: P.streak.count + '-day streak. Open quests', coinsAria: P.coins + ' coins. Open shop' };
+    V.me = { name: mp.name, initial: mp.initial, avCls: mp.av, flag: mp.flag, country: mp.country, level: li.level, xpPct: li.pct, xpLabel: li.into + ' / ' + li.need + ' XP to Level ' + (li.level + 1),
+      coins: fmtNum(P.coins), streak: P.streak.count, leagueName: lg.n, aria: mp.name + ', Level ' + li.level + '. Open profile', streakAria: P.streak.count + '-day streak. Open quests', coinsAria: P.coins + ' coins. Open shop' };
 
     // nav
     var qClaim = P.quests.list.some(function (q) { var d = QUEST_POOL.filter(function (x) { return x.id === q.id; })[0]; return d && !q.claimed && q.progress >= d.goal; });
@@ -3868,7 +3868,7 @@ class Component extends React.Component {
     // topics on the Play tab
     var liveT = this.liveTopics(), tod = this.topicOfDay(), favs = P.favs || [], spons = CFG.topics.sponsor || {};
     var tView = function (t) { var xp = (P.tx || {})[t.id] || 0, lv = tLvl(xp), lo = Math.pow(lv - 1, 2) * 40, hi = Math.pow(lv, 2) * 40, cc = tColor(t.id);
-      return { id: t.id, name: t.name, d: TOPIC_ICON[t.ic], cls: 'tcard tc-' + cc + (t.id === tod ? ' tod' : ''), lvl: 'Lv ' + lv, pct: Math.min(100, Math.round(100 * (xp - lo) / (hi - lo))), audio: !!t.audio, tod: t.id === tod, fav: favs.indexOf(t.id) >= 0, sponsored: !!(spons[t.id] && spons[t.id].name), sponsor: spons[t.id] && spons[t.id].name ? 'Sponsored by ' + spons[t.id].name : '', open: function () { self.openTopic(t.id); } }; };
+      return { id: t.id, name: t.name, d: TOPIC_ICON[t.ic], cls: 'tcard tc-' + cc + (t.id === tod ? ' tod' : ''), lvl: 'Mastery ' + lv, pct: Math.min(100, Math.round(100 * (xp - lo) / (hi - lo))), audio: !!t.audio, tod: t.id === tod, fav: favs.indexOf(t.id) >= 0, sponsored: !!(spons[t.id] && spons[t.id].name), sponsor: spons[t.id] && spons[t.id].name ? 'Sponsored by ' + spons[t.id].name : '', open: function () { self.openTopic(t.id); } }; };
     var ordered = liveT.slice().sort(function (a, b) { var fa = favs.indexOf(a.id) >= 0 ? 0 : 1, fb = favs.indexOf(b.id) >= 0 ? 0 : 1; if (a.id === tod) return -1; if (b.id === tod) return 1; return fa - fb; });
     V.topics = ordered.slice(0, S.allTopics ? 99 : 8).map(tView); V.topicsMore = ordered.length > 8; V.topicsMoreLabel = S.allTopics ? 'Show fewer' : 'All ' + ordered.length + ' topics';
     // home: followed topics + quest card
@@ -3967,19 +3967,19 @@ class Component extends React.Component {
     V.tcats = cats; V.tq = S.tq || ''; V.hasTq = !!S.tq; V.noTopicHits = !cats.length; V.topicTotal = liveT.length;
     var TR = this.tours(); V.isTopicsList = S.topicsTab !== 'tours'; V.isTours = S.topicsTab === 'tours';
     V.topicsTabs = [['topics', 'Topics', 'tabTopicsList'], ['tours', 'Tournaments (' + TR.length + ')', 'tabTours']].map(function (x) { return { label: x[1], on: S.topicsTab === x[0] || (x[0] === 'topics' && S.topicsTab !== 'tours'), cls: 'seg-b' + ((S.topicsTab === x[0] || (x[0] === 'topics' && S.topicsTab !== 'tours')) ? ' on' : ''), go: self[x[2]] }; });
-    V.tours = TR.map(function (T) { var t = topicById(T.tid); return { name: T.name, illu: illuView(T.tid), cls: 'tour ' + tcls(t.id), ends: 'Ends in ' + fmtLeft(T.ends), players: '', prize: T.prize + ' coins for the top 10', best: T.best ? 'Your best: ' + T.best + ' (#' + fmtNum(T.rank) + ')' : 'Not played yet', hasBest: !!T.best, play: function () { self.playTour(T); } }; });
+    V.tours = TR.map(function (T) { var t = topicById(T.tid); return { name: T.name, illu: illuView(T.tid), cls: 'tour ' + tcls(t.id), ends: 'Ends in ' + fmtLeft(T.ends), players: '', prize: T.prize + ' coins for the top 10', best: T.best ? 'Your best: ' + T.best + ' points (#' + fmtNum(T.rank) + ')' : 'Not played yet', hasBest: !!T.best, play: function () { self.playTour(T); } }; });
     // interests (first launch)
     V.hasInterests = !!S.interests && S.screen === 'hub' && !S.ob.open; var II = S.interests || [];
     V.intN = II.length; V.intCant = II.length < 1; V.intLabel = II.length < 1 ? 'Pick at least one' : 'Follow ' + II.length + (II.length === 1 ? ' topic' : ' topics');
     V.interestTiles = liveT.map(function (t) { var on = II.indexOf(t.id) >= 0; return { name: t.name, cat: t.cat, illu: illuView(t.id), on: on, cls: 'itile ' + tcls(t.id) + (on ? ' on' : ''), pick: function () { self.toggleInterest(t.id); } }; });
     var tsT = S.topic ? topicById(S.topic) : null; V.hasTopic = !!tsT && S.screen === 'hub';
-    if (tsT) { var tv = tView(tsT); V.ts = Object.assign(tv, { cat: tsT.cat, desc: tsT.cat, playTitle: tsT.audio ? 'Play' : 'Play Duel', playSub: tsT.audio ? 'Hear a tune, name it. ' + CFG.rules.audioSec + ' s each.' : Math.min(CFG.rules.rounds, qCount(tsT.id)) + ' questions \u00b7 ' + CFG.rules.qSec + '\u00a0s each', floorSub: CFG.rules.floorSec + '\u00a0s on each clock', canFloor: !tsT.audio, best: P.best && P.best[tsT.id] ? 'Best ' + P.best[tsT.id] : 'Not played yet', count: qCount(tsT.id) + ' questions', xp: fmtNum((P.tx || {})[tsT.id] || 0) + ' XP', favLabel: tv.fav ? 'Following' : 'Follow topic', favCls: 'btn btn-s btn-sm' + (tv.fav ? ' on' : ''), todNote: tv.tod ? 'Topic of the day, ×' + CFG.econ.topicDayMult + ' XP' : '' }); }
+    if (tsT) { var tv = tView(tsT); V.ts = Object.assign(tv, { cat: tsT.cat, desc: tsT.cat, playTitle: tsT.audio ? 'Play' : 'Play Duel', playSub: tsT.audio ? 'Hear a tune, name it. ' + CFG.rules.audioSec + ' s each.' : Math.min(CFG.rules.rounds, qCount(tsT.id)) + ' questions \u00b7 ' + CFG.rules.qSec + '\u00a0s each', floorSub: CFG.rules.floorSec + '\u00a0s on each clock', canFloor: !tsT.audio, best: P.best && P.best[tsT.id] ? 'Best: ' + P.best[tsT.id] + ' points' : 'Not played yet', count: qCount(tsT.id) + ' questions', xp: fmtNum((P.tx || {})[tsT.id] || 0) + ' XP', favLabel: tv.fav ? 'Following' : 'Follow topic', favCls: 'btn btn-s btn-sm' + (tv.fav ? ' on' : ''), todNote: tv.tod ? 'Topic of the day, ×' + CFG.econ.topicDayMult + ' XP' : '' }); }
     else V.ts = {};
     if (tsT) {
       var doneN = ((P.done || {})[tsT.id] || []).length, totalN = qCount(tsT.id);
       V.ts.illu = illuView(tsT.id); V.ts.bigCls = 'tp-art ' + tcls(tsT.id); V.ts.followers = fmtNum(topicFollowers(tsT.id) + (V.ts.fav ? 1 : 0)); V.ts.qcount = fmtNum((P.tx || {})[tsT.id] || 0); V.ts.lvlN = tLvl((P.tx || {})[tsT.id]);
       if (!this.topicSp || this.topicSp.tid !== tsT.id) this.topicSp = { tid: tsT.id, f: CFG.ads.enabled ? this.fillFor('topic', tsT.id) : null }; var tspF = this.topicSp.f; if (tspF) { V.ts.sponsored = true; V.ts.sponsor = 'Presented by ' + (tspF.c.adv || 'our partner'); V.ts.spLogo = tspF.c.img || ''; V.ts.hasSpLogo = !!tspF.c.img; V.ts.spGo = function () { self.sponsorClick(tspF); }; }
-      V.ts.donePct = totalN ? Math.min(100, Math.round(100 * doneN / totalN)) : 0; V.ts.doneLabel = V.ts.donePct + '% of ' + tsT.name + ' explored'; /* v5f: never the number of questions a topic has */
+      V.ts.donePct = totalN ? Math.min(100, Math.round(100 * doneN / totalN)) : 0; V.ts.doneLabel = V.ts.donePct + '% of ' + tsT.name; /* v5f: never the number of questions a topic has */
       var dNow = new Date(now), mIdx = dNow.getFullYear() * 12 + dNow.getMonth(), per = S.tPeriod;
       /* rankings run by the week (Monday 00:00 UTC) */
       V.tr = { title: per === 'all' ? 'All time' : per === 'prev' ? 'Last week' : 'This week', left: per === 'week' ? 'Time left ' + fmtLeft(weekEndAt(now) - now) : per === 'prev' ? 'Final standings' : 'Since launch',
@@ -4030,7 +4030,7 @@ class Component extends React.Component {
     /* weekly promotion and relegation: enough points this week moves up a league on Monday 00:00 UTC, too few moves down */
     var lgUp = CFG.leagues.promote || 150, lgStay = CFG.leagues.stay || 50, lpW = SX.lp || 0, lgEnd = this.wk && this.wk.ends_at ? Date.parse(this.wk.ends_at) : weekEndAt(now);
     V.lg = { name: lg.n + ' league', cls: lg.cls, pct: Math.max(0, Math.min(100, Math.round(100 * lpW / lgUp))), left: 'Resets in ' + fmtLeft(lgEnd - now),
-      sub: lpW >= lgUp ? (nextL ? lpW + ' points this week. You move up to ' + nextL.n + ' on Monday.' : lpW + ' points this week. You stay in the top league.') : lpW < lgStay && lg !== LEAGUES[0] ? lpW + ' points this week. ' + (lgStay - lpW) + ' more to stay in ' + lg.n + '.' : nextL ? lpW + ' points this week. ' + (lgUp - lpW) + ' more to move up to ' + nextL.n + '.' : lpW + ' points this week. Top league.',
+      sub: lpW >= lgUp ? (nextL ? lpW + ' league points this week. You move up to ' + nextL.n + ' on Monday.' : lpW + ' league points this week. You stay in the top league.') : lpW < lgStay && lg !== LEAGUES[0] ? lpW + ' league points this week. ' + (lgStay - lpW) + ' more to stay in ' + lg.n + '.' : nextL ? lpW + ' league points this week. ' + (lgUp - lpW) + ' more to move up to ' + nextL.n + '.' : lpW + ' league points this week. Top league.',
       ladder: LEAGUES.map(function (x) { return { name: x.n, min: '', cls: 'ld ' + x.cls + (x === lg ? ' on' : '') }; }) };
     V.lb2 = this.boardView(S.board, now);
     V.hof = this.hofView(now); V.hasHof = V.hof.length > 0;
@@ -4062,11 +4062,11 @@ class Component extends React.Component {
     // profile tab
     var stt = P.stats;
     V.stats = [{ k: 'Games', v: stt.games }, { k: 'Wins', v: stt.wins }, { k: 'Win rate', v: stt.games ? Math.round(100 * stt.wins / stt.games) + '%' : '0%' }, { k: 'Accuracy', v: stt.answered ? Math.round(100 * (stt.correct || 0) / stt.answered) + '%' : '0%' },
-      { k: 'Best score', v: stt.bestScore || 0 }, { k: 'Flawless games', v: stt.perfect || 0 }, { k: 'Floor duels won', v: stt.floorWins || 0 }, { k: 'Cups won', v: stt.cups || 0 }];
+      { k: 'Most points in a duel', v: stt.bestScore || 0 }, { k: 'Flawless games', v: stt.perfect || 0 }, { k: 'Floor duels won', v: stt.floorWins || 0 }, { k: 'Cups won', v: stt.cups || 0 }];
     (function (L) { var g = L.filter(function (x) { return x.k === 'Games'; })[0], w = L.filter(function (x) { return x.k === 'Wins'; })[0], r = L.filter(function (x) { return x.k === 'Win rate'; })[0];
       V.statHero = { v: r ? r.v : '0%', pct: parseInt(r && r.v, 10) || 0, note: (w ? w.v : 0) + ' wins in ' + (g ? g.v : 0) + ' games' };
       V.stats = L.filter(function (x) { return x !== g && x !== w && x !== r; }); })(V.stats);
-    V.topicLevels = Object.keys(P.tx || {}).filter(function (k) { return P.tx[k] > 0 && topicById(k); }).sort(function (a, b) { return P.tx[b] - P.tx[a]; }).slice(0, 6).map(function (k) { var t = topicById(k), lv = tLvl(P.tx[k]); return { name: t.name, d: TOPIC_ICON[t.ic], cls: 'tlv ' + tcls(t.id), lvl: 'Lv ' + lv, open: function () { self.setState({ tab: 'play' }); self.openTopic(k); } }; });
+    V.topicLevels = Object.keys(P.tx || {}).filter(function (k) { return P.tx[k] > 0 && topicById(k); }).sort(function (a, b) { return P.tx[b] - P.tx[a]; }).slice(0, 6).map(function (k) { var t = topicById(k), lv = tLvl(P.tx[k]); return { name: t.name, d: TOPIC_ICON[t.ic], cls: 'tlv ' + tcls(t.id), lvl: 'Mastery ' + lv, open: function () { self.setState({ tab: 'play' }); self.openTopic(k); } }; });
     V.hasTopicLevels = V.topicLevels.length > 0;
     V.inv = { status: P.invite.joined ? 'Unlocked. You both got the Friendship back.' : 'Your code: ' + P.invite.code + '. Waiting for a friend to join.', canSim: false,
       copyD: S.inviteCopied === 'ok' ? IC.check : IC.copy, copyLabel: S.inviteCopied === 'ok' ? 'Invite copied' : S.inviteCopied === 'fail' ? "Couldn't copy" : 'Copy invite' };
@@ -4139,7 +4139,7 @@ class Component extends React.Component {
         sub: L.full ? 'Get ready. First question coming up.' : (this.chaos ? 'Speed duel' : xm ? 'Floor duel' : 'Duel') + ' in ' + (this.topicPick ? topicById(this.topicPick).name : 'a topic you follow'),
         scan: SCAN[L.scan % SCAN.length], secs: L.done ? '0' : String(Math.ceil(left / 1000)), dash: (163.4 * (1 - left / L.limit)).toFixed(1),
         filledLabel: filled ? 'Opponent found' : 'Searching…',
-        cdText: L.done ? 'Your opponent is here.' : 'Matching you with a player at your level.',
+        cdText: L.done ? 'Your opponent is here.' : 'Matching you with a player near your Mastery.',
         fullSub: 'Your opponent is here. Let’s go!' };
       (function () { var opp = L.slots.filter(function (x) { return !!x; })[0], off = Math.floor((L.t0 || 0) / 997) % WORLD.length, rl = [];
         for (var ri = 0; ri < 8; ri++) { var w = WORLD[(off + ri * 7) % WORLD.length], wn = w.user || w.name; rl.push({ avCls: AVS[lookFromSeed(wn).bg], name: wn }); }
@@ -4151,7 +4151,7 @@ class Component extends React.Component {
     var CU = this.cup;
     if (CU) {
       var pv2 = function (pr, wins, isW, meRow) { return { name: pr.kind === 'you' ? pr.name + ' (you)' : pr.name, initial: pr.initial, avCls: pr.av, flag: pr.flag, hasFlag: !!pr.flag, wins: pr.kind === 'tbd' ? '' : wins + ' right', cls: 'cp' + (pr.kind === 'tbd' ? ' tbd' : '') + (isW ? ' win' : '') + (meRow ? ' me' : '') }; };
-      var stageTxt = { r1: CU.srv ? '3 quizzes at your table. The best total score over the 3 quizzes takes the cup.' : 'Round 1: 3 quizzes in your group. Most right answers over the 3 quizzes goes to the final.', final: 'You’re in the final! 3 quizzes, most right answers takes the cup.', out: 'Knocked out in your group. The final is being played.', done: CU.champion ? (CU.champion.kind === 'you' ? (CU.live ? 'You are the champion! +500 coins and +300 XP' : 'You won the practice cup! Rewards are for the live Saturday cup.') : CU.champion.name + ' wins the cup.') : '' };
+      var stageTxt = { r1: CU.srv ? '3 quizzes at your table. Most points over the 3 quizzes takes the cup.' : 'Round 1: 3 quizzes in your group. Most right answers over the 3 quizzes goes to the final.', final: 'You’re in the final! 3 quizzes, most right answers takes the cup.', out: 'Knocked out in your group. The final is being played.', done: CU.champion ? (CU.champion.kind === 'you' ? (CU.live ? 'You are the champion! +500 coins and +300 XP' : 'You won the practice cup! Rewards are for the live Saturday cup.') : CU.champion.name + ' wins the cup.') : '' };
       V.cup = { hasFinal: !CU.srv, liveCls: EV.cupLive ? 'live-tag' : 'cl-badge', liveLabel: EV.cupLive ? 'Live tonight' : 'Practice cup', canStory: CU.stage === 'done' && CU.champion && CU.champion.kind === 'you', status: stageTxt[CU.stage],
         tables: CU.tables.map(function (t, ti) { return { id: t.id, cls: 'ctab' + (ti === 0 ? ' mine' : '') + (t.winner >= 0 ? ' done' : ''), state: t.winner >= 0 ? 'Winner: ' + t.players[t.winner].name : ti === 0 ? 'Game ' + ((t.games || 0) + 1) + ' of 3' : 'Playing…',
           players: t.players.map(function (p, i) { return pv2(p, t.wins[i], t.winner === i, p.kind === 'you'); }) }; }),
@@ -4295,8 +4295,8 @@ class Component extends React.Component {
       var gt = topicById(g.tid);
       setTopicColour(g.tid);
       V.qPlayers = g.scores.map(function (sc, p) { var pr = self.pf(p), em = self.emo[p], answered = g.kind === 'quiz' && g.phase === 'q' && g.picks[p] != null, rev = g.kind === 'quiz' && g.phase === 'reveal';
-        return { name: p === 0 ? pr.name : pr.name, avCls: pr.av, look: pr.look, flag: pr.flag, hasFlag: !!pr.flag && p > 0, isBot: pr.kind === 'bot', sCls: 'qp-s' + (g.phase === 'reveal' && g.last && g.last[p] > 0 ? ' bump' : ''), score: g.absent && g.absent[p] ? '?' : g.kind === 'floor' ? g.rights[p] : sc, unit: g.kind === 'floor' ? 'right' : 'pts', pts: g.absent && g.absent[p] ? 'plays later' : (rev && g.last[p] > 0 ? '+' + g.last[p] : ''), ptsCls: 'qp-pts' + (rev && g.last[p] > 0 ? ' up' : ''), rightsLabel: g.rights[p] + ' right', clockCls: 'qp-cl' + (g.kind === 'floor' && g.clocks[p] < 5 ? ' low' : ''), state: g.kind === 'floor' && g.phase !== 'over' && g.turn !== p ? 'Paused' : '', cls: 'qp' + (p === 0 ? ' qme' : '') + (answered ? ' qdone' : '') + (g.kind === 'floor' && g.turn === p && g.phase !== 'over' ? ' qturn' : '') + (g.winner === p ? ' qwin' : ''),
-          answered: answered, gain: rev && g.last[p] > 0 ? '+' + g.last[p] + ' pts' : '', hasGain: false, miss: rev && !(g.last[p] > 0), hasEmote: !!em, emote: em ? em.text : '',
+        return { name: p === 0 ? pr.name : pr.name, avCls: pr.av, look: pr.look, flag: pr.flag, hasFlag: !!pr.flag && p > 0, isBot: pr.kind === 'bot', sCls: 'qp-s' + (g.phase === 'reveal' && g.last && g.last[p] > 0 ? ' bump' : ''), score: g.absent && g.absent[p] ? '?' : g.kind === 'floor' ? g.rights[p] : sc, unit: g.kind === 'floor' ? 'right' : 'points', pts: g.absent && g.absent[p] ? 'plays later' : (rev && g.last[p] > 0 ? '+' + g.last[p] : ''), ptsCls: 'qp-pts' + (rev && g.last[p] > 0 ? ' up' : ''), rightsLabel: g.rights[p] + ' right', clockCls: 'qp-cl' + (g.kind === 'floor' && g.clocks[p] < 5 ? ' low' : ''), state: g.kind === 'floor' && g.phase !== 'over' && g.turn !== p ? 'Paused' : '', cls: 'qp' + (p === 0 ? ' qme' : '') + (answered ? ' qdone' : '') + (g.kind === 'floor' && g.turn === p && g.phase !== 'over' ? ' qturn' : '') + (g.winner === p ? ' qwin' : ''),
+          answered: answered, gain: rev && g.last[p] > 0 ? '+' + g.last[p] + ' points' : '', hasGain: false, miss: rev && !(g.last[p] > 0), hasEmote: !!em, emote: em ? em.text : '',
           clock: g.kind === 'floor' ? g.clocks[p].toFixed(1) : '', clockPct: g.kind === 'floor' ? Math.round(100 * g.clocks[p] / CFG.rules.floorSec) : 0, low: g.kind === 'floor' && g.clocks[p] < 5 }; });
       V.qPlayersCls = 'qplayers n' + g.n;
       if (g.kind === 'quiz') {
@@ -4381,7 +4381,7 @@ class Component extends React.Component {
       if (mineL && showL.indexOf(mineL) < 0) showL.push(mineL);
       if (!mineL && !isC && data) showL.push({ rank: '\u2013', name: mp.name + ' (you)', flag: mp.flag, hasFlag: true, av: mp.av, look: P.look, score: 0, me: true });
       return { resetIn: fmtLeft((this.wk && this.wk.ends_at ? Date.parse(this.wk.ends_at) : weekEndAt(now)) - now), loading: data == null, tabs: tabsB,
-        rows: showL.map(function (x) { return { rank: x.rank, name: x.name, initial: x.name.charAt(0).toUpperCase(), avCls: x.noAv ? undefined : x.av, look: x.look, noAv: !!x.noAv, flag: x.flag, hasFlag: x.hasFlag, score: fmtNum(x.score) + ' pts', cls: 'brow' + (x.me ? ' me' : '') + (x.rank <= 3 ? ' top' + x.rank : '') }; }) };
+        rows: showL.map(function (x) { return { rank: x.rank, name: x.name, initial: x.name.charAt(0).toUpperCase(), avCls: x.noAv ? undefined : x.av, look: x.look, noAv: !!x.noAv, flag: x.flag, hasFlag: x.hasFlag, score: fmtNum(x.score) + ' points', cls: 'brow' + (x.me ? ' me' : '') + (x.rank <= 3 ? ' top' + x.rank : '') }; }) };
     }
     if (which === 'friends') (P.friends.length ? P.friends.map(function (f) { return f.name; }) : FRIEND_NAMES).forEach(function (n, i) { rows.push(mk(n, FLAGS.SI, AVS[(i + 2) % 8], Math.round((200 + r() * 1400) * frac))); });
     else if (which === 'slo') for (var i = 0; i < 24; i++) rows.push(mk(SLO_NAMES[i % SLO_NAMES.length], (FLAGS[P.cc] || FLAGS.XX), AVS[i % 8], Math.round((300 + 2600 * Math.pow(r(), 1.6)) * frac)));
@@ -4394,7 +4394,7 @@ class Component extends React.Component {
     var nextMon = new Date(now); nextMon.setHours(0, 0, 0, 0); nextMon.setDate(nextMon.getDate() + (((8 - nextMon.getDay()) % 7) || 7));
     return { resetIn: fmtLeft(nextMon - now),
       tabs: tabsB.slice(0, 3),
-      rows: show.map(function (x) { return { rank: x.rank, name: x.name, initial: x.name.charAt(0).toUpperCase(), avCls: x.av, flag: x.flag, hasFlag: x.hasFlag, score: fmtNum(x.score) + ' pts', cls: 'brow' + (x.me ? ' me' : '') + (x.rank <= 3 ? ' top' + x.rank : '') }; }) };
+      rows: show.map(function (x) { return { rank: x.rank, name: x.name, initial: x.name.charAt(0).toUpperCase(), avCls: x.av, flag: x.flag, hasFlag: x.hasFlag, score: fmtNum(x.score) + ' points', cls: 'brow' + (x.me ? ' me' : '') + (x.rank <= 3 ? ' top' + x.rank : '') }; }) };
   }
   hofView(now) {
     /* live: the real winners of past Saturday cups, from the server (empty until a cup has been played) */

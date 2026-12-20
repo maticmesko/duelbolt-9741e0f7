@@ -127,7 +127,7 @@ export function mailChallengeResult(o: { me: Player; them: Player; topicId: stri
   const R = {
     win: { s: `You beat ${o.them.name} in ${o.topic}! 🏆`, k: "win", a: "You win!", t: `${esc(o.them.name)} played your challenge and came up short.`, sc: "win", b: "Play again", c: TEAL },
     loss: { s: `${o.them.name} beat you in ${o.topic}. Rematch?`, k: "lose", a: "You lose", t: "Close call. The rematch is one tap away.", sc: "lose", b: "Rematch", c: CORAL },
-    draw: { s: `A draw with ${o.them.name} in ${o.topic}`, k: "draw", a: "Draw!", t: "Same score, nobody blinked. Settle it with a rematch.", sc: "draw", b: "Settle it", c: AMBER },
+    draw: { s: `A draw with ${o.them.name} in ${o.topic}`, k: "draw", a: "Draw!", t: "Same points, nobody blinked. Settle it with a rematch.", sc: "draw", b: "Settle it", c: AMBER },
   }[o.result];
   const meWon = o.result === "win", themWon = o.result === "loss";
   const side = (pl: Player, sc: number, won: boolean) => `<td align="center" width="42%" valign="top" style="font-family:${FONT}">

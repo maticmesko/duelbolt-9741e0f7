@@ -12,7 +12,7 @@ const MOUTH: Record<VoltMood, string> = {
   sad: '<path d="M48 67q5.5-5 11 0" fill="none" stroke="#0E1433" stroke-width="3" stroke-linecap="round"/>',
 };
 
-function volt(mood: VoltMood, x: number, y: number, rot: number) {
+function volt(mood: VoltMood, x: number, y: number, rot: number, extra = "") {
   const hl: [number, number] = mood === "think" || mood === "sad" ? [1, -1] : [0, 0];
   const brow = mood === "sad" ? '<path d="M37 45l9-4M67 42l-9-3" stroke="#0E1433" stroke-width="2.6" stroke-linecap="round"/>' : "";
   return `<g transform="translate(${x} ${y}) rotate(${rot} 50 62)"><g class="vz-volt">
@@ -22,7 +22,7 @@ function volt(mood: VoltMood, x: number, y: number, rot: number) {
 <path d="M89 51 44 115C42 118 39 119 37 117L66 70 84 46C88 45 90 48 89 51Z" fill="#EBA62C"/>
 <g class="vz-eyes"><ellipse cx="44" cy="54" rx="4.8" ry="6.2" fill="#0E1433"/><ellipse cx="62" cy="52" rx="4.8" ry="6.2" fill="#0E1433"/>
 <circle cx="${45.6 + hl[0]}" cy="${51.8 + hl[1]}" r="1.7" fill="#fff"/><circle cx="${63.6 + hl[0]}" cy="${49.8 + hl[1]}" r="1.7" fill="#fff"/></g>
-<circle cx="35.5" cy="63" r="3.8" fill="#FF8F7D"/><circle cx="70.5" cy="59.5" r="3.8" fill="#FF8F7D"/>${brow}${MOUTH[mood]}</g></g>`;
+<circle cx="35.5" cy="63" r="3.8" fill="#FF8F7D"/><circle cx="70.5" cy="59.5" r="3.8" fill="#FF8F7D"/>${brow}${MOUTH[mood]}${extra}</g></g>`;
 }
 
 const SPARK = (x: number, y: number, s: number, c = "#FFC447", d = 0) =>
@@ -49,4 +49,12 @@ export function voltSvg(mood: VoltMood = "happy", prop: VoltProp = "", label = "
   const a = label ? ` role="img" aria-label="${label.replace(/[<>"&]/g, "")}"` : ' aria-hidden="true"';
   if (!prop) return `<svg class="vz-svg" viewBox="0 0 120 130"${a}>${volt(mood, 10, 2, -4)}${SPARK(104, 20, .8, "#FFC447", .3)}</svg>`;
   return `<svg class="vz-svg" viewBox="0 0 220 130"${a}>${volt(mood, 20, 2, -6)}<g class="vz-prop">${PROPS[prop] || ""}</g></svg>`;
+}
+
+/* v5f: Volt in a red beanie next to a little snowman, on snow (the December card on Home). viewBox 0 0 170 150 */
+const BEANIE = '<g transform="rotate(12 62 4)"><path d="M49 6C48 -12 76 -14 76 4Z" fill="#FF5A5F"/><path d="M56 -6c1 4 1 8 0 11M63 -8c1 4 1 9 0 13M70 -6c1 4 1 8 0 11" fill="none" stroke="#E0444A" stroke-width="2" stroke-linecap="round"/><rect x="46" y="1" width="33" height="9" rx="4.5" fill="#F4F6FF"/><circle cx="63" cy="-12" r="6" fill="#F4F6FF"/></g>';
+export function voltWinter() {
+  const snowman = '<g transform="translate(118 62)"><ellipse cx="18" cy="78" rx="22" ry="4" fill="rgba(0,0,0,.18)"/><circle cx="18" cy="56" r="20" fill="#F4F6FF"/><circle cx="18" cy="24" r="14" fill="#F4F6FF"/><circle cx="13" cy="21" r="2" fill="#0E1433"/><circle cx="23" cy="21" r="2" fill="#0E1433"/><path d="M18 25l9 3-9 2z" fill="#FF8A3D"/><path d="M4 36c6 4 22 4 28 0l1 6c-8 4-22 4-30 0z" fill="#34D1BF"/><path d="M26 40l4 12 6-2-4-11z" fill="#34D1BF"/><circle cx="18" cy="52" r="2" fill="#0E1433"/><circle cx="18" cy="62" r="2" fill="#0E1433"/><path d="M2 50l-12-8M34 50l12-9" stroke="#8B5E3C" stroke-width="3" stroke-linecap="round"/></g>';
+  const ground = '<path d="M0 132c30-12 60-14 90-8s56 4 80-6V150H0Z" fill="#E6F1FF"/><path d="M0 140c40-8 80-8 120-2s40 2 50-2V150H0Z" fill="#FFFFFF"/>';
+  return `<svg class="vz-svg" viewBox="0 0 170 150" aria-hidden="true">${ground}${snowman}${volt("happy", 6, 18, -6, BEANIE)}${SPARK(150, 26, .7, "#FFFFFF", .2)}${SPARK(100, 14, .5, "#BFE0FF", .9)}</svg>`;
 }

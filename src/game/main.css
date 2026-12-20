@@ -2900,3 +2900,23 @@ html.bb-lite .tw .vz *{animation:none!important}
 @keyframes lgIn{from{opacity:0;transform:translateY(25%) scale(.85)}}
 @keyframes lgPop{from{opacity:0;transform:scale(.3) rotate(-30deg)}}
 @media (prefers-reduced-motion:reduce){.tw .bb-logo .lg-volt,.tw .bb-logo .lg-eyes,.tw .bb-logo .lg-duel,.tw .bb-logo .lg-bolt{animation:none!important}}
+/* v5f: the December card on Home (Volt in a beanie, a snowman, falling snow) and the Finish the Lyrics colour */
+.tw .ev.ev-xmas{background:radial-gradient(130% 150% at 88% 0%,#4C8BF0 0%,#2350B0 42%,#142A66 100%);box-shadow:inset 0 0 0 2px rgba(191,224,255,.55),0 14px 34px -14px rgba(80,150,255,.75)}
+.tw .ev.ev-xmas .ev-k{color:#CFE6FF}.tw .ev.ev-xmas .ev-s{color:#DCEBFF}.tw .ev.ev-xmas .live-tag{background:#FFFFFF;color:#1D3F8F}
+.tw .ev.ev-xmas.ev-big{min-height:168px;padding:18px 44% 18px 18px;gap:6px}
+.tw .ev.ev-xmas.ev-big .ev-t{font-size:24px;line-height:1.05;letter-spacing:-.01em;text-shadow:0 2px 0 rgba(10,20,60,.35)}
+.tw .ev.ev-xmas .ev-cta{position:relative;z-index:2;display:inline-flex;align-items:center;min-height:38px;margin-top:auto;padding:0 18px;border-radius:99px;background:#FFFFFF;color:#1D3F8F;font-size:14px;box-shadow:0 4px 0 #8FBFFF}
+.tw .ev.ev-xmas.on .ev-cta{background:#FFC447;color:#0E1433;box-shadow:0 4px 0 #C98F1F}
+.tw .ev.ev-xmas .ev-k,.tw .ev.ev-xmas .ev-t,.tw .ev.ev-xmas .ev-s{position:relative;z-index:2}
+.tw .ev-xmas .ev-art{position:absolute;right:-6px;bottom:0;z-index:1;width:min(46%,210px);aspect-ratio:170/150;pointer-events:none}
+.tw .ev-xmas .ev-art svg{display:block;width:100%;height:100%}
+.tw .ev-xmas .ev-snow{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.tw .ev-xmas .ev-snow i{position:absolute;top:-10px;border-radius:50%;background:#FFFFFF;opacity:.8;animation:evSnow linear infinite}
+@keyframes evSnow{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(var(--dx,0),200px,0)}}
+.tw:not(.no-motion) .ev-xmas .ev-art .vz-volt{transform-box:fill-box;transform-origin:50% 100%;animation:lgBob 3.4s ease-in-out infinite}
+.tw.no-motion .ev-xmas .ev-snow i,.bb-lite .tw .ev-xmas .ev-snow i{animation:none;top:auto;opacity:.5}
+.tw.no-motion .ev-xmas .ev-snow i:nth-child(odd),.bb-lite .tw .ev-xmas .ev-snow i:nth-child(odd){top:22%}.tw.no-motion .ev-xmas .ev-snow i:nth-child(even),.bb-lite .tw .ev-xmas .ev-snow i:nth-child(even){top:58%}
+@media (prefers-reduced-motion:reduce){.tw .ev-xmas .ev-snow i,.tw .ev-xmas .ev-art .vz-volt{animation:none}}
+.tw.light .ev.ev-xmas .ev-t{color:#FFFFFF}
+@media (max-width:360px){.tw .ev.ev-xmas.ev-big{padding-right:40%}.tw .ev.ev-xmas.ev-big .ev-t{font-size:21px}}
+.tw .tt-lyrics{--tc:#B65FD6}

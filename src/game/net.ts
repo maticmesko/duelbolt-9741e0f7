@@ -136,8 +136,18 @@ async function fn<T>(name: string, body: Dict = {}): Promise<T> {
 export type Topics = { rows: Dict[]; counts: Record<string, number> };
 export type Boot = { state: Dict; cfg: Dict; account: Account; topics: Topics | null };
 let booting: Promise<Boot> | null = null;
+let early: { p: Promise<Boot>; at: number } | null = null;
+// Started by the route as soon as it runs in the browser, before the game code has downloaded:
+// the sign-in and the first reads then run alongside that download. The game takes it over once.
+export function bootEarly() {
+  if (typeof window === "undefined" || early || booting) return;
+  const p = boot();
+  early = { p, at: Date.now() };
+  p.catch(() => { early = null; });
+}
 // Shared while in flight, so a remount during start-up reuses the same sign-in and state.
 export function boot(): Promise<Boot> {
+  if (early) { const e = early; early = null; if (Date.now() - e.at < 20000) return e.p; }
   if (!booting) booting = bootOnce().finally(() => { booting = null; });
   return booting;
 }
@@ -197,6 +207,13 @@ async function call<T>(name: string, body: Dict, tries: number): Promise<T> {
       await sleep(600 * (n + 1));
     }
   }
+}
+// Wakes an edge function before it is needed (a cold start can cost about a second); the answer
+// ("Unknown action") is ignored. At most once every 4 minutes per function.
+const warmAt: Record<string, number> = {};
+export function warm(name: "match" | "matchmaking") {
+  const t = Date.now(); if (t - (warmAt[name] || 0) < 240000) return; warmAt[name] = t;
+  void fnOnce(name, { action: "warm" }).catch(() => { /* ignore */ });
 }
 export function mm<T = Dict>(body: Dict, tries = 3) { return call<T>("matchmaking", body, tries); }
 export function match<T = Dict>(body: Dict, tries = 2) { return call<T>("match", body, tries); }

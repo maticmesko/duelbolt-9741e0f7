@@ -4,6 +4,7 @@
 import * as React from "react";
 import { AppView } from "./views";
 import * as net from "./net";
+import { voltWinter } from "./volt";
 import "./perf";
 
 /* v5e: the sticker wordmark for story images; loaded when a share card opens, drawn if ready (else the old text logo) */
@@ -155,6 +156,8 @@ var ILLU = (function () {
     sitcoms: [gnd(36), [W2, R(20, 36, 60, 22, 8)], [W2, R(14, 52, 72, 24, 8)], [W, R(8, 48, 14, 30, 6) + R(78, 48, 14, 30, 6)], [K, R(20, 76, 6, 8, 2) + R(74, 76, 6, 8, 2)], [CO, R(26, 56, 22, 8, 4) + R(52, 56, 22, 8, 4)]],
     rock: [[W, 'M30 58c-10 0-16 8-14 16s12 12 20 8c4 6 14 8 20 2s4-14-2-18c4-6 2-14-6-16-6-2-12 2-14 8z'], [K, 'M50 46l28-28 6 6-28 28z'], [K, C(38, 66, 5)], [CO, R(78, 10, 10, 10, 2)], ['s:' + K, 'M30 76l12-12', 3]],
     hiphop: [gnd(32), [W2, R(14, 38, 72, 44, 8)], [K, C(32, 62, 12) + C(68, 62, 12)], [W, C(32, 62, 5) + C(68, 62, 5)], [K, R(42, 44, 16, 8, 2)], ['s:' + K, 'M28 38c0-10 8-16 22-16s22 6 22 16', 4]],
+    /* v5f: Finish the Lyrics: a lyric bubble with a blank to fill in, a caret and a note */
+    lyrics: [gnd(26), [W, R(12, 16, 66, 48, 12) + 'M24 60l-7 17 20-13z'], [K, R(22, 27, 42, 6, 3) + R(22, 38, 30, 6, 3)], ['s:' + CO, 'M23 53h8M37 53h8M51 53h6', 4], [K, R(62, 46, 3.5, 13, 1.75)], [K, C(70, 76, 7) + R(73, 44, 4, 32, 2)], [K, 'M77 44c7 1 12 6 10 15-2-5-6-7-10-7z'], [W, C(68, 74, 2)]],
     eurovision: [[W, 'M50 84S18 64 18 42c0-10 8-18 17-18 6 0 11 3 15 8 4-5 9-8 15-8 9 0 17 8 17 18 0 22-32 42-32 42z'], [K, R(44, 26, 12, 26, 6)], ['s:' + K, 'M50 52v12M42 64h16', 3], [W, R(44, 26, 12, 7, 3)], spark(82, 18, 5, W)],
     instruments: [gnd(26), [W2, R(22, 46, 56, 34, 4)], [CO, R(22, 46, 56, 6, 2) + R(22, 74, 56, 6, 2)], [W, E(50, 46, 28, 8)], ['s:' + K, 'M26 54l10 22M42 56l8 20M58 56l-8 20M74 54l-10 22', 2.5], ['s:' + K, 'M30 18l16 24M70 18L54 42', 4], [A, C(29, 17, 4) + C(71, 17, 4)]],
     egypt: [[A, C(78, 20, 8)], gnd(40), [W, 'M14 86L50 24l36 62z'], [W2, 'M50 24l36 62H56z'], ['s:' + K, 'M30 66h28M38 52h18', 2.5]],
@@ -707,6 +710,8 @@ var QUEST_POOL = [
 var BEGINNER_LEVEL = 5;
 /* v5c: a duel question shows alone for this long before the answers are dealt; the server clock (and the points) start with the answers */
 var QREAD = 1000;
+/* v5f: falling snow on the December card: left %, size px, seconds, delay, drift px */
+var SNOW_FLAKES = [[6, 4, 7, 0, 10], [14, 6, 9, 2.5, -8], [23, 3, 6, 1.2, 6], [31, 5, 8, 4, -6], [40, 4, 10, 0.6, 12], [48, 6, 7.5, 3.1, -10], [57, 3, 6.5, 5, 8], [64, 5, 9, 1.8, -4], [72, 4, 8, 3.6, 10], [80, 6, 10, 0.3, -12], [88, 3, 7, 2.2, 6], [95, 5, 8.5, 4.4, -8]].map(function (f) { return { st: 'left:' + f[0] + '%;width:' + f[1] + 'px;height:' + f[1] + 'px;animation-duration:' + f[2] + 's;animation-delay:-' + f[3] + 's;--dx:' + f[4] + 'px' }; });
 var SEASON_EPOCH = Date.UTC(2026, 9, 5) / 864e5;
 var GLOBE_DOTS = (function () {
   var r = TW.rng(7), out = [], cls = ['gdot', 'gdot a', 'gdot c'];
@@ -958,7 +963,7 @@ function applyTopics(T) {
   var byId = {}, next = []; TOPICS.forEach(function (t) { byId[t.id] = t; });
   T.rows.forEach(function (r) {
     if (!r || !r.id || r.active === false) return; var t = byId[r.id] || { id: r.id, custom: true, n: 0 };
-    t.name = r.name || t.name || r.id; t.cat = r.category || t.cat || 'Culture'; t.hue = r.hue || t.hue || 'coral'; t.ic = r.icon || t.ic || 'bulb';
+    t.name = r.name || t.name || r.id; t.cat = r.category || t.cat || 'Culture'; t.hue = r.hue || t.hue || 'coral'; t.ic = TOPIC_ICON_BY_ID[r.id] || r.icon || t.ic || 'bulb';
     if (r.audio) t.audio = true; else delete t.audio;
     if (r.cover_url) t.cover = imgUrl(r.cover_url);
     if (t.custom && !t.color) t.color = r.hue || '';
@@ -980,7 +985,9 @@ function floorOrder(bank, mySeen, opps, now) { var ranked = rankQs(bank, mySeen 
   var out = [], take = function (L, k) { for (var i = 0; i < k && by[L].length; i++) out.push(by[L].shift()); }; take(1, 3); take(2, 5); while (by[1].length + by[2].length + by[3].length) { take(2, 1); take(3, 2); if (!by[2].length && !by[3].length) take(1, 3); } return out; }
 function tLvl(xp) { return Math.min(15, Math.floor(Math.sqrt((xp || 0) / 40)) + 1); } /* topic level, 1–15 (v5d); each level has its own question mix (rules.ts MIX15) */
 function parseTune(s) { var NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 }; return s.split(' ').map(function (tok) { var p = tok.split(':'), len = p[1] ? parseFloat(p[1]) : 1; if (p[0] === '-') return { f: 0, l: len }; var m = /^([A-G]#?)(\d)$/.exec(p[0]); var midi = 12 * (+m[2] + 1) + NOTE[m[1]]; return { f: 440 * Math.pow(2, (midi - 69) / 12), l: len }; }); }
-var TOPIC_ICON = { globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9',
+/* v5f: a topic whose own icon is drawn here wins over the icon set in Admin */
+var TOPIC_ICON_BY_ID = { lyrics: 'lyrics' };
+var TOPIC_ICON = { lyrics: 'M4 4h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM6 8h9M6 11.5h2.5M10.5 11.5H13', globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9',
   mountain: 'M3 19l6-10 4 6 2-3 6 7z', planet: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM4 15.5c-2 2.3 1.2 3.5 8 1.3s10.3-5.6 8.2-7.6c-.7-.7-2.2-.7-4 0',
   heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', paw: 'M8 10a1.8 2.2 0 1 0 0-.1zM16 10a1.8 2.2 0 1 0 0-.1zM5 14a1.6 2 0 1 0 0-.1zM19 14a1.6 2 0 1 0 0-.1zM12 13c-3 0-5 3-5 5s2 2 5 1 5 1 5-1-2-5-5-5z',
   ball: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5l4 3-1.5 4.5h-5L8 10.5zM12 3v4.5M21 10.5l-5 0M3 10.5h5M6.5 19l3-4M17.5 19l-3-4',
@@ -1003,7 +1010,11 @@ function imgUrl(f) { if (!f) return ''; if (/^(data:|https?:|\/)/.test(f)) retur
 function audUrl(f) { var local = /^(localhost|127\.)/.test(location.hostname); return !local && AUD_BLOB[f] ? AUD_BLOB[f] : AUD_BASE + f + '.m4a'; }
 var SFX_PACK = null;
 function sfxPack() { if (!SFX_PACK) SFX_PACK = fetch('/audio/sfx.pack').then(function (r) { if (!r.ok) throw new Error('no pack'); return r.arrayBuffer(); }).then(function (ab) { var n = new DataView(ab).getUint32(0, true), idx = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))); return { ab: ab, idx: idx, base: 4 + n }; }).catch(function () { return null; }); return SFX_PACK; }
-function audBytes(f) { return sfxPack().then(function (P) { var e = P && P.idx[f]; if (e) return P.ab.slice(P.base + e[0], P.base + e[0] + e[1]); return fetch(audUrl(f)).then(function (r) { return r.arrayBuffer(); }); }); }
+/* v5f: sounds that are not in the pack are fetched while the player looks at Home, so the first tap only has to decode them */
+var AUD_MEM = {};
+function audPrefetch(f) { if (!AUD_MEM[f]) AUD_MEM[f] = fetch(audUrl(f)).then(function (r) { if (!r.ok) throw new Error('aud'); return r.arrayBuffer(); }).catch(function () { delete AUD_MEM[f]; return null; }); }
+function audBytes(f) { var m = AUD_MEM[f]; if (m) { delete AUD_MEM[f]; return m.then(function (ab) { return ab || audBytes0(f); }); } return audBytes0(f); }
+function audBytes0(f) { return sfxPack().then(function (P) { var e = P && P.idx[f]; if (e) return P.ab.slice(P.base + e[0], P.base + e[0] + e[1]); return fetch(audUrl(f)).then(function (r) { return r.arrayBuffer(); }); }); }
 var SFX_DEF = {
   tap: ['bb_sfx_ui_tap', 0.5], play: ['bb_sfx_ui_play', 0.8], tab: ['bb_sfx_ui_tab', 0.45], open: ['bb_sfx_ui_open', 0.45], close: ['bb_sfx_ui_close', 0.4],
   on: ['bb_sfx_ui_toggle_on', 0.5], off: ['bb_sfx_ui_toggle_off', 0.45], select: ['bb_sfx_ui_select', 0.55], deselect: ['bb_sfx_ui_deselect', 0.45],
@@ -1081,7 +1092,7 @@ function topicFollowers(tid) { return 80 + hashStr(tid + 'fol') % 2400; }
 var TPAL = ['coral', 'teal', 'violet', 'amber', 'sky', 'pink'];
 /* topic colour that leads the duel screens (v5): a hand-picked hex per topic, else the palette colour */
 var PAL_HEX = { coral: '#FF7A66', teal: '#34D1BF', violet: '#AC8FFF', amber: '#FFC447', sky: '#6FA8FF', pink: '#FF8FC0' };
-var TOPIC_HEX = {"capitals":"#4984FF","geo":"#22A06B","europe":"#7582DD","flags":"#EE5050","rivers":"#1593D1","islands":"#13B5A4","mountains":"#847BED","usstates":"#D56275","landmarks":"#EE9B2F","space":"#8B78DE","body":"#F05A78","science":"#17A2B8","chemistry":"#2DB46E","physics":"#5584E8","dinosaurs":"#7AA63A","weather":"#3FA9F5","math":"#9A70F5","inventions":"#F2B21B","animals":"#D9772B","oceans":"#1D8AE8","birds":"#E8B23A","plants":"#3FA34D","pets":"#EF6F5E","football":"#1FA05A","olympics":"#4F84EE","tennis":"#D9673A","basketball":"#8280D1","f1":"#E75A5A","winter":"#5AB4E8","cycling":"#F2C230","movies":"#ED4D61","tv":"#8F74ED","animated":"#F2A23A","heroes":"#6A81EB","sitcoms":"#F26FA0","pop":"#F25C9A","retro":"#9D70F5","classical":"#BC6EA9","folk":"#D98B3A","rock":"#7886C7","hiphop":"#9076E5","eurovision":"#607FFF","instruments":"#D9733A","history":"#C8913A","egypt":"#E0B03A","rome":"#DA654E","ww2":"#7E9044","explorers":"#2A9696","food":"#F26B4F","coffee":"#B87852","cars":"#3D88E8","fashion":"#E35DA6","desserts":"#F28FB0","art":"#A66CEB","books":"#2F9971","words":"#F2B33A","myth":"#7C80D2","architecture":"#518BCB","games":"#9673EA","boardgames":"#2FA88A","chess":"#7B86C3","internet":"#2F8CF0"};
+var TOPIC_HEX = {"lyrics":"#B65FD6","capitals":"#4984FF","geo":"#22A06B","europe":"#7582DD","flags":"#EE5050","rivers":"#1593D1","islands":"#13B5A4","mountains":"#847BED","usstates":"#D56275","landmarks":"#EE9B2F","space":"#8B78DE","body":"#F05A78","science":"#17A2B8","chemistry":"#2DB46E","physics":"#5584E8","dinosaurs":"#7AA63A","weather":"#3FA9F5","math":"#9A70F5","inventions":"#F2B21B","animals":"#D9772B","oceans":"#1D8AE8","birds":"#E8B23A","plants":"#3FA34D","pets":"#EF6F5E","football":"#1FA05A","olympics":"#4F84EE","tennis":"#D9673A","basketball":"#8280D1","f1":"#E75A5A","winter":"#5AB4E8","cycling":"#F2C230","movies":"#ED4D61","tv":"#8F74ED","animated":"#F2A23A","heroes":"#6A81EB","sitcoms":"#F26FA0","pop":"#F25C9A","retro":"#9D70F5","classical":"#BC6EA9","folk":"#D98B3A","rock":"#7886C7","hiphop":"#9076E5","eurovision":"#607FFF","instruments":"#D9733A","history":"#C8913A","egypt":"#E0B03A","rome":"#DA654E","ww2":"#7E9044","explorers":"#2A9696","food":"#F26B4F","coffee":"#B87852","cars":"#3D88E8","fashion":"#E35DA6","desserts":"#F28FB0","art":"#A66CEB","books":"#2F9971","words":"#F2B33A","myth":"#7C80D2","architecture":"#518BCB","games":"#9673EA","boardgames":"#2FA88A","chess":"#7B86C3","internet":"#2F8CF0"};
 function topicHex(tid) { return TOPIC_HEX[tid] || PAL_HEX[tColor(tid)] || '#FF7A66'; }
 function tcls(tid) { return 'tc-' + tColor(tid) + ' tt-' + tid; }
 function setTopicColour(tid) { try { var hx = topicHex(tid); if (document.documentElement.style.getPropertyValue('--tc') !== hx) document.documentElement.style.setProperty('--tc', hx); } catch (e) { } }
@@ -1143,7 +1154,7 @@ class Component extends React.Component {
     /* v5c: no sound while the game is not on screen (app switched, phone locked, tab hidden) */
     this.visH = function () { self.audioHide(document.visibilityState === 'hidden'); }; this.hideH = function () { self.audioHide(true); }; this.showH = function () { self.audioHide(document.visibilityState === 'hidden'); };
     try { document.addEventListener('visibilitychange', this.visH); window.addEventListener('pagehide', this.hideH); window.addEventListener('pageshow', this.showH); } catch (e) { }
-    this.rszH = function () { if (self.g && self.state.screen === 'game') self.bump(); }; try { window.addEventListener('resize', this.rszH); } catch (e) { } setTimeout(function () { self.fitCheck(); }, 400); if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview && !this.ageNo()) this.netBoot();
+    this.rszH = function () { if (self.g && self.state.screen === 'game') self.bump(); }; try { window.addEventListener('resize', this.rszH); } catch (e) { } setTimeout(function () { self.fitCheck(); }, 400); if (this.pendingTut) { this.pendingTut = false; setTimeout(function () { self.startTutorial(); }, 50); } if (!this.preview && !this.ageNo()) this.netBoot(); if (!this.preview) setTimeout(function () { self.audioPrefetch(); }, 2500);
     /* desktop: keys 1 to 4 answer; the browser's install offer is kept for later (Add to Home Screen) */
     this.keyFn = function (e) { try { var k = '1234'.indexOf(e.key); if (k < 0 || e.key === '' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; var S = self.state, tg = e.target && e.target.tagName; if (S.screen !== 'game' || S.exit || S.report || S.help || tg === 'INPUT' || tg === 'TEXTAREA') return; self.answer(k); } catch (x) { } };
     this.bipFn = function (e) { try { e.preventDefault(); } catch (x) { } self.bip = e; };
@@ -1208,7 +1219,7 @@ class Component extends React.Component {
   netFail(e) { if (e && e.code === 'beta') return; this.toast((e && e.message) || 'Something went wrong. Try again.', 'think'); }
   /* the settings that live in the server prefs; netBoot keeps a copy so a change made while the boot is still running is not overwritten by the server values */
   prefsNow() { var S = this.state, P = this.prof; return { sound: S.sound, music: S.music, theme: S.theme, cb: S.cb, motion: S.motion, haptics: S.haptics, mode: S.mode, favs: (P.favs || []).slice(), tutDone: !!P.tutDone, tourDone: !!P.tourDone }; }
-  netBoot() { var self = this, k = this.bootK = (this.bootK || 0) + 1; this.prefs0 = this.prefsNow(); net.boot().then(function (r) { if (k !== self.bootK) return; self.netApply(r); }).catch(function (e) { if (k === self.bootK) self.netFail(e); }); }
+  netBoot() { var self = this, k = this.bootK = (this.bootK || 0) + 1; this.prefs0 = this.prefsNow(); net.boot().then(function (r) { if (k !== self.bootK) return; self.netApply(r); /* v5f: the world ranking loads in the background, so the Ranks tab opens with it */ setTimeout(function () { if (self.live()) self.netBoard('|global|week', function () { return net.board(null, 'global', 'week'); }); }, 5000); }).catch(function (e) { if (k === self.bootK) self.netFail(e); }); }
   netApply(r) {
     var self = this, st = r.state || {}, pf = st.profile || {}, pv = st.private || {}, pr = net.mergePrefs(pv.prefs || {}, this.prefs0 || {}, this.prefs0 ? this.prefsNow() : {}), P = this.prof, S = {};
     this.prefs0 = null;
@@ -1881,10 +1892,15 @@ class Component extends React.Component {
   }
   audioUnlock() {
     var A = this.audio(); if (!A) return;
-    if (A.ctx.state === 'suspended') { try { A.ctx.resume(); } catch (e) { } }
+    if (A.ctx.state !== 'running' && A.ctx.state !== 'closed') { try { A.ctx.resume(); } catch (e) { } } /* iOS can leave it 'interrupted' after a call or another app's sound */
     if (A.unlocked) return; A.unlocked = true;
     var self = this; SFX_PRELOAD.forEach(function (k) { self.sfxLoad(k); });
     this.syncMusic(true);
+  }
+  /* v5f: the sound pack and the loose sound files load in the background after start-up (not on data saver); decoding still waits for the first tap */
+  audioPrefetch() {
+    try { var cn = navigator.connection; if (cn && cn.saveData) return; } catch (e) { }
+    var self = this; sfxPack().then(function (PK) { if (!PK) return; SFX_PRELOAD.forEach(function (k) { self.sfxFiles(k).forEach(function (f) { if (!PK.idx[f]) audPrefetch(f); }); }); });
   }
   sfxFiles(k) { var d = SFX_DEF[k]; if (!d) return []; return Array.isArray(d[0]) ? d[0] : [d[0]]; }
   sfxLoad(k) {
@@ -1896,15 +1912,17 @@ class Component extends React.Component {
   }
   sfx(k, opt) {
     opt = opt || {}; if (!this.state.sound || this.preview || this.auHidden) return; var A = this.audio(); if (!A) return;
-    if (A.ctx.state === 'suspended') { try { A.ctx.resume(); } catch (e) { } }
+    if (A.ctx.state !== 'running' && A.ctx.state !== 'closed') { try { A.ctx.resume(); } catch (e) { } }
     var d = SFX_DEF[k]; if (!d) return; var files = this.sfxFiles(k), f = files[Math.floor(Math.random() * files.length)], b = A.buf[f];
     if (!b) { A.wait = A.wait || {}; A.wait[f] = { k: k, opt: opt, t: Date.now() }; this.sfxLoad(k); return; }
     try {
       var src = A.ctx.createBufferSource(), g = A.ctx.createGain(); src.buffer = b;
       var jit = opt.rate || (files.length > 1 || k === 'tap' || k === 'deal' || k === 'coin' || k === 'select' ? 1 + (Math.random() - 0.5) * 0.06 : 1);
       src.playbackRate.value = jit; g.gain.value = (opt.vol == null ? 1 : opt.vol) * d[1];
-      src.connect(g); g.connect(A.sfx); var t = A.ctx.currentTime + (opt.delay || 0); src.start(t);
+      src.connect(g); g.connect(opt.solo ? A.master : A.sfx); var t = A.ctx.currentTime + (opt.delay || 0); src.start(t);
       if (d[2]) this.duckFor(b.duration / jit + 0.2, 0.22, opt.delay || 0);
+      /* a solo sound (the end sting) plays on its own line; the other sounds step back while its first seconds play */
+      if (opt.solo) { var sg = A.sfx.gain; sg.cancelScheduledValues(t); sg.setTargetAtTime(0.45, t, 0.05); sg.setTargetAtTime(1, t + Math.min(2.4, b.duration / jit), 0.5); }
     } catch (e) { }
   }
   duckFor(sec, to, delay) {
@@ -1942,6 +1960,15 @@ class Component extends React.Component {
     if (!want) { A.ctxName = null; this.musFadeOut(); return; }
     if (want === A.ctxName && force) return;
     A.ctxName = want; this.musPlayNext(want);
+    if (want === 'lobby') setTimeout(function () { if (self.au && self.au.ctxName === 'lobby') self.musPrep('quiz'); }, 2500);
+  }
+  /* v5f: loads the next track of a music context in the free slot, so it starts at once when that screen comes (the lobby prepares the duel music) */
+  musPrep(name) {
+    var A = this.au; if (!A || !A.unlocked || this.auHidden || !this.state.music) return; var list = MUSIC_DEF[name]; if (!list) return; var self = this, slot = A.cur === 0 ? 1 : 0;
+    if (A.prep && A.prep.name === name && A.prep.slot === slot) return;
+    if (!A.el[slot]) { var au = new Audio(); au.preload = 'auto'; au.crossOrigin = 'anonymous'; var gn = A.ctx.createGain(); try { A.ctx.createMediaElementSource(au).connect(gn); } catch (e) { } gn.connect(A.mus); gn.gain.value = 0; A.el[slot] = { audio: au, gain: gn }; au.addEventListener('ended', function () { if (A.el[A.cur] && A.el[A.cur].audio === au && A.ctxName) self.musPlayNext(A.ctxName); }); }
+    var E = A.el[slot]; if (!E.audio.paused) return; var idx = A.trackIdx[name]; idx = idx == null ? Math.floor(Math.random() * list.length) : (idx + 1) % list.length;
+    var url = audUrl(list[idx]); A.prep = { name: name, idx: idx, slot: slot }; if (E.url !== url) { E.audio.src = url; E.url = url; try { E.audio.load(); } catch (e) { } }
   }
   musFadeOut() {
     var A = this.au; if (!A || A.cur < 0) return; var el = A.el[A.cur]; if (!el) return; var gn = el.gain;
@@ -1958,10 +1985,15 @@ class Component extends React.Component {
       gn.connect(A.mus); A.el[slot] = { audio: au, gain: gn };
       au.addEventListener('ended', function () { if (A.el[A.cur] && A.el[A.cur].audio === au && A.ctxName) self.musPlayNext(A.ctxName); });
     }
-    var E = A.el[slot]; E.audio.src = audUrl(list[idx]); E.audio.currentTime = 0;
+    var E = A.el[slot], url = audUrl(list[idx]);
+    /* v5f: a track prepared in this slot (musPrep) is already loading: keep it */
+    if (A.prep && A.prep.name === name && A.prep.slot === slot) { idx = A.prep.idx; A.trackIdx[name] = idx; url = audUrl(list[idx]); }
+    A.prep = null;
+    if (E.url !== url) { E.audio.src = url; E.url = url; } try { E.audio.currentTime = 0; } catch (e) { }
     try { E.gain.gain.cancelScheduledValues(A.ctx.currentTime); E.gain.gain.setValueAtTime(0.0001, A.ctx.currentTime); E.gain.gain.setTargetAtTime(1, A.ctx.currentTime + 0.05, 0.35); } catch (e) { }
     var p = E.audio.play(); if (p && p.catch) p.catch(function () { });
-    if (old) { try { old.gain.gain.setTargetAtTime(0, A.ctx.currentTime, 0.3); } catch (e) { } setTimeout(function () { if (A.el[A.cur] !== old) { try { old.audio.pause(); } catch (e) { } } }, 1800); }
+    /* the old track fades out but is paused only once the new one is playing: on iPhones a moment with no music playing mutes the sound effects (silent switch) */
+    if (old) { try { old.gain.gain.setTargetAtTime(0, A.ctx.currentTime, 0.3); } catch (e) { } var tries = 0, stopOld = function () { if (A.el[A.cur] === old) return; var nw = A.el[A.cur]; if (++tries < 10 && nw && (nw.audio.paused || nw.audio.readyState < 3)) { setTimeout(stopOld, 700); return; } try { old.audio.pause(); } catch (e) { } }; setTimeout(stopOld, 1800); }
     A.cur = slot;
   }
 
@@ -2116,7 +2148,7 @@ class Component extends React.Component {
 
   /* ---------- lobby (simulated matchmaking) ---------- */
   openLobby(chaos, tid) {
-    if (this.noLive(tid)) return;
+    if (this.noLive(tid)) return; net.warm('match');
     this.clearTimers(); this.gid++; this.netLeave(); this.topicPick = tid || null;
     this.frozen = false; this.snd('deal');
     this.chaos = chaos === true; this.shuffleBots();
@@ -2366,7 +2398,7 @@ class Component extends React.Component {
     g.draw = tied; g.winner = best; g.phase = 'over'; this.srvRw = F.rewards || null; this.lastMid = this.srv && this.srv.id; this.boards = {}; this.netLeave(); this.finishGame(); this.netSyncSoon(2500);
   }
   markSeen(g) { var P = this.prof, t = this.now(); P.seen = P.seen || {}; (g.log || []).forEach(function (l) { if (l.id) P.seen[l.id] = t; }); var ks = Object.keys(P.seen); if (ks.length > 4000) { ks.sort(function (a, b) { return P.seen[a] - P.seen[b]; }).slice(0, ks.length - 4000).forEach(function (k) { delete P.seen[k]; }); } }
-  finishGame() { var self = this, g = this.g; this.markSeen(g); this.stopTune(); var win = g.winner === 0 && !g.draw, flaw = g.kind === 'quiz' && g.log.length && g.log.every(function (l) { return l.ok; }); this.later(function () { self.sfx(g.draw ? 'draw' : win ? (flaw ? 'perfect' : 'win') : 'lose'); }, g.kind === 'floor' ? 1000 : 200); this.later(function () { self.showResult(); }, g.kind === 'floor' ? 1300 : 600); }
+  finishGame() { var self = this, g = this.g; this.markSeen(g); this.stopTune(); var win = g.winner === 0 && !g.draw, flaw = g.kind === 'quiz' && g.log.length && g.log.every(function (l) { return l.ok; }); /* v5f: the end sting is scheduled on the audio clock right away (a timer could be dropped), always WIN, LOSE or DRAW, and plays above the result sounds; a flawless win adds the perfect jingle after it */ var stD = g.kind === 'floor' ? 1.0 : 0.2; this.sfx(g.draw ? 'draw' : win ? 'win' : 'lose', { delay: stD, solo: true }); if (win && flaw) this.sfx('perfect', { delay: stD + 2.1, vol: 0.8 }); this.later(function () { self.showResult(); }, g.kind === 'floor' ? 1300 : 600); }
   /* floor duel (chess clock) */
   floorNext() {
     var g = this.g, SV = this.srv, self = this; if (!g || !SV || g.phase === 'over') return;
@@ -2606,13 +2638,13 @@ class Component extends React.Component {
       return { tid: t.id, key: key, name: t.name + ' ' + TOUR_KIND[i], ends: nextMon - this.now(), players: players, prize: prize, best: best, rank: rank }; }, this);
   }
   playTour(T) { this.tourKey = T.key; this.snd('deal'); this.openLobby(false, T.tid); }
-  openTopic(id) { this.sfx('tap'); this.setState({ topic: id, tab: 'topics', screen: 'hub', tPeriod: 'week', tBoard: 'global', challenge: false }); try { var hm = document.querySelector('.tw .hub-main'); if (hm) hm.scrollTop = 0; } catch (e) { } }
+  openTopic(id) { net.warm('matchmaking'); net.warm('match'); this.sfx('tap'); this.setState({ topic: id, tab: 'topics', screen: 'hub', tPeriod: 'week', tBoard: 'global', challenge: false }); try { var hm = document.querySelector('.tw .hub-main'); if (hm) hm.scrollTop = 0; } catch (e) { } }
   closeTopic() { this.setState({ topic: null, challenge: false }); }
   topicBg(e) { if (e && e.target === e.currentTarget) this.closeTopic(); }
   topicOnline() { this.sfx('play'); var id = this.state.topic; this.setState({ topic: null, mode: 'classic' }); this.topicPick = id; this.openLobby(false, id); }
   topicFloor() { this.sfx('play'); var id = this.state.topic; this.setState({ topic: null, mode: 'extreme' }); this.topicPick = id; this.openLobby(false, id); }
   topicCpu() { var id = this.state.topic; this.topicPick = id; this.setState({ topic: null, mode: 'classic', cpu: Object.assign({}, this.state.cpu, { open: true }) }); }
-  openPicker() { if (this.noLive()) return; this.sfx('open'); this.setState({ picker: true }); }
+  openPicker() { if (this.noLive()) return; net.warm('matchmaking'); net.warm('match'); this.sfx('open'); this.setState({ picker: true }); }
   navPlay() { var P = this.prof, live = this.liveTopics().map(function (t) { return t.id; }); if (P.tutDone && P.lastT && live.indexOf(P.lastT) >= 0) { this.sfx('play'); this.setState({ mode: P.lastMode === 'extreme' && !topicById(P.lastT).audio ? 'extreme' : 'classic' }); this.openLobby(false, P.lastT); } else this.openPicker(); }
   lobbyChange() { this.cancelLobby(); var self = this; setTimeout(function () { self.openPicker(); }, 60); }
   closePicker() { this.sfx('close'); this.setState({ picker: false }); }
@@ -3445,7 +3477,7 @@ class Component extends React.Component {
         chest: rw.chest ? { coins: rw.chest } : null, hasChest: !!rw.chest,
         goal: rw.goal ? { n: rw.goal.n, of: rw.goal.of, pct: Math.round(100 * rw.goal.n / rw.goal.of), label: rw.goal.done ? (rw.goal.bonus ? 'Daily goal done! +' + rw.goal.bonus + ' coins' : 'Daily goal done') : rw.goal.n + ' of ' + rw.goal.of + ' duels today', pips: Array.from({ length: rw.goal.of }, function (_, i) { return { cls: 'gl-pip' + (i < rw.goal.n ? ' on' : '') }; }), done: !!rw.goal.done } : null, hasGoal: !!rw.goal,
         mast: rw.mastery ? { tier: rw.mastery.tier, stars: [1, 2, 3].map(function (k) { return { cls: 'ms-star' + (rw.mastery.tier >= k ? ' on t' + k : '') }; }), label: rw.mastery.next ? (rw.mastery.next - rw.mastery.n) + ' more right answers to ' + ['bronze', 'silver', 'gold'][rw.mastery.tier] : 'Gold mastery!', pct: rw.mastery.next ? Math.round(100 * (rw.mastery.n - rw.mastery.prev) / (rw.mastery.next - rw.mastery.prev)) : 100, topic: t.name } : null, hasMast: !!rw.mastery,
-        newQs: rw.newQs + (rw.newQs === 1 ? ' new question completed' : ' new questions completed'), donePct: total ? Math.round(100 * doneN / total) : 0, doneLabel: doneN + ' / ' + total + ' questions in ' + t.name + ' completed' }
+        newQs: rw.newQs + (rw.newQs === 1 ? ' new question completed' : ' new questions completed'), donePct: total ? Math.min(100, Math.round(100 * doneN / total)) : 0, doneLabel: (total ? Math.min(100, Math.round(100 * doneN / total)) : 0) + '% of ' + t.name + ' explored' }
     };
   }
   showResult() {
@@ -3822,7 +3854,9 @@ class Component extends React.Component {
     evs.push({ cls: 'ev ev-chaos' + (EV.chaosLive ? ' live' : ''), live: EV.chaosLive, kicker: 'Weekend', title: 'Speed Weekend', sub: CFG.events.chaosTimer + ' seconds a question, double XP', cta: EV.chaosLive ? 'Play now' : 'Back on Friday', go: function () { if (EV.chaosLive) self.openLobby(true); else self.toast('Speed Weekend runs Friday to Sunday.'); } });
     evs.push({ cls: 'ev ev-cup' + (EV.cupLive ? ' live' : ''), live: EV.cupLive, kicker: 'Sat 20:00', title: 'Saturday Quiz Cup', sub: 'Four at a table. Win ' + CFG.econ.cupCoins + ' coins.', cta: EV.cupLive ? 'Enter the cup' : 'Practice the cup', go: function () { self.openCup(); } });
     evs.push({ cls: 'ev ev-season ' + lg.cls, live: false, kicker: 'This week', title: lg.n + ' league', sub: 'Resets in ' + fmtLeft(weekEndAt(now) - now), cta: 'View ranks', go: function () { self.goTab('ranks'); } });
-    if (EV.holiday === 'winter') evs.unshift({ cls: 'ev ev-winter live', live: true, kicker: 'December', title: 'Winter theme', sub: 'Free until 31 December', cta: P.owned.table.indexOf('winter') >= 0 ? (P.eq.table === 'winter' ? 'Equipped' : 'Equip') : 'Claim free theme', go: function () { self.claimHoliday('winter'); } });
+    /* v5f: the December card: Volt in a beanie, a snowman and falling snow; the button says what happens next */
+    if (EV.holiday === 'winter') { var wOwn = P.owned.table.indexOf('winter') >= 0, wOn = wOwn && P.eq.table === 'winter', wLeft = Math.max(1, 32 - new Date(now).getDate()), wDays = wLeft === 1 ? 'Last day!' : wLeft + ' days left';
+      evs.unshift({ cls: 'ev ev-winter ev-xmas live' + (wOn ? ' on' : ''), live: true, xmas: true, art: voltWinter(), kicker: wOn ? 'Winter table on' : 'Free in December', title: wOn ? 'Snow day duels' : 'Let it snow!', sub: wOn ? 'Snow falls on your duel table until 31 December.' : (wOwn ? 'Your snowy duel table is waiting. ' : 'A snowy duel table, free for everyone. ') + wDays, cta: wOn ? 'Play a duel' : wOwn ? 'Put it on' : 'Get it free', go: function () { if (wOn) self.openPicker(); else self.claimHoliday('winter'); } }); }
     if (EV.holiday === 'summer') evs.unshift({ cls: 'ev ev-summer live', live: true, kicker: 'June', title: 'Summer theme', sub: 'A free sunny theme all month', cta: P.owned.table.indexOf('summer') >= 0 ? 'Equip' : 'Claim free theme', go: function () { self.claimHoliday('summer'); } });
     if (EV.holiday === 'valentine') evs.unshift({ cls: 'ev ev-valentine live', live: true, kicker: 'Valentine’s week', title: 'Play for Two', sub: 'Duels with a friend give double XP', cta: 'Challenge a friend', go: function () { self.openChallenge(); } });
     /* themed events stored on the server (double XP, double coins, a topic bonus); the server applies them to the rewards */
@@ -3903,6 +3937,7 @@ class Component extends React.Component {
     var floorEv = { cls: 'ev ev-floor', live: false, kicker: 'Try this', title: 'Floor duel', sub: 'Each player has a ' + CFG.rules.floorSec + '-second clock. A right answer passes the turn. First clock to zero loses.', cta: 'Play Floor duel', go: function () { self.setState({ mode: 'extreme' }); self.openLobby(false, self.heroId()); } };
     var next1 = evs.filter(function (e) { return /ev-cup|ev-chaos/.test(e.cls); })[0];
     V.spot = noTopics ? qEv : live1 || (qEv && qEv.live ? qEv : null) || (floorNew ? floorEv : null) || next1 || qEv; V.hasSpot = !!V.spot;
+    if (V.spot && V.spot.xmas) { V.spot = Object.assign({}, V.spot, { cls: V.spot.cls + ' ev-big', snow: SNOW_FLAKES }); }
     // challenges (async, simulated until the server exists)
     var CH = (P.ch || []).filter(function (c) { return topicById(c.tid); }).slice(0, 4);
     V.chItems = CH.map(function (c) { var tn = topicById(c.tid).name, w = WORLD.filter(function (x) { return x.user === c.friend; })[0], lk = c.look && Object.keys(c.look).length ? Object.assign({}, newProfile().look, c.look) : lookFromSeed(c.friend);
@@ -3942,9 +3977,9 @@ class Component extends React.Component {
     else V.ts = {};
     if (tsT) {
       var doneN = ((P.done || {})[tsT.id] || []).length, totalN = qCount(tsT.id);
-      V.ts.illu = illuView(tsT.id); V.ts.bigCls = 'tp-art ' + tcls(tsT.id); V.ts.followers = fmtNum(topicFollowers(tsT.id) + (V.ts.fav ? 1 : 0)); V.ts.qcount = fmtNum(totalN); V.ts.lvlN = tLvl((P.tx || {})[tsT.id]);
+      V.ts.illu = illuView(tsT.id); V.ts.bigCls = 'tp-art ' + tcls(tsT.id); V.ts.followers = fmtNum(topicFollowers(tsT.id) + (V.ts.fav ? 1 : 0)); V.ts.qcount = fmtNum((P.tx || {})[tsT.id] || 0); V.ts.lvlN = tLvl((P.tx || {})[tsT.id]);
       if (!this.topicSp || this.topicSp.tid !== tsT.id) this.topicSp = { tid: tsT.id, f: CFG.ads.enabled ? this.fillFor('topic', tsT.id) : null }; var tspF = this.topicSp.f; if (tspF) { V.ts.sponsored = true; V.ts.sponsor = 'Presented by ' + (tspF.c.adv || 'our partner'); V.ts.spLogo = tspF.c.img || ''; V.ts.hasSpLogo = !!tspF.c.img; V.ts.spGo = function () { self.sponsorClick(tspF); }; }
-      V.ts.donePct = totalN ? Math.round(100 * doneN / totalN) : 0; V.ts.doneLabel = doneN + ' of ' + totalN + ' questions done';
+      V.ts.donePct = totalN ? Math.min(100, Math.round(100 * doneN / totalN)) : 0; V.ts.doneLabel = V.ts.donePct + '% of ' + tsT.name + ' explored'; /* v5f: never the number of questions a topic has */
       var dNow = new Date(now), mIdx = dNow.getFullYear() * 12 + dNow.getMonth(), per = S.tPeriod;
       /* rankings run by the week (Monday 00:00 UTC) */
       V.tr = { title: per === 'all' ? 'All time' : per === 'prev' ? 'Last week' : 'This week', left: per === 'week' ? 'Time left ' + fmtLeft(weekEndAt(now) - now) : per === 'prev' ? 'Final standings' : 'Since launch',

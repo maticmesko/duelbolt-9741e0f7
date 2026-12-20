@@ -92,7 +92,7 @@ const net = (seat) => ({ match(body) { return new Promise((res, rej) => { const 
 const players = [];
 function broadcastSrv(toSeat, p) { if (!RT) return; const P = players.find(x => x.seat === toSeat); if (!P || rnd() < DROP) return; vt(() => P.hint('floor', clone(p)), LAT + rnd() * JIT); }
 // ---------- the game's floor code, as written
-const src = fs.readFileSync(GAME, 'utf8'); const a = src.indexOf('  /* floor duel v2'), b = src.indexOf('  /* music (v5g)');
+const src = fs.readFileSync(GAME, 'utf8'); const a = src.indexOf('  /* floor duel v2'), b = src.indexOf('\n  /* music', a);   // the floor methods, up to the music ones
 if (a < 0 || b < 0) throw new Error('block not found');
 function makePlayer(seat) {
   const CFG = { rules: { floorPenalty: 3, floorSec: 30 } };

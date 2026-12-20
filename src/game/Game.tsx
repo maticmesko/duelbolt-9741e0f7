@@ -5,7 +5,6 @@ import * as React from "react";
 import { AppView } from "./views";
 import * as net from "./net";
 import { voltWinter } from "./volt";
-import { FloorMusic } from "./floorMusic";
 import "./perf";
 
 /* v5e: the sticker wordmark for story images; loaded when a share card opens, drawn if ready (else the old text logo) */
@@ -1035,7 +1034,7 @@ var SFX_DEF = {
 };
 var MUSIC_DEF = { hub: ['bb_mus_welcome1', 'bb_mus_welcome2'], lobby: ['bb_mus_lobby1', 'bb_mus_lobby2'], quiz: ['bb_mus_quiz1', 'bb_mus_quiz2'], tense: ['bb_mus_tense'], hard: ['bb_mus_hard'] };
 /* Floor music: HARD light part, then the strong part from 1:32 timed so its peak (2:01) lands on the losing clock's zero */
-var FM = { strongAt: 92.0, climax: 121.0, beat: 0.53182, bar: 2.12728, loopFrom: 88.6, loopTo: 54.463, trigger: 10 };
+var FM = { strongAt: 92.0, climax: 121.0, beat: 0.53182, bar: 2.12728, loopFrom: 225.05, loopTo: 190.9205, trigger: 10 };   /* bb_mus_floor: the light loop of bb_mus_hard (54.4625–88.6 s) written out four times */
 var FLOOR_LOOP = 32.011088, FLOOR_TICK = FLOOR_LOOP / 32, FLOOR_LEAD = 0.00698;
 var SFX_PRELOAD = ['sweep', 'pin', 'sparkle', 'scantick', 'chestshake', 'chestopen', 'goalpip', 'goaldone', 'star', 'floorclock', 'floorout', 'lvlbig', 'promote', 'buy', 'equip', 'copy', 'tour', 'draw', 'perfect', 'pop', 'ping', 'whoosh', 'vszap', 'stamp', 'combo', 'photo', 'xptick', 'swap', 'tap', 'play', 'tab', 'open', 'close', 'select', 'deselect', 'error', 'toast', 'shuffle', 'join', 'count', 'go', 'qin', 'deal', 'lock', 'correct', 'fast', 'wrong', 'timeup', 'tick', 'urgent', 'opp', 'reveal', 'point', 'land', 'finalq', 'win', 'lose', 'found', 'bigreveal', 'coin', 'coins', 'ding', 'reward', 'streak', 'volt', 'on', 'off'];
 // legacy event names used across the code → DUELBOLT sounds
@@ -2161,7 +2160,7 @@ class Component extends React.Component {
     /* asked once the screen has switched: the mode picked just before (Duel or Floor duel) is in the state by then */
     this.setState({ screen: 'lobby', v: this.state.v + 1 }, function () { self.later(function () { self.lobbyTick(); }, 200); self.showAd('pre'); if (!self.preview) self.netWhenReady(ask); });
     var ask = function () {
-      if (self.lobby !== L) return; if (!self.topicPick) self.topicPick = self.randomTopic(self.state.mode === 'extreme');
+      if (self.lobby !== L) return; if (!self.topicPick) self.topicPick = self.randomTopic(self.state.mode === 'extreme'); if (self.state.mode === 'extreme') self.fmPrep();
       net.mm({ action: 'queue', topic_id: self.topicPick, mode: self.state.mode === 'extreme' ? 'floor' : 'duel', speed: self.chaos }).then(function (r) {
         if (self.lobby !== L) { if (r && r.status !== 'found') net.mm({ action: 'cancel' }).catch(function () { }); return; }
         L.busy = false; if (r.status === 'found') self.lobbyFound(r); else { L.qid = r.queue_id; L.pollAt = self.now() + Math.min(1000, r.fill_in_ms || 1000); }
@@ -2653,21 +2652,44 @@ class Component extends React.Component {
     var rt = g.clocks[0] + g.clocks[1], me = rt ? Math.round(100 * g.clocks[0] / rt) : 50, rm = document.querySelector('.qgame .race .race-me'), rs = document.querySelector('.qgame .race .race-spark');
     if (rm) rm.style.width = me + '%'; if (rs) rs.style.left = me + '%';
   }
-  /* music (v5g): FloorMusic in floorMusic.ts, made live in Web Audio; it follows the clock of whoever is answering */
+  /* music: the original Floor track (bb_mus_hard) and its strong layer, as before v5g's experiment (Matic: "give the old music back").
+     Two fixes: the track is bb_mus_floor, the same music with its light loop written out four times (225 s), so no duel reaches the
+     loop jump (a media element seek, which was the audible stutter); and the strong layer re-enters only when the clock really jumps */
+  fmPrep() { var A = this.audio(); if (!A || this.preview || !this.state.music || this.fmEl) return; var au = new Audio(); au.preload = 'auto'; au.crossOrigin = 'anonymous'; var gn = A.ctx.createGain(); try { A.ctx.createMediaElementSource(au).connect(gn); } catch (e) { } gn.connect(A.mus); gn.gain.value = 0.0001; this.fmEl = { audio: au, gain: gn, url: 'bb_mus_floor' }; try { au.src = audUrl('bb_mus_floor'); au.load(); } catch (e) { } this.sfxLoad('floorstrong'); }
   fmStart() {
     var A = this.audio(), g = this.g; if (!A || this.preview || this.auHidden || !this.state.music || !g || g.kind !== 'floor' || g.phase === 'over' || this.result) return;
-    if (!this.fmEng || this.fmEng.ctx !== A.ctx) { try { this.fmEng = new FloorMusic(A.ctx, A.mus); } catch (e) { this.fmEng = null; return; } }
-    this.fm = this.fmEng; this.fm.start(0.8); this.fmTick();
+    this.sfxLoad('floorstrong');
+    if (!this.fmEl) { var au = new Audio(); au.preload = 'auto'; au.crossOrigin = 'anonymous'; var gn = A.ctx.createGain(); try { A.ctx.createMediaElementSource(au).connect(gn); } catch (e) { } gn.connect(A.mus); this.fmEl = { audio: au, gain: gn }; }
+    var E = this.fmEl, t = A.ctx.currentTime; this.fm = { strong: null };
+    try { if (E.url !== 'bb_mus_floor') { E.audio.src = audUrl('bb_mus_floor'); E.url = 'bb_mus_floor'; } E.audio.currentTime = 0; E.gain.gain.cancelScheduledValues(t); E.gain.gain.setValueAtTime(0.0001, t); E.gain.gain.linearRampToValueAtTime(1, t + 0.8); var pr = E.audio.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { }
   }
+  fmLight(on, fade) { var E = this.fmEl, A = this.au; if (!E || !A) return; var t = A.ctx.currentTime; try { E.gain.gain.cancelScheduledValues(t); E.gain.gain.setValueAtTime(E.gain.gain.value, t); E.gain.gain.linearRampToValueAtTime(on ? 1 : 0.0001, t + fade); } catch (e) { } }
+  fmStrongIn(pos, fade) {
+    var A = this.au, fm = this.fm, b = A && A.buf.bb_mus_hard_strong; if (!fm || !b) { this.sfxLoad('floorstrong'); return false; }
+    this.fmStrongOut(fade); var t = A.ctx.currentTime + 0.02, src = A.ctx.createBufferSource(), gn = A.ctx.createGain(); src.buffer = b;
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(1, t + fade); src.connect(gn); gn.connect(A.mus); src.start(t, Math.max(0, pos - FM.strongAt));
+    fm.strong = { src: src, gain: gn, ctxT0: t, pos0: pos }; this.fmLight(false, fade); return true;
+  }
+  fmStrongOut(fade) { var A = this.au, fm = this.fm; if (!fm || !fm.strong || !A) return; var s = fm.strong, t = A.ctx.currentTime; fm.strong = null;
+    try { s.gain.gain.cancelScheduledValues(t); s.gain.gain.setValueAtTime(s.gain.gain.value, t); s.gain.gain.linearRampToValueAtTime(0.0001, t + fade); s.src.stop(t + fade + 0.05); } catch (e) { } }
   fmTick() {
-    var g = this.g; if (!g || g.kind !== 'floor' || !this.au) return;
+    var g = this.g, A = this.au; if (!g || g.kind !== 'floor' || !A) return;
     if (!this.state.music || this.preview) { if (this.fm) this.fmStop(0.4); return; }
     if (!this.fm) { if (g.phase !== 'over' && !this.result) this.fmStart(); return; }
-    var live = (g.phase === 'q' || g.phase === 'flash') && !this.state.exit;
-    this.fm.set(g.clocks[g.turn] != null ? g.clocks[g.turn] : 30, g.turn === 0, live);
+    var fm = this.fm, E = this.fmEl;
+    if (E && E.audio.currentTime >= FM.loopFrom - 0.03) { try { E.audio.currentTime = FM.loopTo + (E.audio.currentTime - FM.loopFrom); } catch (e) { } }
+    // strong plays only while a player with 10 s or less is answering; each turn is a fresh, soft entry at 2:01 minus their clock
+    var d = g.clocks[g.turn], live = g.phase === 'q' && !this.state.exit && d <= FM.trigger && d > 0.05;
+    if (!live) { if (fm.strong) { this.fmStrongOut(0.45); this.fmLight(true, 0.6); } return; }
+    var want = FM.climax - d;
+    if (!fm.strong) { this.fmStrongIn(want, 0.45); return; }
+    var p = fm.strong.pos0 + (A.ctx.currentTime - fm.strong.ctxT0); if (Math.abs(p - want) > 0.35) this.fmStrongIn(want, 0.25);
   }
-  fmLand() { if (this.fm) { this.fm.land(); this.fm = null; } return 0; }
-  fmStop(fade) { var fm = this.fm; this.fm = null; if (fm) fm.stop(fade == null ? 0.15 : fade); }
+  fmLand() { var A = this.au, fm = this.fm; if (!A || !fm) return 0; var lead = 0.35;
+    if (fm.strong) { var p = fm.strong.pos0 + (A.ctx.currentTime - fm.strong.ctxT0); if (Math.abs(p - FM.climax) <= 0.15) return 0; }
+    return this.fmStrongIn(FM.climax - lead, 0.05) ? lead + 0.02 : 0; }
+  fmStop(fade) { var A = this.au, fm = this.fm; if (!A || !fm) { this.fm = null; return; } var f = fade == null ? 0.15 : fade; this.fmStrongOut(f); this.fm = null;
+    var E = this.fmEl, t = A.ctx.currentTime; if (E) { try { E.gain.gain.cancelScheduledValues(t); E.gain.gain.setValueAtTime(E.gain.gain.value, t); E.gain.gain.linearRampToValueAtTime(0.0001, t + f); } catch (e) { } setTimeout(function () { try { E.audio.pause(); } catch (e) { } }, (f + 0.1) * 1000); } }
   clkLead(b) { if (b.__lead != null) return b.__lead; var d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.3)), w = Math.max(1, Math.floor(b.sampleRate / 1000)), env = new Float32Array(n), acc = 0, mx = 0;
     for (var i = 0; i < n; i++) { acc += Math.abs(d[i]) - (i >= w ? Math.abs(d[i - w]) : 0); env[i] = acc / w; if (env[i] > mx) mx = env[i]; }
     var on = 0; for (i = 0; i < n; i++) { if (env[i] > mx * 0.25) { on = i / b.sampleRate; break; } } b.__lead = Math.max(0, on - FLOOR_LEAD); return b.__lead; }

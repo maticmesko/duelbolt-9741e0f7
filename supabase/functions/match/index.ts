@@ -335,6 +335,8 @@ async function floorAnswer(db: Db, c: Ctx, qi: number, choice: number) {
 // shorter than what the server saw, less FLOOR_SLACK_MS for the network), plays the computer and decides the result.
 // Two players' phones also tell each other every step over the match channel, so the other phone follows live.
 const FLOOR_PACK = 40;
+// what a phone needs of the floor state (the stored one also keeps question levels and the real-people data)
+const slimFloor = (F: any) => ({ turn: F.turn, clocks: F.clocks, turnAt: F.turnAt, qi: F.qi, over: F.over, loser: F.loser });
 
 async function floorPack(db: Db, m: any, from: number) {
   const len = m.question_ids.length, idx = Array.from({ length: FLOOR_PACK }, (_, k) => from + k);
@@ -346,6 +348,40 @@ async function floorPack(db: Db, m: any, from: number) {
     const order = floorOptOrder(m.id, qi);
     return { qi, ...questionView(byId[m.question_ids[qi % len]], order), k: floorKey(m.id, qi, rightPos(order)) };
   });
+}
+
+// World players (seats that look like people) play a Floor duel the way real players do (Dec 2026, Matic: "it must feel like
+// a live player"). F.hp holds answers of real people (time on the clock, right or not), F.rr each question's real
+// right-answer rate; both are read by the first floor_sync. A world player answers each question right as often as
+// people do, with a time drawn from people's answers that were right (or wrong), a little jitter on top.
+// Real data at the time of writing: people answer a floor question in about 2 s and get 36 % right; the old model
+// answered in 3 s and got 69 % right, which felt like a machine.
+function humanAttempt(F: any, qi: number, len: number, opp: any) {
+  const rr = Array.isArray(F.rr) ? F.rr[qi % len] : null;
+  const k = typeof F.hk === "number" ? F.hk : 0.8;   // people are less accurate under the floor clock than in a duel
+  const skill = (opp.bot_skill ?? 0.65) - 0.65;
+  const p = Math.max(0.1, Math.min(0.92, (rr ?? 0.5) * k + skill * 0.4));
+  const ok = Math.random() < p;
+  const pool = Array.isArray(F.hp) ? F.hp.filter((x: any) => !!x[1] === ok) : [];
+  let ms: number;
+  if (pool.length >= 5) ms = pool[Math.floor(Math.random() * pool.length)][0] * (0.85 + Math.random() * 0.3);
+  else ms = Math.exp(Math.log(ok ? 2400 : 1700) + (Math.random() + Math.random() + Math.random() - 1.5) * (ok ? 0.55 : 0.7));
+  const sp = Math.max(0.8, Math.min(1.25, (opp.bot_speed ?? 4) / 4));
+  return { ms: Math.round(Math.max(450, Math.min(9000, ms * sp))), ok };
+}
+function floorHumanTurn(m: any, opp: any, F: any, startQi: number, startAt: number, clockMs: number) {
+  const events: any[] = [], len = m.question_ids.length;
+  let qi = startQi, at = startAt, clock = clockMs, passed = false;
+  while (events.length < 40) {
+    const a = humanAttempt(F, qi, len, opp);
+    if (a.ms >= clock) { at += clock; clock = 0; events.push({ qi, ms: null, ok: false, at }); break; }
+    clock -= a.ms; at += a.ms;
+    events.push({ qi, ms: a.ms, ok: a.ok, at });
+    if (a.ok) { at += 650; passed = true; qi++; break; }
+    clock -= m.rules.floorPenalty * 1000; at += 900; qi++;
+    if (clock <= 0) { clock = 0; break; }
+  }
+  return { events, qi, at, clock, passed };
 }
 
 // The computer's whole turn, from startAt: its answers are stored, the turn comes back (or its clock runs out).
@@ -361,7 +397,8 @@ async function floorBotNow(db: Db, m: any, F: any, opp: any, startAt: number) {
     for (const r of lv || []) levelOf[r.id] = r.level;
     levels = ids.map((x) => levelOf[x] || 2);
   }
-  const turn = floorBotTurn(m, opp, levels, F.qi, startAt, F.clocks[F.turn]);
+  // a world player plays like recorded people; a seat shown as the computer (Practice) keeps its difficulty model
+  const turn = !opp.shown_as_computer && Array.isArray(F.rr) ? floorHumanTurn(m, opp, F, F.qi, startAt, F.clocks[F.turn]) : floorBotTurn(m, opp, levels, F.qi, startAt, F.clocks[F.turn]);
   const events: any[] = [], put: any[] = [];
   let clock = F.clocks[F.turn];
   for (const ev of turn.events) {
@@ -410,14 +447,36 @@ async function floorSync(db: Db, c: Ctx, body: any) {
   // so it can never put back an older state over a move that is being saved
   const writer = F.turn === mySeat || !!players.find((p: any) => p.seat !== mySeat)?.is_bot;
   const needLv = writer && (!Array.isArray(F.lv) || F.lv.length !== m.question_ids.length);
-  const [pack, lvRows] = await Promise.all([
+  const oppSeat = players.find((p: any) => p.seat !== mySeat), needHp = needLv && !!oppSeat?.is_bot && !oppSeat?.shown_as_computer;
+  const [pack, lvRows, hpRows] = await Promise.all([
     Number.isInteger(from) && from >= 0 ? floorPack(db, m, from) : null,
-    needLv ? db.from("questions").select("id, level").in("id", m.question_ids).then((r: any) => r.data || []) : null,
+    needLv ? db.from("questions").select("id, level, plays, rights").in("id", m.question_ids).then((r: any) => r.data || []) : null,
+    // the latest answers of real people (never a world player's or the computer's), with the mode of their match
+    needHp ? db.from("match_answers").select("ms, correct, match_players!inner(is_bot, matches!inner(mode))")
+      .eq("match_players.is_bot", false).not("ms", "is", null).gt("ms", 0)
+      .order("answered_at", { ascending: false }).limit(600).then((r: any) => r.data || [], () => []) : null,
   ]);
   if (lvRows) {
-    const levelOf: Record<string, number> = {};
-    for (const r of lvRows) levelOf[r.id] = r.level;
-    F.lv = m.question_ids.map((x: string) => levelOf[x] || 2); dirty = true;
+    const byId: Record<string, any> = {};
+    for (const r of lvRows) byId[r.id] = r;
+    F.lv = m.question_ids.map((x: string) => byId[x]?.level || 2);
+    // each question's right-answer rate among real people (question_stats_add counts people only), 10 answers of prior
+    F.rr = m.question_ids.map((x: string) => { const q = byId[x]; return Math.round(1000 * (((q?.rights || 0) + 4.5) / ((q?.plays || 0) + 10))) / 1000; });
+    dirty = true;
+  }
+  if (hpRows) {
+    // floor answers as they are; other modes start the clock after a reading second, so a floor answer takes ~0.7 s longer
+    const fl: number[][] = [], other: number[][] = [];
+    for (const r of hpRows) {
+      const mode = r.match_players?.matches?.mode, ms = Number(r.ms);
+      if (!(ms > 0) || ms > 15000 || mode === "tutorial") continue;
+      if (mode === "floor") fl.push([ms, r.correct ? 1 : 0]); else other.push([ms + 700, r.correct ? 1 : 0]);
+    }
+    const hp = fl.slice(0, 160).concat(other.slice(0, Math.max(0, 160 - fl.length)));
+    if (hp.length >= 10) F.hp = hp;
+    const acc = (L: number[][]) => L.length ? L.reduce((s2, x) => s2 + x[1], 0) / L.length : null;
+    const af = fl.length >= 30 ? acc(fl) : null, ao = other.length >= 30 ? acc(other) : null;
+    F.hk = af != null && ao ? Math.max(0.55, Math.min(1.1, af / ao)) : 0.8;
   }
   await Promise.all([
     put.length ? db.from("match_answers").upsert(put, { onConflict: "match_id,seat,q_index", ignoreDuplicates: true }) : null,
@@ -431,7 +490,7 @@ async function floorSync(db: Db, c: Ctx, body: any) {
   else if (m.status === "done") { const me = players.find((p: any) => p.seat === mySeat); finished = me?.finished ? { result: me.result, rewards: me.rewards } : null; }
   const other = players.find((p: any) => p.seat !== mySeat);
   // peer: the other seat is a person whose phone sends its steps over the match channel
-  return { v: 2, floor: F, my_seat: mySeat, peer: !!other?.profile_id && !other?.is_bot, questions: pack || undefined, theirs, events, bot_from: botFrom, finished, dropped: drop, server_now: Date.now() };
+  return { v: 2, floor: slimFloor(F), my_seat: mySeat, peer: !!other?.profile_id && !other?.is_bot, questions: pack || undefined, theirs, events, bot_from: botFrom, finished, dropped: drop, server_now: Date.now() };
 }
 
 async function floorAnswers(db: Db, c: Ctx, list: any[]) {
@@ -478,12 +537,12 @@ async function floorAnswers(db: Db, c: Ctx, list: any[]) {
     await Promise.all([
       db.from("match_answers").upsert(rows.concat(put), { onConflict: "match_id,seat,q_index" }),
       db.from("matches").update({ floor: F }).eq("id", id),
-      opp?.profile_id && !opp.is_bot && done.length ? broadcast(db, "match:" + id, "floor", { v: 2, floor: F, seat: mySeat, answers: done }) : null,
+      opp?.profile_id && !opp.is_bot && done.length ? broadcast(db, "match:" + id, "floor", { v: 2, floor: slimFloor(F), seat: mySeat, answers: done }) : null,
     ]);
   }
   let finished = null;
   if (F.over) finished = myResult(await finishMatch(db, c.me.cfg, id), mySeat);
-  return { v: 2, done: done.length, wait_turn: waitTurn, floor: F, events, bot_from: botFrom, finished, server_now: Date.now() };
+  return { v: 2, done: done.length, wait_turn: waitTurn, floor: slimFloor(F), events, bot_from: botFrom, finished, server_now: Date.now() };
 }
 
 function myResult(done: any, seat: number) {

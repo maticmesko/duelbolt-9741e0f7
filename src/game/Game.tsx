@@ -2162,7 +2162,7 @@ class Component extends React.Component {
     var ask = function () {
       if (self.lobby !== L) return; if (!self.topicPick) self.topicPick = self.randomTopic(self.state.mode === 'extreme'); if (self.state.mode === 'extreme') self.fmPrep();
       net.mm({ action: 'queue', topic_id: self.topicPick, mode: self.state.mode === 'extreme' ? 'floor' : 'duel', speed: self.chaos }).then(function (r) {
-        if (self.lobby !== L) { if (r && r.status !== 'found') net.mm({ action: 'cancel' }).catch(function () { }); return; }
+        if (self.lobby !== L) { if (r && r.status !== 'found') self.mmCancel(); else if (r && r.match_id) net.match({ action: 'forfeit', match_id: r.match_id }, 2).catch(function () { }); return; }
         L.busy = false; if (r.status === 'found') self.lobbyFound(r); else { L.qid = r.queue_id; L.pollAt = self.now() + Math.min(1000, r.fill_in_ms || 1000); }
       }, function (e) { if (self.lobby !== L) return; self.lobby = null; self.goHome(); self.netFail(e); });
     };
@@ -2182,7 +2182,7 @@ class Component extends React.Component {
     var el = this.now() - L.t0;
     if (L.qid && !L.busy && this.now() >= L.pollAt) {
       L.busy = true;
-      net.mm({ action: 'poll', queue_id: L.qid }, 1).then(function (r) { if (self.lobby !== L) return; L.busy = false; L.pollAt = self.now() + 1000; if (r.status === 'found') self.lobbyFound(r); },
+      net.mm({ action: 'poll', queue_id: L.qid }, 1).then(function (r) { if (self.lobby !== L) return; L.busy = false; L.pollAt = self.now() + 1000; if (r.status === 'found') { L.qid = null; /* found: stop asking, also while the globe finishes its 3 s */ self.lobbyFound(r); } },
         function (e) { if (self.lobby !== L) return; L.busy = false; L.pollAt = self.now() + 1500; if (e && e.code === 'queue') { self.lobby = null; self.goHome(); self.netFail(e); } });
     }
     var sc = Math.floor(el / 420) % SCAN.length; if (sc !== L.scan && !this.ad) this.sfx('scantick'); L.scan = sc;
@@ -2201,7 +2201,9 @@ class Component extends React.Component {
   }
   startNowBots() { this.fillBots(); }
   shuffleBots() { BOT_SHIFT = Math.floor(Math.random() * PERSONAS.length); }
-  cancelLobby() { var L = this.lobby; if (L && !L.found && !this.preview) net.mm({ action: 'cancel' }, 1).catch(function () { }); if (L && L.found && !this.preview) net.match({ action: 'forfeit', match_id: L.found.match_id }, 2).catch(function () { }); this.lobby = null; this.ad = null; this.adQueued = null; this.goHome(); }
+  /* stop searching; if another player took us in that very moment, give that match up so they do not wait for nobody */
+  mmCancel() { net.mm({ action: 'cancel' }, 2).then(function (r) { if (r && r.match_id) return net.match({ action: 'forfeit', match_id: r.match_id }, 2); }).catch(function () { }); }
+  cancelLobby() { var L = this.lobby; if (L && !L.found && !this.preview) this.mmCancel(); if (L && L.found && !this.preview) net.match({ action: 'forfeit', match_id: L.found.match_id }, 2).catch(function () { }); this.lobby = null; this.ad = null; this.adQueued = null; this.goHome(); }
   /* ---------- game flow ---------- */
   startGame(n, source, profiles, mode) {
     var SV = this.srv; if (!SV) return; /* every match is created by the server: see netEnter */
@@ -3733,7 +3735,7 @@ class Component extends React.Component {
         function (e) { if (self.rematch !== R) return; if (e && e.code === 'queue') search(); else self.later(poll, 1500); });
     };
     net.mm({ action: 'rematch', match_id: id }).then(function (r) {
-      if (self.rematch !== R) { if (r.status === 'found') net.match({ action: 'forfeit', match_id: r.match_id }, 2).catch(function () { }); else net.mm({ action: 'cancel' }, 1).catch(function () { }); return; }
+      if (self.rematch !== R) { if (r.status === 'found') net.match({ action: 'forfeit', match_id: r.match_id }, 2).catch(function () { }); else self.mmCancel(); return; }
       if (r.status === 'found') self.later(function () { enter(r); }, Math.max(0, 900 - (Date.now() - R.t0)));
       else { R.qid = r.queue_id; self.later(poll, 1000); }
     }, function () { if (self.rematch === R) search(); });
@@ -3749,7 +3751,7 @@ class Component extends React.Component {
     });
     var tid0 = this.g ? this.g.tid : null, md0 = this.g ? this.g.mode : null; this.later(function () { self.rematch = null; self.topicPick = tid0; self.startGame(profiles.length, 'online', profiles, md0); }, 700);
   }
-  cancelRematch() { var R = this.rematch; this.rematch = null; if (R && R.qid && !this.preview) net.mm({ action: 'cancel' }, 1).catch(function () { }); this.goHome(); }
+  cancelRematch() { var R = this.rematch; this.rematch = null; if (R && R.qid && !this.preview) this.mmCancel(); this.goHome(); }
 
   /* ---------- share card ---------- */
   makeShare() {

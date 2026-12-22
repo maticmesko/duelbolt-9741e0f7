@@ -1,7 +1,7 @@
 // DUELBOLT · matchmaking
-// Finds opponents and creates matches. The search waits up to 10 s for a real player on the
-// same topic at a similar topic level (±2, ±4 after 5 s); then a world player takes the seat. World players look and play
-// like people; only vs Computer and room computer seats carry the BOT tag.
+// Finds opponents and creates matches. The search waits up to 10 s for a real player on the same topic, a similar
+// topic level first (±2 at once, ±4 after 2 s, anybody after 4 s); then a world player takes the seat. World players
+// look and play like people; only vs Computer and room computer seats carry the BOT tag.
 //
 // POST { action: "queue",  topic_id, mode: "duel" | "floor", speed?: boolean }
 // POST { action: "poll",   queue_id }              -> poll every ~1 s until status "found"
@@ -27,15 +27,15 @@ import { events, hashStr, levelInfo, loadProgress, tLvl } from "../_shared/rules
 import { GAME } from "../_shared/data.ts";
 import { mailChallenge } from "../_shared/notify.ts";
 
-const PAIR_WINDOW_MS = 20000;
 const WAIT_MS = 10000;          // how long a search (or a rematch request) waits for a real player
+const GRACE_MS = 3000;          // a waiting player counts as present until this long after their seat would be filled
 
 Deno.serve(handler(async (req, body, db) => {
   const me = await caller(req, db);
   switch (body.action) {
     case "queue": return json(await queue(db, me, String(body.topic_id || ""), body.mode === "floor" ? "floor" : "duel", !!body.speed));
     case "poll": return json(await poll(db, me, String(body.queue_id || "")));
-    case "cancel": await db.from("match_queue").delete().eq("profile_id", me.profileId).is("match_id", null); return json({ ok: true });
+    case "cancel": return json(await cancel(db, me));
     case "rematch": return json(await rematch(db, me, String(body.match_id || "")));
     case "solo": return json(await solo(db, me, body));
     case "daily": return json(await daily(db, me));
@@ -54,17 +54,17 @@ Deno.serve(handler(async (req, body, db) => {
 }));
 
 const myLevel = (me: Caller) => levelInfo(me.profile.xp).level;
-// v5d: real players are paired by their level in the topic (1–15): within 2 levels, or within 4 once the
-// other player has waited 5 s. match_queue.level holds that topic level.
 async function myTopicLevel(db: Db, me: Caller, topicId: string) {
   const { data } = await db.from("player_private").select("progress").eq("profile_id", me.profileId).maybeSingle();
   return tLvl(Number((data?.progress as any)?.tx?.[topicId] || 0));
 }
-const levelOk = (w: any, tl: number) => {
-  // Floor duels have far fewer players: any two people who look for the same topic play each other (Dec 2026)
-  if (w.mode === "floor") return true;
-  const d = Math.abs((w.level || 1) - tl), waited = Date.now() - Date.parse(w.created_at);
-  return d <= 2 || (d <= 4 && waited >= 5000);
+// Real players are paired by their level in the topic (1–15; match_queue.level holds it): within 2 levels at once,
+// within 4 after 2 s, anybody after 4 s (the longer wait of the two counts). A real player always beats a world player:
+// two people looking for the same topic at the same time must meet. Floor duels never look at the level.
+const levelOk = (w: any, row: any) => {
+  if (row.mode === "floor" || row.rematch_of) return true;
+  const d = Math.abs((w.level || 1) - (row.level || 1)), waited = Date.now() - Math.min(Date.parse(w.created_at), Date.parse(row.created_at));
+  return d <= 2 || (d <= 4 && waited >= 2000) || waited >= 4000;
 };
 const botLevelFor = (me: Caller) => ((GAME.LEAGUES as any[])[me.profile.league || 0] || (GAME.LEAGUES as any[])[0]).lvl;
 // players I blocked and players who blocked me: never matched, never challenged
@@ -75,81 +75,106 @@ async function blockedIds(db: Db, me: Caller): Promise<string[]> {
 const code6 = () => Array.from(crypto.getRandomValues(new Uint8Array(6))).map((b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
 
 // ------------------------------------------------------------------ online duel / floor duel
+// How two people meet (Dec 2026). Everybody first takes a place in match_queue and only then looks who else is waiting,
+// and looks again on every poll (about once a second) until the search ends. Why: the old search looked only once, before
+// it queued, so two people who tapped at the same moment both saw an empty queue, waited 10 s next to each other and each
+// got a world player; so did two people whose topic levels were too far apart in the first seconds.
+// Of two waiting people only the one with the lower queue id makes the match (`lead`), so they never grab each other at
+// the same time. They take their own row first and then the other one; both updates count only while the row is still free,
+// so nobody can end up in two matches.
+type Pair = { matchId: string | null; near: boolean };   // near = somebody fits, and it is their move
+async function tryPair(db: Db, me: Caller, row: any): Promise<Pair> {
+  let q = db.from("match_queue").select("*")
+    .eq("topic_id", row.topic_id).eq("mode", row.mode).eq("speed", !!row.speed).is("match_id", null)
+    .neq("profile_id", me.profileId).gt("fill_at", new Date(Date.now() - GRACE_MS).toISOString());
+  q = row.rematch_of ? q.eq("rematch_of", row.rematch_of) : q.is("rematch_of", null);
+  const { data: waiting } = await q.order("created_at").limit(20);
+  if (!waiting?.length) return { matchId: null, near: false };
+  const blocked = await blockedIds(db, me);
+  const fits = waiting.filter((w: any) => !blocked.includes(w.profile_id) && levelOk(w, row))
+    .sort((a: any, b: any) => Math.abs((a.level || 1) - (row.level || 1)) - Math.abs((b.level || 1) - (row.level || 1)));
+  const lead = fits.filter((w: any) => row.id < w.id);
+  for (const w of lead.slice(0, 3)) {
+    const m = await createMatch(db, me.cfg, {
+      mode: row.mode, topicId: row.topic_id, ranked: true, createdBy: me.profileId, speed: !!row.speed, botLevel: botLevelFor(me),
+      seats: [{ profile_id: w.profile_id }, { profile_id: me.profileId }],
+    });
+    const { data: mine } = await db.from("match_queue").update({ match_id: m.id }).eq("id", row.id).is("match_id", null).select("id");
+    if (!mine?.length) {   // somebody else took us just now (or we stopped searching)
+      await db.from("matches").delete().eq("id", m.id);
+      const { data: r2 } = await db.from("match_queue").select("match_id").eq("id", row.id).maybeSingle();
+      return { matchId: r2?.match_id || null, near: false };
+    }
+    const { data: theirs } = await db.from("match_queue").update({ match_id: m.id }).eq("id", w.id).is("match_id", null).select("id");
+    if (theirs?.length) {
+      await broadcast(db, "player:" + w.profile_id, "matched", { match_id: m.id });
+      return { matchId: m.id, near: false };
+    }
+    await db.from("match_queue").update({ match_id: null }).eq("id", row.id).eq("match_id", m.id);   // they are gone: free again
+    await db.from("matches").delete().eq("id", m.id);
+  }
+  return { matchId: null, near: fits.length > lead.length };
+}
+const found = async (db: Db, matchId: string, more: any = {}) =>
+  ({ status: "found", match_id: matchId, ...more, seats: await publicSeats(db, (await loadMatch(db, matchId)).players) });
+
+// A place in the queue. One row per player: asking again replaces the old search.
+async function takePlace(db: Db, me: Caller, o: any) {
+  const now = Date.now();
+  const { data: row, error } = await db.from("match_queue").upsert({
+    id: crypto.randomUUID(), profile_id: me.profileId, match_id: null, rematch_of: null,
+    created_at: new Date(now).toISOString(), fill_at: new Date(now + WAIT_MS).toISOString(), ...o,
+  }, { onConflict: "profile_id" }).select("*").single();
+  if (error) throw error;
+  return row;
+}
+
 async function queue(db: Db, me: Caller, topicId: string, mode: "duel" | "floor", speed: boolean) {
   if (!topicId) fail(400, "topic", "Pick a topic.");
   if (speed && !events(me.cfg, Date.now(), me.tz).chaosLive) speed = false;
   if (mode === "floor") speed = false;   // Speed Weekend has no Floor version: never split the few Floor players by it
-  const [, blocked, tl] = await Promise.all([db.from("match_queue").delete().eq("profile_id", me.profileId), blockedIds(db, me), myTopicLevel(db, me, topicId)]);
-
-  // 1) somebody real is waiting for the same topic and mode: play them
-  const since = new Date(Date.now() - PAIR_WINDOW_MS).toISOString();
-  const { data: waiting } = await db.from("match_queue").select("*")
-    .eq("topic_id", topicId).eq("mode", mode).eq("speed", speed).is("match_id", null).is("rematch_of", null).gt("created_at", since)
-    .neq("profile_id", me.profileId).order("created_at").limit(8);
-  for (const w of (waiting || []).filter((x: any) => !blocked.includes(x.profile_id) && levelOk(x, tl)).sort((a: any, b: any) => Math.abs((a.level || 1) - tl) - Math.abs((b.level || 1) - tl)).slice(0, 3)) {
-    const m = await createMatch(db, me.cfg, {
-      mode, topicId, ranked: true, createdBy: me.profileId, speed, botLevel: botLevelFor(me),
-      seats: [{ profile_id: w.profile_id }, { profile_id: me.profileId }],
-    });
-    const { data: claimed } = await db.from("match_queue").update({ match_id: m.id }).eq("id", w.id).is("match_id", null).select("id");
-    if (claimed?.length) {
-      await broadcast(db, "player:" + w.profile_id, "matched", { match_id: m.id });
-      return { status: "found", match_id: m.id, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
-    }
-    await db.from("matches").delete().eq("id", m.id);   // somebody else got them first
-  }
-
-  // 2) wait in the queue; a world player fills the seat at fill_at
-  const fillIn = WAIT_MS;
-  const { data: row, error } = await db.from("match_queue").insert({
-    profile_id: me.profileId, topic_id: topicId, mode, level: tl, speed, fill_at: new Date(Date.now() + fillIn).toISOString(),
-  }).select("*").single();
-  if (error) throw error;
-  return { status: "searching", queue_id: row.id, fill_in_ms: fillIn, speed };
+  const row = await takePlace(db, me, { topic_id: topicId, mode, speed, level: await myTopicLevel(db, me, topicId) });
+  const p = await tryPair(db, me, row);
+  if (p.matchId) return found(db, p.matchId);
+  return { status: "searching", queue_id: row.id, fill_in_ms: WAIT_MS, speed };
 }
 
-async function poll(db: Db, me: Caller, queueId: string) {
-  const { data: row } = await db.from("match_queue").select("*").eq("id", queueId).eq("profile_id", me.profileId).maybeSingle();
+// Stops the search. If somebody took us in the meantime the match exists already: the game gives it up (match_id).
+async function cancel(db: Db, me: Caller) {
+  const { data: row } = await db.from("match_queue").delete().eq("profile_id", me.profileId).select("match_id");
+  return { ok: true, match_id: row?.[0]?.match_id || null };
+}
+
+async function poll(db: Db, me: Caller, queueId: string): Promise<any> {
+  let { data: row } = await db.from("match_queue").select("*").eq("id", queueId).eq("profile_id", me.profileId).maybeSingle();
   if (!row) fail(404, "queue", "Search again.");
-  if (row.match_id) {
-    await db.from("match_queue").delete().eq("id", row.id);
-    return { status: "found", match_id: row.match_id, rematch: !!row.rematch_of, seats: await publicSeats(db, (await loadMatch(db, row.match_id)).players) };
-  }
-  const left = Date.parse(row.fill_at) - Date.now();
-  if (left > 0) return { status: "searching", fill_in_ms: left };
-  // take ourselves out of the queue first, so nobody can pair with us while we fill
-  const { data: mine } = await db.from("match_queue").delete().eq("id", row.id).is("match_id", null).select("id");
-  if (!mine?.length) return poll(db, me, queueId);   // a real player paired with us just now
-  const blocked = await blockedIds(db, me);
-  let skip: string[] = [];
-  if (row.rematch_of) {
+  // the row stays until the next search, so a lost answer can be asked for again
+  if (row.match_id) return found(db, row.match_id, { rematch: !!row.rematch_of });
+  let left = Date.parse(row.fill_at) - Date.now(), skip: string[] = [];
+  if (left <= 0 && row.rematch_of) {
     // the rematch was not taken up in time: a new opponent on the same topic (a real player who is waiting, else a world player)
     const { players: old } = await loadMatch(db, row.rematch_of);
     skip = old.map((p: any) => p.profile_id).filter(Boolean);
-    const since = new Date(Date.now() - PAIR_WINDOW_MS).toISOString();
-    const { data: waiting } = await db.from("match_queue").select("*")
-      .eq("topic_id", row.topic_id).eq("mode", row.mode).eq("speed", row.speed).is("match_id", null).is("rematch_of", null).gt("created_at", since)
-      .neq("profile_id", me.profileId).order("created_at").limit(8);
-    for (const w of (waiting || []).filter((x: any) => !blocked.includes(x.profile_id) && levelOk(x, row.level || 1)).slice(0, 3)) {
-      const m = await createMatch(db, me.cfg, {
-        mode: row.mode, topicId: row.topic_id, ranked: true, createdBy: me.profileId, speed: !!row.speed, botLevel: botLevelFor(me),
-        seats: [{ profile_id: w.profile_id }, { profile_id: me.profileId }],
-      });
-      const { data: claimed } = await db.from("match_queue").update({ match_id: m.id }).eq("id", w.id).is("match_id", null).select("id");
-      if (claimed?.length) {
-        await broadcast(db, "player:" + w.profile_id, "matched", { match_id: m.id });
-        return { status: "found", match_id: m.id, rematch: false, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
-      }
-      await db.from("matches").delete().eq("id", m.id);
-    }
+    const { data: free } = await db.from("match_queue").update({ rematch_of: null }).eq("id", row.id).is("match_id", null).select("*");
+    if (!free?.length) return poll(db, me, queueId);
+    row = free[0];
   }
-  const bots = await pickWorldBots(db, myLevel(me), 1, [me.profileId, ...skip, ...blocked]);
+  const p = await tryPair(db, me, row);
+  if (p.matchId) return found(db, p.matchId, { rematch: !!row.rematch_of });
+  left = Date.parse(row.fill_at) - Date.now();
+  if (left > 0) return { status: "searching", fill_in_ms: left };
+  // a real player fits and is about to take us: give them a moment before a world player gets the seat
+  if (p.near && left > -(GRACE_MS - 500)) return { status: "searching", fill_in_ms: 500 };
+  // take ourselves out of the queue first, so nobody can pair with us while we fill
+  const { data: mine } = await db.from("match_queue").delete().eq("id", row.id).is("match_id", null).select("id");
+  if (!mine?.length) return poll(db, me, queueId);   // a real player paired with us just now
+  const bots = await pickWorldBots(db, myLevel(me), 1, [me.profileId, ...skip, ...(await blockedIds(db, me))]);
   const m = await createMatch(db, me.cfg, {
     mode: row.mode, topicId: row.topic_id, ranked: true, createdBy: me.profileId, botLevel: botLevelFor(me),
     speed: !!row.speed,
     seats: [{ profile_id: me.profileId }, ...bots],
   });
-  return { status: "found", match_id: m.id, rematch: false, seats: await publicSeats(db, (await loadMatch(db, m.id)).players) };
+  return found(db, m.id, { rematch: false });
 }
 
 // ------------------------------------------------------------------ rematch after an online duel or floor duel
@@ -165,8 +190,8 @@ async function rematch(db: Db, me: Caller, matchId: string) {
   const base = { mode: m.mode, topicId: m.topic_id, ranked: true, createdBy: me.profileId, speed, botLevel: botLevelFor(me) };
   const blocked = await blockedIds(db, me);
   if (blocked.includes(opp.profile_id)) fail(409, "rematch", "Search again.");
-  await db.from("match_queue").delete().eq("profile_id", me.profileId);
   if (opp.is_bot) {
+    await db.from("match_queue").delete().eq("profile_id", me.profileId);
     const yes = Math.random() < 0.75;
     const seat = yes
       ? [{ profile_id: opp.profile_id, is_bot: true, bot_skill: opp.bot_skill, bot_speed: opp.bot_speed }]
@@ -174,25 +199,10 @@ async function rematch(db: Db, me: Caller, matchId: string) {
     const nm = await createMatch(db, me.cfg, { ...base, seats: [{ profile_id: me.profileId }, ...seat] });
     return { status: "found", match_id: nm.id, rematch: yes, seats: await publicSeats(db, (await loadMatch(db, nm.id)).players) };
   }
-  // the other player already asked: play
-  const since = new Date(Date.now() - WAIT_MS).toISOString();
-  const { data: theirs } = await db.from("match_queue").select("*")
-    .eq("rematch_of", matchId).eq("profile_id", opp.profile_id).is("match_id", null).gt("created_at", since).limit(1);
-  for (const w of theirs || []) {
-    const nm = await createMatch(db, me.cfg, { ...base, seats: [{ profile_id: w.profile_id }, { profile_id: me.profileId }] });
-    const { data: claimed } = await db.from("match_queue").update({ match_id: nm.id }).eq("id", w.id).is("match_id", null).select("id");
-    if (claimed?.length) {
-      await broadcast(db, "player:" + w.profile_id, "matched", { match_id: nm.id });
-      return { status: "found", match_id: nm.id, rematch: true, seats: await publicSeats(db, (await loadMatch(db, nm.id)).players) };
-    }
-    await db.from("matches").delete().eq("id", nm.id);
-  }
-  // ask them and wait
-  const { data: row, error } = await db.from("match_queue").insert({
-    profile_id: me.profileId, topic_id: m.topic_id, mode: m.mode, level: await myTopicLevel(db, me, m.topic_id), speed, rematch_of: matchId,
-    fill_at: new Date(Date.now() + WAIT_MS).toISOString(),
-  }).select("*").single();
-  if (error) throw error;
+  // ask and wait; when both asked, one of the two makes the match (tryPair), also when they tap at the same moment
+  const row = await takePlace(db, me, { topic_id: m.topic_id, mode: m.mode, level: await myTopicLevel(db, me, m.topic_id), speed, rematch_of: matchId });
+  const p = await tryPair(db, me, row);
+  if (p.matchId) return found(db, p.matchId, { rematch: true });
   await broadcast(db, "player:" + opp.profile_id, "rematch", { match_id: matchId, from: me.profile.username });
   return { status: "searching", queue_id: row.id, fill_in_ms: WAIT_MS, rematch: true };
 }

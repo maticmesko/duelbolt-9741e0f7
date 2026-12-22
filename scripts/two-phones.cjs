@@ -1,6 +1,6 @@
 // Two phones play each other from the tap on a topic to the result: two real browsers with the real game, against the
 // real edge functions on the fake backend (scripts/fake-backend.cjs). Needs the dev server and Playwright (global):
-// npx vite dev --port 8791; NODE_PATH=$(npm root -g) node scripts/two-phones.cjs how=search|invite mode=duel|floor [shots=/tmp] [rt=0] [gap=ms] [again=1]
+// npx vite dev --port 8791; NODE_PATH=$(npm root -g) node scripts/two-phones.cjs how=search|invite|both mode=duel|floor [shots=/tmp] [rt=0] [gap=ms] [again=1] [after=invite]
 const { chromium } = require('playwright');
 const { createBackend } = require('./fake-backend.cjs');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
@@ -67,13 +67,22 @@ if (require.main === module) (async () => {
     await Promise.all(ph.map(topic)); await shot(A, '1topic');
     if (HOW === 'search') { const go = (x) => x.page.locator(MODE === 'floor' ? '.tp-play.tp-floor' : '.tp-play:not(.tp-floor)').first().click({ timeout: 6000 }); await Promise.all([go(A), (async () => { await C.page.waitForTimeout(GAP); await go(C); })()]); }
     if (HOW === 'invite') { await tap(C, /Topics/); await C.page.waitForTimeout(400); await tap(A, /^Challenge a friend$/); await A.page.waitForTimeout(500); if (MODE === 'floor') await tap(A, /^Floor duel$/, '.sheet button'); await tap(A, /^Challenge$/, '.sheet button'); await A.page.waitForTimeout(1200); await shot(A, '2wait'); await shot(C, '2inv'); await tap(C, /Play|Accept|Join/i, '[aria-labelledby="bb-li-t"] button'); }
-    const t0 = Date.now(); let last = 0;
+    // both tap Challenge at the same moment
+    if (HOW === 'both') { for (const x of ph) { await tap(x, /^Challenge a friend$/); await x.page.waitForTimeout(400); if (MODE === 'floor') await tap(x, /^Floor duel$/, '.sheet button'); } await Promise.all(ph.map((x) => tap(x, /^Challenge$/, '.sheet button'))); }
+    const play = async (n0) => { const t0 = Date.now(); let last = 0;
     while (Date.now() - t0 < 150000) {
       const st = await Promise.all(ph.map((x) => x.page.evaluate(() => ({ res: !!document.querySelector('.sheet-res'), opts: document.querySelectorAll('.qgame .opts button:not([disabled])').length, game: !!document.querySelector('.qgame'), txt: document.body.innerText.slice(0, 160).replace(/\s+/g, ' ') }))));
       if (Date.now() - last > 6000) { last = Date.now(); console.log(Math.round((Date.now() - t0) / 1000) + 's', JSON.stringify(st)); await Promise.all(ph.map((x) => shot(x, '3t' + Math.round((Date.now() - t0) / 1000)))); }
-      const m = B.table('matches'); if (m.some((x) => x.status === 'done') && st.every((x) => !x.game || x.res)) break;
-      await Promise.all(ph.map(async (x, k) => { if (!st[k].opts || Math.random() < 0.6) return; const o = x.page.locator('.qgame .opts button'); const n = await o.count(); if (n) await o.nth(Math.floor(Math.random() * n)).click({ timeout: 700, force: true }).catch(() => { }); }));
+      const m = B.table('matches'); if (m.filter((x) => x.status === 'done').length > n0 && st.every((x) => !x.game || x.res)) break;
+      await Promise.all(ph.map(async (x, k) => { if (!st[k].opts || Math.random() < 0.6) return; const o = x.page.locator('.qgame .opts button'); const n = await o.count(); if (!n) return; const good = o.filter({ hasText: 'Right' }); await (Math.random() < 0.8 ? good.first() : o.nth(Math.floor(Math.random() * n))).click({ timeout: 700, force: true }).catch(() => { }); }));
       await A.page.waitForTimeout(250);
+    } };
+    await play(0);
+    // one goes Home and invites the other, who is still looking at the result
+    if (args.after === 'invite') {
+      await A.page.waitForTimeout(5000); for (const x of ph) await tap(x, /^Nice!$/).catch(() => { });
+      await A.page.waitForTimeout(600); await tap(A, /^Home$/, '.sheet-res button'); await A.page.waitForTimeout(1500); await topic(A); await tap(A, /^Challenge a friend$/); await A.page.waitForTimeout(500); await tap(A, /^Challenge$/, '.sheet button'); await A.page.waitForTimeout(1500); await shot(C, '4onresult');
+      await tap(C, /^Play now$/, '[aria-labelledby="bb-li-t"] button'); await play(1);
     }
     await A.page.waitForTimeout(2500); await Promise.all(ph.map((x) => shot(x, '9end')));
     if (args.again) { await A.page.waitForTimeout(2500); await Promise.all(ph.map((x) => tap(x, /^Nice!$/).catch(() => { }))); await A.page.waitForTimeout(800); const n0 = B.table('matches').length; await Promise.all(ph.map((x) => tap(x, /^(Rematch|Play again)$/, '.sheet-res button'))); await A.page.waitForTimeout(9000); await Promise.all(ph.map((x) => shot(x, '9again'))); console.log('AGAIN new matches', B.table('matches').length - n0, 'both in it', await Promise.all(ph.map((x) => x.page.evaluate(() => !!document.querySelector('.qgame') && !document.querySelector('.sheet-res'))))); }

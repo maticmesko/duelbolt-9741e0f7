@@ -2936,16 +2936,21 @@ class Component extends React.Component {
   liveStop() { var LV = this.liveW; if (!LV || LV.starting) return; LV.starting = true; this.sfx('close'); net.mm({ action: 'live_cancel', code: LV.code, to_id: LV.pid }).catch(function () { }); this.liveEnd(LV); this.setState({ liveWait: null }); }
   liveGot(p) {
     var S = this.state; if (!p || !p.code || Date.now() > (p.expires_at || 0) || !topicById(p.topic_id)) return;
-    /* busy (in a duel, a lobby, a sheet): no popup; the inviter falls back to an async challenge */
-    if (S.screen !== 'hub' || this.g || this.lobby || S.consent || S.liveInv || S.liveWait) return;
+    if (S.liveInv && S.liveInv.code === p.code) return; var self = this, LW = this.liveW;
+    /* both invite each other at the same moment: one of the two takes the other's invite, the other keeps waiting */
+    var each = !!(LW && !LW.starting && LW.pid === p.from_id); if (each) { if (String(this.myPid) < String(p.from_id)) return; this.liveStop(); }
+    /* busy (in a duel, searching, another invite): no popup, and the inviter hears it at once instead of waiting 25 s for nobody */
+    else if (S.consent || S.start || S.liveInv || S.liveWait || !this.liveFree()) { net.mm({ action: 'live_answer', code: p.code, accept: false }, 1).catch(function () { }); return; }
     this.sfx('ding'); this.haptic([40, 60, 40]);
-    this.setState({ liveInv: { code: p.code, from: p.from || 'A player', tid: p.topic_id, exp: p.expires_at, busy: false, floor: p.mode === 'floor' } }); this.liveInvTick();
+    this.setState({ liveInv: { code: p.code, from: p.from || 'A player', tid: p.topic_id, exp: p.expires_at, busy: false, floor: p.mode === 'floor' } }, function () { if (each) self.liveAccept(); }); this.liveInvTick();
   }
+  /* an invite can pop up on Home, Topics, Ranks, Profile and on the result of a finished duel (that is where a friend you just played is) */
+  liveFree() { if (this.lobby || this.rematch) return false; if (this.g) return !!this.result && this.source !== 'cup' && this.source !== 'tutorial'; return this.state.screen === 'hub'; }
   liveInvTick() { var self = this, I = this.state.liveInv; if (!I || I.busy) return; if (Date.now() > I.exp) { this.setState({ liveInv: null }); return; } this.bump(); setTimeout(function () { self.liveInvTick(); }, 1000); }
   liveAccept() {
     var I = this.state.liveInv, self = this; if (!I || I.busy) return; this.sfx('play'); this.setState({ liveInv: Object.assign({}, I, { busy: true }) });
     net.mm({ action: 'live_answer', code: I.code, accept: true }).then(function (r) {
-      self.roomDrop(); var RM = self.room = { id: r.match_id, code: I.code, host: false };
+      self.lvUp = null; self.share = null; self.roomDrop(); var RM = self.room = { id: r.match_id, code: I.code, host: false };
       RM.un = net.listen('match:' + r.match_id, function (ev) { if (self.room === RM && ev === 'start') self.roomGo(RM); });
       self.roomPoll(RM);
       RM.giveUp = setTimeout(function () { if (self.room === RM) { self.roomDrop(); self.setState({ liveInv: null }); self.toast(I.from + ' is no longer waiting.'); } }, 15000);
@@ -4412,7 +4417,7 @@ class Component extends React.Component {
     var LW = S.liveWait, LVw = this.liveW, LI = S.liveInv;
     V.liveWait = LW ? { name: LW.name, topic: (topicById(LW.tid) || {}).name || '', illu: illuView(LW.tid), artCls: 'lv-art ' + tcls(LW.tid), secs: LVw && LVw.left != null ? LVw.left : 25, pct: LVw ? Math.max(0, Math.min(100, Math.round(100 * (Date.now() - LVw.t0) / LVw.ms))) : 0, starting: !!(LVw && LVw.starting), floor: !!LW.floor, duel: !LW.floor } : null;
     var liLeft = LI ? Math.max(0, Math.ceil((LI.exp - Date.now()) / 1000)) : 0;
-    V.liveInv = LI && S.screen === 'hub' && !this.g ? { from: LI.from, topic: (topicById(LI.tid) || {}).name || '', illu: illuView(LI.tid), artCls: 'lv-art ' + tcls(LI.tid), secs: liLeft, pct: Math.max(0, Math.min(100, Math.round(100 * liLeft / 25))), busy: !!LI.busy, notBusy: !LI.busy, floor: !!LI.floor } : null;
+    V.liveInv = LI && (LI.busy || this.liveFree()) ? { from: LI.from, topic: (topicById(LI.tid) || {}).name || '', illu: illuView(LI.tid), artCls: 'lv-art ' + tcls(LI.tid), secs: liLeft, pct: Math.max(0, Math.min(100, Math.round(100 * liLeft / 25))), busy: !!LI.busy, notBusy: !LI.busy, floor: !!LI.floor } : null;
     /* v5d: Monday summary sheet (weekNews) */
     var WS = this.weekSum && S.screen === 'hub' && !this.g ? this.weekSum : null;
     if (WS) {
